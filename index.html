@@ -1092,7 +1092,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.27.7" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.27.8" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4140,6 +4140,14 @@ async function zsRefreshQuiet() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) zsRefreshQuiet(); });
 
 // 日付印は区切りの真ん中に大きめ（84px）に並べ、下に役と氏名（v0.27.7、ユーザー指示）
+// PDFを作る（印がそろったときは裏で。ボタンのときも画面は待たない）（v0.27.8）
+function zsMakePdf(recordId, quiet) {
+  if (!quiet) toast('PDFを作っています…');
+  api('makePdf', recordId, S.asEmail).then(p => {
+    toast('PDFができました　<a href="' + esc(p.url) + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">開く ↗</a>');
+    if (S.zs && S.zs.recordId === recordId) { S.zs.pdfUrl = p.url; if ($('#zsRoot')) renderZesei(); }
+  }).catch(e => toast('PDFを作れませんでした：' + ((e && e.message) || e) + '（「PDFを作り直す」で作り直せます）', true));
+}
 function zsStampHtml(s, isNext) {
   return '<div class="zs-st' + (isNext ? ' next' : '') + '">' + (s.name ? (s.info ? dateStamp(s.info, String(s.date || '').replace(/-/g, '.'), 84) : '<div class="empty" style="border-style:solid;border-color:var(--shu);color:var(--shu);display:grid;place-items:center;font-size:12px">' + esc(s.name) + '</div>') : '<div class="empty"></div>') +
     '<span class="role">' + esc(s.role) + '</span><span class="nm">' + esc(s.name || zsWho(s.role) || '') + '</span></div>';
@@ -4170,7 +4178,9 @@ function renderZesei() {
   const people = [['', '（選ぶ）']].concat(v.people.map(p => [p.name, p.name + (p.dept ? '（' + p.dept + '）' : '')]));
   let html = '<div id="zsRoot"><button class="linkbtn" id="zsBack">' + back + '</button>' +
     '<div class="eyebrow">内部監査・是正　No.01　' + esc(h['監査'] || '') + '</div><h1>是正・対策要求書　' + esc(h['No']) + '</h1>' +
-    '<p class="hint">' + esc(st.label) + (st.done ? '' : '　・　次：' + esc(st.next) + '（' + esc(zsWho(st.next)) + '）') + '</p>' +
+    '<p class="hint">' + esc(st.label) + (st.done ? '' : '　・　次：' + esc(st.next) + '（' + esc(zsWho(st.next)) + '）') +
+    (v.pdfUrl ? '　<a href="' + esc(v.pdfUrl) + '" target="_blank" rel="noopener">PDFを開く ↗</a>' : '') +
+    (v.canPdf ? '　<button class="linkbtn" id="zsPdf">' + (v.pdfUrl ? 'PDFを作り直す' : 'PDFを作る') + '</button>' : '') + '</p>' +
     '<ol class="zs-steps">' + ZS_SEC.map((s, i) => '<li class="' + (i < st.idx ? 'done' : i === st.idx ? 'cur' : '') + '"><b>' + (i < st.idx ? '✔ ' : '') + esc(s.label) + '</b><small>' + esc(s.press) + '</small></li>').join('') + '</ol>' +
     '<div class="zs-form">';
   // 1. 要求
@@ -4266,11 +4276,13 @@ function zsWire() {
   root.querySelectorAll('[data-actadd]').forEach(b => b.onclick = () => zsSaveAct({ kind: b.dataset.actadd }, null, true));
   root.querySelectorAll('[data-actdel]').forEach(b => b.onclick = async () => { if (!(await ask('この処置の行を消しますか？', '消す'))) return; zsSaveAct({ id: b.dataset.actdel, del: true }, null, true); });
   // 印・差し戻し
+  const pb = root.querySelector('#zsPdf'); if (pb) pb.onclick = () => zsMakePdf(v.recordId);
   root.querySelectorAll('[data-zsstamp]').forEach(b => b.onclick = async () => {
     const first = !v.stage.started;
     if (!(await ask(first ? 'この内容で' + (v.stage.sec === '発行' ? '発行' : '提出') + 'します。印を押したあとは、差し戻されるまで直せません。' : '内容を確認して印を押します。', '印を押す'))) return;
     try { S.zs = await run('stampZesei', v.recordId, S.asEmail); } catch (e) { return; }
     toast('印を押しました'); renderZesei(); boot(true);
+    if (S.zs.makePdf) zsMakePdf(S.zs.recordId, true);
   });
   root.querySelectorAll('[data-zsret]').forEach(b => b.onclick = async () => {
     const c = await zsPrompt('差し戻す理由を書いてください（書いた人に届きます）');
