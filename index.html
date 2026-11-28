@@ -1058,6 +1058,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
     <button class="nav" data-go="home" aria-current="page"><span class="ic" aria-hidden="true">🏠</span><span class="label">ホーム</span></button>
     <button class="nav" data-go="entry"><span class="ic" aria-hidden="true">🧑‍🔧</span><span class="label">マイタスク</span></button>
     <button class="nav" data-go="forms"><span class="ic" aria-hidden="true">📚</span><span class="label">帳票一覧</span></button>
+    <button class="nav" data-go="qms"><span class="ic" aria-hidden="true">🗓️</span><span class="label">QMS計画表</span></button>
     <button class="nav" data-go="approve"><span class="ic" aria-hidden="true">✅</span><span class="label">確認・承認</span><span class="navbadge" id="apBadge" hidden>0</span></button>
     <button class="nav" data-go="records"><span class="ic" aria-hidden="true">🔍</span><span class="label">記録を探す</span></button>
     <div class="rail-space"></div>
@@ -1084,6 +1085,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
     <section id="v-detail" hidden></section>
     <section id="v-ledger" hidden></section>
     <section id="v-bulk" hidden></section>
+    <section id="v-qms" hidden></section>
 
     <footer class="ver" id="verLabel"></footer>
   </main>
@@ -1092,7 +1094,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.27.8" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.28.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1333,6 +1335,7 @@ document.addEventListener('click', e => {
   if (v === 'entry') { openMine(); } // マイタスク（v0.24.0 わたしの担当、v0.26.3 改名、旧「記入する」）
   if (v === 'approve') { openApprovals(); }
   if (v === 'records') { openRecords(); }
+  if (v === 'qms') { openQms(); } // QMS計画表（v0.28.0）
 });
 
 /* ================= 起動 ================= */
@@ -4122,7 +4125,7 @@ function zsCreateDialog() {
 async function openZesei(recordId, back) {
   let v; try { v = await run('getZesei', recordId, S.asEmail); } catch (e) { return; }
   S.zs = v; S.zsBack = back || S.zsBack || 'home';
-  S.back = { zslist: 'forms', records: 'records', entry: 'entry', home: 'home', approve: 'approve' }[S.zsBack] || 'home'; // 左のレールの光る所
+  S.back = { zslist: 'forms', records: 'records', entry: 'entry', home: 'home', approve: 'approve', qms: 'qms' }[S.zsBack] || 'home'; // 左のレールの光る所
   renderZesei(); go('detail');
   zsAutoRefresh();
 }
@@ -4174,7 +4177,7 @@ function zsField(label, key, val, o) {
 function renderZesei() {
   const v = S.zs, h = v.head, F = k => (v.fields[k] || { v: '' });
   const st = v.stage;
-  const back = S.zsBack === 'zslist' ? '← 是正・対策要求書の一覧へ' : S.zsBack === 'records' ? '← 記録を探すへもどる' : S.zsBack === 'entry' ? '← マイタスクへもどる' : '← ホームへもどる';
+  const back = S.zsBack === 'zslist' ? '← 是正・対策要求書の一覧へ' : S.zsBack === 'records' ? '← 記録を探すへもどる' : S.zsBack === 'entry' ? '← マイタスクへもどる' : S.zsBack === 'qms' ? '← QMS計画表へもどる' : '← ホームへもどる';
   const people = [['', '（選ぶ）']].concat(v.people.map(p => [p.name, p.name + (p.dept ? '（' + p.dept + '）' : '')]));
   let html = '<div id="zsRoot"><button class="linkbtn" id="zsBack">' + back + '</button>' +
     '<div class="eyebrow">内部監査・是正　No.01　' + esc(h['監査'] || '') + '</div><h1>是正・対策要求書　' + esc(h['No']) + '</h1>' +
@@ -4256,7 +4259,7 @@ function zsActBlock(k, rows, ed, own) {
 
 function zsWire() {
   const root = $('#zsRoot'), v = S.zs;
-  $('#zsBack').onclick = () => { clearInterval(S.zsTimer); if (S.zsBack === 'zslist') openZeseiList(); else if (S.zsBack === 'records') openRecords(); else if (S.zsBack === 'entry') openMine(); else { boot(true); renderHome(); go('home'); } };
+  $('#zsBack').onclick = () => { clearInterval(S.zsTimer); if (S.zsBack === 'zslist') openZeseiList(); else if (S.zsBack === 'records') openRecords(); else if (S.zsBack === 'entry') openMine(); else if (S.zsBack === 'qms') openQms(true); else { boot(true); renderHome(); go('home'); } };
   // 文字の欄は、入っている文字が全部見える高さに自動で広げる（v0.27.5、手で広げることもできる）
   const grow = el => { el.style.height = 'auto'; el.style.height = (el.scrollHeight + 3) + 'px'; };
   const tas = root.querySelectorAll('textarea');
@@ -4336,6 +4339,220 @@ async function zsShowClause(key) {
     '<dl><dt>主管</dt><dd>' + esc(c.owner) + '</dd><dt>該当標準</dt><dd>' + esc(c.std) + '</dd><dt>ISO 9001</dt><dd>' + esc(c.iso) + '</dd>' + (c.rec ? '<dt>記録・帳票</dt><dd>' + esc(c.rec) + '</dd>' : '') + '</dl><div class="body">' + esc(c.body) + '</div></div>';
   bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-a]')) bg.remove(); });
   document.body.appendChild(bg);
+}
+</script>
+
+<style>
+/* QMS計画表（段階2-1 v0.28.0）見本 https://claude.ai/artifact/Fh6aqv5TDJEiUtchTWkVDE のデザイン。
+   上から 見出し → 要点の帯（進み具合・気にかけるもの）→ 一覧／年間の帯のタブ → 絞り込みの横帯 → 是正のカード（遅れ・期限の近い順） */
+.qp-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;padding:6px 0 18px}
+.qp-crumb{font-size:12px;letter-spacing:.14em;color:var(--muted);font-family:var(--f-display);font-weight:700}
+.qp-top h1{font-size:30px;font-weight:900;line-height:1.2;margin:2px 0 0}
+.qp-top h1 small{font-family:var(--f-body);font-size:13px;font-weight:400;color:var(--muted);margin-left:12px}
+.qp-mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.qp-over{display:flex;flex-wrap:wrap;gap:14px 34px;align-items:stretch;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px 20px}
+.qp-kpi{display:flex;gap:26px;align-items:flex-end}
+.qp-kpi b{display:block;font-family:var(--f-mono);font-size:30px;font-weight:600;line-height:1}
+.qp-kpi small{font-size:12px;color:var(--muted)}
+.qp-kpi .late b{color:var(--shu)} .qp-kpi .soon b{color:var(--warn)} .qp-kpi .wait b{color:var(--ai)} .qp-kpi .done b{color:var(--ok)}
+.qp-bar5{display:flex;height:8px;gap:2px;margin-top:10px;min-width:220px}
+.qp-bar5 i{height:100%}
+.qp-watch{flex:1 1 420px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px;align-content:start;border-left:1px solid var(--line);padding-left:24px}
+.qp-watch h3{grid-column:1/-1;font-size:12px;letter-spacing:.12em;color:var(--muted);margin:0}
+.qp-w{display:flex;gap:10px;align-items:baseline;border:0;background:none;padding:2px 0;text-align:left;cursor:pointer;font-size:13px;color:var(--ink)}
+.qp-w:hover span{text-decoration:underline}
+.qp-w em{font-style:normal;font-family:var(--f-mono);font-size:12px;font-weight:600;white-space:nowrap;min-width:72px}
+.qp-w.late em{color:var(--shu)} .qp-w.soon em{color:var(--warn)} .qp-w.wait em{color:var(--ai)}
+.qp-none{font-size:13px;color:var(--muted)}
+@media (max-width:760px){.qp-watch{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px}}
+.qp-tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-top:22px}
+.qp-tabs button{border:0;background:none;padding:0 0 10px;font-family:var(--f-display);font-weight:700;font-size:15px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.qp-tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--shu)}
+.qp-fbar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0;background:var(--paper)}
+.qp-chips{display:flex;flex-wrap:wrap;gap:4px}
+.qp-chips button{border:1px solid var(--line);background:var(--surface);padding:4px 12px;border-radius:999px;cursor:pointer;font-size:13px;color:var(--ink)}
+.qp-chips button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:700}
+.qp-chips button:disabled{opacity:.45;cursor:not-allowed}
+.qp-chips b{font-family:var(--f-mono);font-weight:500;font-size:11px;opacity:.7;margin-left:6px}
+.qp-fbar label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.qp-fbar select{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:4px}
+.qp-sech{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:20px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.qp-sech h2{font-size:20px;font-weight:900;margin:0}
+.qp-sech p{margin:0;font-size:13px;color:var(--muted)}
+.qp-k{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:3px;letter-spacing:.04em;white-space:nowrap}
+.qp-k.暫定{color:var(--warn);background:var(--warn-soft)} .qp-k.遡及{color:var(--ai);background:var(--ai-soft)} .qp-k.恒久{color:var(--ok);background:var(--ok-soft)} .qp-k.水平{color:var(--muted);background:#ECEEEA}
+.qp-pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.qp-pill.予定,.qp-pill.予定日なし{color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.qp-pill.近い{color:var(--warn);background:var(--warn-soft)}
+.qp-pill.実施済み{color:var(--ok);background:var(--ok-soft)}
+.qp-pill.遅れ{color:#fff;background:var(--shu)}
+.qp-rel{font-family:var(--f-mono);font-size:12px;white-space:nowrap}
+.qp-rel.late{color:var(--shu);font-weight:600} .qp-rel.soon{color:var(--warn);font-weight:600} .qp-rel.ok{color:var(--muted)}
+.qp-nc{color:var(--shu);font-size:11px;font-weight:700} .qp-oi{color:var(--muted);font-size:11px;font-weight:700}
+.qp-pips{display:inline-flex;gap:3px;vertical-align:middle}
+.qp-pips i{width:16px;height:6px;background:var(--line);border-radius:1px}
+.qp-pips i.実施済み{background:var(--ok)} .qp-pips i.遅れ{background:var(--shu)} .qp-pips i.近い{background:var(--warn)}
+.qp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr));gap:16px;align-items:start}
+.qp-card{background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden;cursor:pointer}
+.qp-card:hover{border-color:var(--ai)}
+.qp-card:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
+.qp-card.late{border-color:var(--shu);box-shadow:inset 0 3px 0 var(--shu)}
+.qp-card .ch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:11px 14px}
+.qp-card .tno{font-family:var(--f-mono);font-weight:600;font-size:22px;line-height:1;color:var(--ai)}
+.qp-card .ttl{font-family:var(--f-display);font-weight:700;line-height:1.4;flex:1 1 220px}
+.qp-card .nx{font-size:12px;white-space:nowrap}
+.qp-tw{overflow-x:auto}
+table.qp-led{border-collapse:collapse;width:100%}
+.qp-led th{font-size:11px;letter-spacing:.06em;color:#fff;background:var(--ai);text-align:left;padding:5px 10px;font-weight:700;white-space:nowrap}
+.qp-led td{padding:7px 10px;border-top:1px solid var(--line);vertical-align:middle;font-size:13px}
+.qp-led td.what{font-weight:700;width:100%;min-width:160px}
+.qp-led td.n{white-space:nowrap}
+.qp-led tr.done td{color:var(--muted)} .qp-led tr.done td.what{font-weight:400}
+.qp-led tr.empty td{color:var(--muted);text-align:center}
+.qp-card .cf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);background:var(--paper)}
+.qp-card .cf .sp{flex:1}
+.qp-card .cf .stg{color:var(--ai);font-weight:700}
+.qp-card .cf .stg.fin{color:var(--ok)}
+.qp-cst{display:inline-flex;gap:4px;align-items:center}
+.qp-cst .e{width:38px;height:38px;border-radius:50%;border:1.4px dashed var(--line)}
+.qp-later{margin-top:22px;border:1px dashed var(--ai);border-radius:6px;padding:12px 16px;font-size:13px;color:var(--muted);background:var(--surface)}
+.qp-later b{color:var(--ai)}
+/* 年間の帯 */
+.qp-gw{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:6px;margin-top:6px}
+.qp-gt{display:grid;grid-template-columns:minmax(220px,320px) repeat(12,minmax(0,1fr))}
+@media (max-width:1000px){.qp-gt{min-width:900px}}
+.qp-gt>div{border-bottom:1px solid var(--line);min-height:34px}
+.qp-gh{font-family:var(--f-mono);font-size:12px;color:#fff;background:var(--ai);text-align:center;padding:8px 0;font-weight:600}
+.qp-gh.now{background:var(--shu)}
+.qp-gsec{grid-column:1/-1;padding:10px 12px 5px;font-family:var(--f-display);font-weight:700;font-size:12px;letter-spacing:.1em;color:var(--muted);background:var(--paper)}
+.qp-glab{padding:7px 12px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.qp-glab:hover{text-decoration:underline}
+.qp-glab small{color:var(--muted);margin-left:6px}
+.qp-gc{border-left:1px solid var(--line);position:relative}
+.qp-gc.now{background:var(--shu-soft)}
+.qp-bar{position:absolute;top:11px;height:12px;left:0;right:0}
+.qp-bar.暫定{background:var(--warn)} .qp-bar.遡及{background:var(--ai)} .qp-bar.恒久{background:var(--ok)} .qp-bar.水平{background:var(--muted)}
+.qp-bar.done{opacity:.3} .qp-bar.late{background:var(--shu)}
+.qp-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--muted);margin-top:10px;align-items:center}
+.qp-legend i{display:inline-block;width:14px;height:8px;margin-right:6px;vertical-align:0}
+</style>
+<script>
+/* ================= QMS計画表（段階2-1 v0.28.0） ================= */
+const QP_FY_MONTHS = [6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5];
+const QP_KIND_ORDER = ['暫定', '遡及', '恒久', '水平'];
+async function openQms(keep) {
+  let d; try { d = await run('getQmsPlan', S.asEmail); } catch (e) { return; }
+  const prev = keep && S.qp ? S.qp.f : null;
+  S.qp = { d: d, f: prev || { view: 'list', kind: 'すべて', dept: '', who: '', open: false } };
+  renderQms(); go('qms');
+}
+function qpDays(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5); }
+function qpMd(s) { return s ? (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) : ''; }
+// 処置の行の状態：実施済み／遅れ／近い（1ヶ月以内）／予定／予定日なし
+function qpState(a, today) {
+  if (a.done) return '実施済み';
+  if (!a.plan) return '予定日なし';
+  const n = qpDays(today, a.plan);
+  return n < 0 ? '遅れ' : n <= 30 ? '近い' : '予定';
+}
+const QP_RANK = { '遅れ': 0, '近い': 1, '予定': 2, '予定日なし': 3, '実施済み': 4 };
+function qpRows() {
+  const v = S.qp, d = v.d, f = v.f, today = d.today;
+  const rows = [];
+  d.findings.forEach(fi => fi.acts.forEach(a => rows.push(Object.assign({ fi: fi, st: qpState(a, today) }, a))));
+  const whoHit = x => !f.who || String(x.who || '').split(/[、,]+/).map(n => n.trim()).indexOf(f.who) >= 0;
+  return rows.filter(x => (!f.dept || x.fi.dept === f.dept) && whoHit(x) && (!f.open || (x.st !== '実施済み' && !x.fi.done)));
+}
+function qpRel(x, today) {
+  if (x.st === '実施済み') return '<span class="qp-rel ok">' + qpMd(x.done) + ' 実施</span>';
+  if (x.st === '予定日なし') return '<span class="qp-rel ok">—</span>';
+  const n = qpDays(today, x.plan);
+  return n < 0 ? '<span class="qp-rel late">' + (-n) + '日遅れ</span>' : '<span class="qp-rel ' + (n <= 30 ? 'soon' : 'ok') + '">あと' + n + '日</span>';
+}
+function qpByDue(a, b) { return QP_RANK[a.st] - QP_RANK[b.st] || String(a.plan || '9999').localeCompare(String(b.plan || '9999')) || QP_KIND_ORDER.indexOf(a.kind) - QP_KIND_ORDER.indexOf(b.kind) || (a.order || 0) - (b.order || 0); }
+function qpWhoList() {
+  const s = new Set();
+  S.qp.d.findings.forEach(fi => fi.acts.forEach(a => String(a.who || '').split(/[、,]+/).map(x => x.trim()).filter(Boolean).forEach(x => s.add(x))));
+  return Array.from(s).sort((a, b) => a.localeCompare(b, 'ja'));
+}
+function renderQms() {
+  const v = S.qp, d = v.d, f = v.f, today = d.today;
+  const rows = qpRows();
+  const findings = d.findings.filter(fi => (!f.dept || fi.dept === f.dept) && (!f.open || !fi.done) && (!f.who || rows.some(x => x.fi === fi)));
+  // 要点の帯
+  const n = rows.length, c = s => rows.filter(x => x.st === s).length;
+  const done = c('実施済み'), late = c('遅れ'), soon = c('近い');
+  const waitF = findings.filter(fi => fi.waitConfirm);
+  const line = (x, cls, t) => '<button class="qp-w ' + cls + '" type="button" data-zs="' + esc(x.fi.recordId) + '"><em>' + t + '</em><span>' + esc(x.fi.no) + '　' + esc(x.what) + '（' + esc(x.who || '担当未定') + '）</span></button>';
+  const lateL = rows.filter(x => x.st === '遅れ').sort(qpByDue), soonL = rows.filter(x => x.st === '近い').sort(qpByDue);
+  const watch = lateL.slice(0, 6).map(x => line(x, 'late', (-qpDays(today, x.plan)) + '日遅れ')).join('') +
+    soonL.slice(0, 4).map(x => line(x, 'soon', 'あと' + qpDays(today, x.plan) + '日')).join('') +
+    waitF.slice(0, 3).map(fi => '<button class="qp-w wait" type="button" data-zs="' + esc(fi.recordId) + '"><em>確認待ち</em><span>' + esc(fi.no) + '　処置がすべて済みました（是正処置の確認）</span></button>').join('');
+  const pct = n ? Math.round(done / n * 100) : 0;
+  let h = '<div class="qp-top"><div><div class="qp-crumb">QMS計画表</div><h1>' + d.fy + '年度の計画<small>' + d.fy + '年6月〜' + (d.fy + 1) + '年5月 ・ 今日 ' + qpMd(today) + '</small></h1></div></div>' +
+    '<section class="qp-over"><div><div class="qp-kpi"><div class="done"><b>' + pct + '%</b><small>処置の実施（' + done + '/' + n + '）</small></div><div class="late"><b>' + late + '</b><small>遅れ</small></div><div class="soon"><b>' + soon + '</b><small>1ヶ月以内</small></div><div class="wait"><b>' + waitF.length + '</b><small>確認待ちの要求書</small></div></div>' +
+    '<div class="qp-bar5"><i style="flex:' + done + ';background:var(--ok)"></i><i style="flex:' + late + ';background:var(--shu)"></i><i style="flex:' + soon + ';background:var(--warn)"></i><i style="flex:' + Math.max(0, n - done - late - soon) + ';background:var(--line)"></i></div></div>' +
+    '<div class="qp-watch"><h3>気にかけるもの</h3>' + (watch || '<span class="qp-none">遅れ・期限の近いものはありません</span>') + '</div></section>';
+  h += '<div class="qp-tabs" role="tablist"><button role="tab" type="button" data-qv="list" aria-selected="' + (f.view === 'list') + '">一覧</button><button role="tab" type="button" data-qv="gantt" aria-selected="' + (f.view === 'gantt') + '">年間の帯</button></div>';
+  // 絞り込み（横帯）
+  const K = [['すべて', d.findings.length], ['内部監査の是正', d.findings.length], ['毎年くり返す計画', null], ['その他', null]];
+  h += '<div class="qp-fbar"><div class="qp-chips">' + K.map(k => '<button type="button" data-qk="' + k[0] + '" aria-pressed="' + (f.kind === k[0]) + '"' + (k[1] === null ? ' disabled title="次に作ります"' : '') + '>' + k[0] + (k[1] === null ? '' : '<b>' + k[1] + '</b>') + '</button>').join('') + '</div>' +
+    '<label>部署 <select id="qpDept"><option value="">すべて</option>' + d.depts.map(x => '<option value="' + esc(x.code) + '"' + (f.dept === x.code ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label>' +
+    '<label>担当 <select id="qpWho"><option value="">すべて</option>' + qpWhoList().map(x => '<option' + (f.who === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label>' +
+    '<label><input type="checkbox" id="qpOpen"' + (f.open ? ' checked' : '') + '> 終わっていないものだけ</label></div>';
+  h += f.view === 'gantt' ? qpGantt(rows, d) : qpCards(findings, rows, d);
+  h += '<div class="qp-later"><b>このあと作るもの</b>：毎年くり返す計画（職場巡視・品質会議・マネジメントレビューなど）、品質会議などで決まった「その他」の計画、「＋ 計画を追加」、品質会議用のPDF。</div>';
+  $('#v-qms').innerHTML = h;
+  qpWire();
+}
+function qpCards(findings, rows, d) {
+  const today = d.today;
+  const cards = findings.map(fi => {
+    const its = rows.filter(x => x.fi === fi).sort(qpByDue);
+    return { fi: fi, its: its, top: its[0] || { st: fi.done ? '実施済み' : '予定日なし', plan: '' } };
+  }).sort((a, b) => (a.fi.done ? 1 : 0) - (b.fi.done ? 1 : 0) || qpByDue(a.top, b.top) || String(a.fi.no).localeCompare(String(b.fi.no), 'ja', { numeric: true }));
+  if (!cards.length) return '<p class="qp-none" style="margin-top:16px">条件に合う是正はありません。</p>';
+  const html = cards.map(({ fi, its, top }) => {
+    const all = fi.acts.map(a => qpState(a, today)), ok = all.filter(s => s === '実施済み').length;
+    const isLate = its.some(x => x.st === '遅れ');
+    const nx = top.st === '遅れ' ? '<span class="nx qp-rel late">いちばん近い予定日 ' + qpMd(top.plan) + '（' + (-qpDays(today, top.plan)) + '日遅れ）</span>'
+      : top.st === '近い' || top.st === '予定' ? '<span class="nx qp-rel ' + (top.st === '近い' ? 'soon' : 'ok') + '">いちばん近い予定日 ' + qpMd(top.plan) + '</span>' : '';
+    const table = '<div class="qp-tw"><table class="qp-led"><thead><tr><th>種類</th><th>処置</th><th>担当</th><th>予定日</th><th>残り</th><th>状態</th></tr></thead><tbody>' +
+      (its.length ? its.map(x => '<tr class="' + (x.st === '実施済み' ? 'done' : '') + '"><td class="n"><span class="qp-k ' + esc(x.kind) + '">' + esc(x.kind) + '</span></td><td class="what">' + esc(x.what) + '</td><td class="n">' + esc(x.who) + '</td><td class="n qp-mono">' + (qpMd(x.plan) || '—') + '</td><td class="n">' + qpRel(x, today) + '</td><td class="n"><span class="qp-pill ' + x.st + '">' + x.st + '</span></td></tr>').join('')
+        : '<tr class="empty"><td colspan="6">処置はまだ書かれていません</td></tr>') + '</tbody></table></div>';
+    const cst = '<span class="qp-cst" title="是正処置の確認の印（左から 社長・管責・発行者）">' + fi.confirm.map(s => s.info ? dateStamp(s.info, String(s.date || '').replace(/-/g, '.'), 38) : '<span class="e"></span>').join('') + '</span>';
+    return '<article class="qp-card' + (isLate ? ' late' : '') + '" tabindex="0" data-zs="' + esc(fi.recordId) + '"><div class="ch"><span class="tno">' + esc(fi.no) + '</span><span class="ttl">' + esc(fi.title || '（内容未記入）') + '</span>' + nx + '</div>' + table +
+      '<div class="cf"><span class="' + (fi.kind === '不適合' ? 'qp-nc' : 'qp-oi') + '">' + esc(fi.kind || '') + '</span><span>' + esc(fi.clause || '') + (fi.clause ? '・' : '') + esc(fi.to || '') + '</span><span class="sp"></span>' +
+      '<span class="qp-pips">' + all.map(s => '<i class="' + s + '"></i>').join('') + '</span><span>処置 ' + ok + '/' + all.length + ' 実施</span><span class="stg' + (fi.done ? ' fin' : '') + '">' + esc(fi.stage) + '</span>' + cst + '</div></article>';
+  }).join('');
+  return '<div class="qp-sech"><h2>内部監査の是正</h2><p>是正・対策要求書の処置の行から自動で並べます ・ 遅れ・期限の近い指摘から順 ・ 押すと要求書が開きます（実施日の記入・確認の印は要求書で）</p></div><div class="qp-cards">' + html + '</div>';
+}
+function qpGantt(rows, d) {
+  const today = d.today, nowM = +today.slice(5, 7), nowI = QP_FY_MONTHS.indexOf(nowM);
+  const mi = s => { if (!s) return -1; if (s < d.fyStart) return 0; if (s > d.fyEnd) return 11; return QP_FY_MONTHS.indexOf(+s.slice(5, 7)); };
+  const list = rows.filter(x => !(x.done && x.done < d.fyStart)).sort((a, b) => String(a.fi.no).localeCompare(String(b.fi.no), 'ja', { numeric: true }) || qpByDue(a, b));
+  let h = '<div class="qp-gw"><div class="qp-gt"><div class="qp-gh" style="text-align:left;padding-left:12px">処置</div>' + QP_FY_MONTHS.map((m, i) => '<div class="qp-gh' + (i === nowI ? ' now' : '') + '">' + m + '月</div>').join('');
+  if (!list.length) h += '<div class="qp-gsec">条件に合う処置はありません</div>';
+  else h += '<div class="qp-gsec">内部監査の是正（発行日 → 予定日）</div>';
+  list.forEach(x => {
+    const from = Math.max(0, mi(x.fi.issued) < 0 ? 0 : mi(x.fi.issued)), to = mi(x.plan);
+    const cls = esc(x.kind) + (x.st === '実施済み' ? ' done' : '') + (x.st === '遅れ' ? ' late' : '');
+    h += '<div class="qp-glab" tabindex="0" data-zs="' + esc(x.fi.recordId) + '" title="' + esc(x.fi.no + '　' + x.what) + '"><b class="qp-mono">' + esc(x.fi.no) + '</b> ' + esc(x.what) + '<small>' + esc(x.who) + (x.plan ? '' : '・予定日なし') + '</small></div>';
+    for (let i = 0; i < 12; i++) h += '<div class="qp-gc' + (i === nowI ? ' now' : '') + '">' + (to >= 0 && i >= Math.min(from, to) && i <= to ? '<span class="qp-bar ' + cls + '" style="' + (i === Math.min(from, to) ? 'left:5px;' : '') + (i === to ? 'right:5px;' : '') + '"></span>' : '') + '</div>';
+  });
+  return h + '</div></div><div class="qp-legend"><span><i style="background:var(--warn)"></i>暫定</span><span><i style="background:var(--ai)"></i>遡及</span><span><i style="background:var(--ok)"></i>恒久</span><span><i style="background:var(--muted)"></i>水平展開</span><span><i style="background:var(--shu)"></i>遅れ</span><span>薄い帯＝実施済み ・ 帯は要求書の発行から予定日まで（年度の外は端にまとめて表示）</span></div>';
+}
+function qpWire() {
+  const root = $('#v-qms'), f = S.qp.f;
+  root.querySelectorAll('[data-zs]').forEach(el => {
+    el.onclick = () => openZesei(el.dataset.zs, 'qms');
+    el.onkeydown = e => { if (e.key === 'Enter') openZesei(el.dataset.zs, 'qms'); };
+  });
+  root.querySelectorAll('[data-qv]').forEach(b => b.onclick = () => { f.view = b.dataset.qv; renderQms(); });
+  root.querySelectorAll('[data-qk]').forEach(b => b.onclick = () => { f.kind = b.dataset.qk; renderQms(); });
+  $('#qpDept').onchange = e => { f.dept = e.target.value; renderQms(); };
+  $('#qpWho').onchange = e => { f.who = e.target.value; renderQms(); };
+  $('#qpOpen').onchange = e => { f.open = e.target.checked; renderQms(); };
 }
 </script>
 
