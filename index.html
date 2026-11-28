@@ -1094,7 +1094,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.28.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.28.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4357,12 +4357,18 @@ async function zsShowClause(key) {
 .qp-kpi .late b{color:var(--shu)} .qp-kpi .soon b{color:var(--warn)} .qp-kpi .wait b{color:var(--ai)} .qp-kpi .done b{color:var(--ok)}
 .qp-bar5{display:flex;height:8px;gap:2px;margin-top:10px;min-width:220px}
 .qp-bar5 i{height:100%}
-.qp-watch{flex:1 1 420px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px;align-content:start;border-left:1px solid var(--line);padding-left:24px}
-.qp-watch h3{grid-column:1/-1;font-size:12px;letter-spacing:.12em;color:var(--muted);margin:0}
-.qp-w{display:flex;gap:10px;align-items:baseline;border:0;background:none;padding:2px 0;text-align:left;cursor:pointer;font-size:13px;color:var(--ink)}
-.qp-w:hover span{text-decoration:underline}
-.qp-w em{font-style:normal;font-family:var(--f-mono);font-size:12px;font-weight:600;white-space:nowrap;min-width:72px}
-.qp-w.late em{color:var(--shu)} .qp-w.soon em{color:var(--warn)} .qp-w.wait em{color:var(--ai)}
+/* 気にかけるもの：1件1行の表（左に色の札・No.・処置・担当）（v0.28.1、ユーザー指摘「見づらい」） */
+.qp-watch{flex:1 1 480px;min-width:0;border-left:1px solid var(--line);padding-left:24px}
+.qp-watch h3{font-size:12px;letter-spacing:.12em;color:var(--muted);margin:0 0 6px}
+.qp-wl{display:grid;border-top:1px solid var(--line)}
+.qp-w{display:grid;grid-template-columns:78px 52px minmax(0,1fr) auto;gap:10px;align-items:center;border:0;border-bottom:1px solid var(--line);background:none;padding:6px 4px;text-align:left;cursor:pointer;font-size:13px;color:var(--ink);width:100%}
+.qp-w:hover{background:var(--ai-soft)}
+.qp-w em{font-style:normal;font-size:12px;font-weight:700;text-align:center;border-radius:3px;padding:1px 0;white-space:nowrap}
+.qp-w.late em{color:#fff;background:var(--shu)} .qp-w.soon em{color:var(--warn);background:var(--warn-soft)} .qp-w.wait em{color:var(--ai);background:var(--ai-soft)}
+.qp-w .no{font-family:var(--f-mono);font-weight:600;color:var(--ai)}
+.qp-w .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qp-w .who{color:var(--muted);font-size:12px;white-space:nowrap}
+.qp-wmore{font-size:12px;color:var(--muted);padding:6px 4px 0}
 .qp-none{font-size:13px;color:var(--muted)}
 @media (max-width:760px){.qp-watch{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px}}
 .qp-tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-top:22px}
@@ -4396,11 +4402,14 @@ async function zsShowClause(key) {
 .qp-card{background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden;cursor:pointer}
 .qp-card:hover{border-color:var(--ai)}
 .qp-card:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
-.qp-card.late{border-color:var(--shu);box-shadow:inset 0 3px 0 var(--shu)}
-.qp-card .ch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:11px 14px}
-.qp-card .tno{font-family:var(--f-mono);font-weight:600;font-size:22px;line-height:1;color:var(--ai)}
+/* カードの見出し（No.・指摘）も表の見出しと同じ紺に（v0.28.1、ユーザー指摘）。遅れは上に朱の線 */
+.qp-card.late{border-color:var(--shu);box-shadow:inset 0 4px 0 var(--shu)}
+.qp-card .ch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:11px 14px;background:var(--ai);color:#fff;border-bottom:1px solid rgba(255,255,255,.25)}
+.qp-card.late .ch{padding-top:14px}
+.qp-card .tno{font-family:var(--f-mono);font-weight:600;font-size:22px;line-height:1;color:#fff}
 .qp-card .ttl{font-family:var(--f-display);font-weight:700;line-height:1.4;flex:1 1 220px}
-.qp-card .nx{font-size:12px;white-space:nowrap}
+.qp-card .nx{font-size:12px;white-space:nowrap;font-weight:700;border-radius:3px;padding:1px 8px}
+.qp-card .nx.late{background:var(--shu);color:#fff} .qp-card .nx.soon{background:var(--warn-soft);color:var(--warn)} .qp-card .nx.ok{background:rgba(255,255,255,.15);color:#fff}
 .qp-tw{overflow-x:auto}
 table.qp-led{border-collapse:collapse;width:100%}
 .qp-led th{font-size:11px;letter-spacing:.06em;color:#fff;background:var(--ai);text-align:left;padding:5px 10px;font-weight:700;white-space:nowrap}
@@ -4483,16 +4492,17 @@ function renderQms() {
   const n = rows.length, c = s => rows.filter(x => x.st === s).length;
   const done = c('実施済み'), late = c('遅れ'), soon = c('近い');
   const waitF = findings.filter(fi => fi.waitConfirm);
-  const line = (x, cls, t) => '<button class="qp-w ' + cls + '" type="button" data-zs="' + esc(x.fi.recordId) + '"><em>' + t + '</em><span>' + esc(x.fi.no) + '　' + esc(x.what) + '（' + esc(x.who || '担当未定') + '）</span></button>';
+  const line = (x, cls, t) => '<button class="qp-w ' + cls + '" type="button" data-zs="' + esc(x.fi.recordId) + '" title="' + esc(x.fi.no + '　' + x.what) + '"><em>' + t + '</em><span class="no">' + esc(x.fi.no) + '</span><span class="tx">' + esc(x.what) + '</span><span class="who">' + esc(x.who || '担当未定') + '</span></button>';
   const lateL = rows.filter(x => x.st === '遅れ').sort(qpByDue), soonL = rows.filter(x => x.st === '近い').sort(qpByDue);
   const watch = lateL.slice(0, 6).map(x => line(x, 'late', (-qpDays(today, x.plan)) + '日遅れ')).join('') +
     soonL.slice(0, 4).map(x => line(x, 'soon', 'あと' + qpDays(today, x.plan) + '日')).join('') +
-    waitF.slice(0, 3).map(fi => '<button class="qp-w wait" type="button" data-zs="' + esc(fi.recordId) + '"><em>確認待ち</em><span>' + esc(fi.no) + '　処置がすべて済みました（是正処置の確認）</span></button>').join('');
+    waitF.slice(0, 3).map(fi => '<button class="qp-w wait" type="button" data-zs="' + esc(fi.recordId) + '"><em>確認待ち</em><span class="no">' + esc(fi.no) + '</span><span class="tx">処置がすべて済みました（是正処置の確認）</span><span class="who"></span></button>').join('');
+  const more = Math.max(0, lateL.length - 6) + Math.max(0, soonL.length - 4) + Math.max(0, waitF.length - 3);
   const pct = n ? Math.round(done / n * 100) : 0;
   let h = '<div class="qp-top"><div><div class="qp-crumb">QMS計画表</div><h1>' + d.fy + '年度の計画<small>' + d.fy + '年6月〜' + (d.fy + 1) + '年5月 ・ 今日 ' + qpMd(today) + '</small></h1></div></div>' +
     '<section class="qp-over"><div><div class="qp-kpi"><div class="done"><b>' + pct + '%</b><small>処置の実施（' + done + '/' + n + '）</small></div><div class="late"><b>' + late + '</b><small>遅れ</small></div><div class="soon"><b>' + soon + '</b><small>1ヶ月以内</small></div><div class="wait"><b>' + waitF.length + '</b><small>確認待ちの要求書</small></div></div>' +
     '<div class="qp-bar5"><i style="flex:' + done + ';background:var(--ok)"></i><i style="flex:' + late + ';background:var(--shu)"></i><i style="flex:' + soon + ';background:var(--warn)"></i><i style="flex:' + Math.max(0, n - done - late - soon) + ';background:var(--line)"></i></div></div>' +
-    '<div class="qp-watch"><h3>気にかけるもの</h3>' + (watch || '<span class="qp-none">遅れ・期限の近いものはありません</span>') + '</div></section>';
+    '<div class="qp-watch"><h3>気にかけるもの</h3>' + (watch ? '<div class="qp-wl">' + watch + '</div>' + (more ? '<div class="qp-wmore">ほか ' + more + '件（下の一覧で見られます）</div>' : '') : '<span class="qp-none">遅れ・期限の近いものはありません</span>') + '</div></section>';
   h += '<div class="qp-tabs" role="tablist"><button role="tab" type="button" data-qv="list" aria-selected="' + (f.view === 'list') + '">一覧</button><button role="tab" type="button" data-qv="gantt" aria-selected="' + (f.view === 'gantt') + '">年間の帯</button></div>';
   // 絞り込み（横帯）
   const K = [['すべて', d.findings.length], ['内部監査の是正', d.findings.length], ['毎年くり返す計画', null], ['その他', null]];
@@ -4515,8 +4525,8 @@ function qpCards(findings, rows, d) {
   const html = cards.map(({ fi, its, top }) => {
     const all = fi.acts.map(a => qpState(a, today)), ok = all.filter(s => s === '実施済み').length;
     const isLate = its.some(x => x.st === '遅れ');
-    const nx = top.st === '遅れ' ? '<span class="nx qp-rel late">いちばん近い予定日 ' + qpMd(top.plan) + '（' + (-qpDays(today, top.plan)) + '日遅れ）</span>'
-      : top.st === '近い' || top.st === '予定' ? '<span class="nx qp-rel ' + (top.st === '近い' ? 'soon' : 'ok') + '">いちばん近い予定日 ' + qpMd(top.plan) + '</span>' : '';
+    const nx = top.st === '遅れ' ? '<span class="nx late">いちばん近い予定日 ' + qpMd(top.plan) + '（' + (-qpDays(today, top.plan)) + '日遅れ）</span>'
+      : top.st === '近い' || top.st === '予定' ? '<span class="nx ' + (top.st === '近い' ? 'soon' : 'ok') + '">いちばん近い予定日 ' + qpMd(top.plan) + '</span>' : '';
     const table = '<div class="qp-tw"><table class="qp-led"><thead><tr><th>種類</th><th>処置</th><th>担当</th><th>予定日</th><th>残り</th><th>状態</th></tr></thead><tbody>' +
       (its.length ? its.map(x => '<tr class="' + (x.st === '実施済み' ? 'done' : '') + '"><td class="n"><span class="qp-k ' + esc(x.kind) + '">' + esc(x.kind) + '</span></td><td class="what">' + esc(x.what) + '</td><td class="n">' + esc(x.who) + '</td><td class="n qp-mono">' + (qpMd(x.plan) || '—') + '</td><td class="n">' + qpRel(x, today) + '</td><td class="n"><span class="qp-pill ' + x.st + '">' + x.st + '</span></td></tr>').join('')
         : '<tr class="empty"><td colspan="6">処置はまだ書かれていません</td></tr>') + '</tbody></table></div>';
