@@ -1094,7 +1094,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.30.3" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.30.4" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1182,7 +1182,7 @@ function blankNum(v) { return v === undefined || v === null || !String(v).trim()
 function weekDone(it, date) {
   const d0 = new Date(date + 'T00:00:00'), mon = new Date(d0); mon.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
   const out = [];
-  for (let i = 0; i < 7; i++) { const x = new Date(mon); x.setDate(mon.getDate() + i); const ds = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); const dy = (S.daily.days || {})[ds], mk = dy && dy.marks[it.no]; if (mk && mk.num !== '' && mk.num != null) out.push(ds); }
+  for (let i = 0; i < 7; i++) { const x = new Date(mon); x.setDate(mon.getDate() + i); const ds = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); const dy = (S.daily.days || {})[ds], mk = dy && dy.marks[it.no]; if ((mk && mk.num !== '' && mk.num != null) || ((S.daily.weekNear || {})[ds] || []).indexOf(String(it.no)) >= 0) out.push(ds); }
   return out;
 }
 function markLbl(ok, m, dflt) { return ok === '○' && envForm() ? ({ '△': '清掃などをした', '×': '修理などが必要', '／': '点検なし' })[m] || dflt : dflt; }
