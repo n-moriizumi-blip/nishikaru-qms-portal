@@ -1094,7 +1094,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.30.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.30.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1235,13 +1235,15 @@ function toast(msg, err) {
   clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, err ? 6000 : 3500);
 }
 // 確認の窓（画面の中央に出す。ブラウザの confirm は画面の上に出るため使わない、v0.20.1）
-function ask(msg, okLabel) {
+// cancelLabel：取り消しボタンの名前（ふだんは「やめる」。押すボタンの名前と紛らわしいときに変える、v0.30.1）
+function ask(msg, okLabel, cancelLabel) {
   return new Promise(resolve => {
     const bg = document.createElement('div');
     bg.className = 'ask-bg';
     bg.innerHTML = '<div class="ask" role="alertdialog" aria-modal="true" aria-labelledby="askMsg"><p id="askMsg"></p><div class="ask-btns"><button type="button" class="btn" data-a="0">やめる</button><button type="button" class="btn primary" data-a="1"></button></div></div>';
     bg.querySelector('#askMsg').textContent = msg;
     bg.querySelector('[data-a="1"]').textContent = okLabel || 'OK';
+    bg.querySelector('[data-a="0"]').textContent = cancelLabel || 'やめる';
     const done = v => { document.removeEventListener('keydown', key); bg.remove(); resolve(v); };
     const key = e => { if (e.key === 'Escape') done(false); };
     bg.addEventListener('click', e => { if (e.target === bg) done(false); const b = e.target.closest('[data-a]'); if (b) done(b.dataset.a === '1'); });
@@ -4863,7 +4865,7 @@ function qpEditPlan(planId) {
     row('関係する帳票', '<select id="qeForm"><option value="">なし</option>' + ed.forms.map(f => { const v = 'No.' + f.no; return '<option value="' + esc(v) + '"' + (p && p.form === v ? ' selected' : '') + '>' + esc(v + ' ' + f.name) + '</option>'; }).join('') + '</select>') +
     row('メモ', '<textarea id="qeMemo" rows="2">' + esc(p ? p.memo : '') + '</textarea>') +
     (isNew ? '' : row('休止中', '<label style="display:flex;gap:8px;align-items:center;padding-top:6px"><input type="checkbox" id="qePause"' + (p.paused ? ' checked' : '') + '> 休止中にする（知らせ・遅れを出しません）</label>')) +
-    '<div class="qp-acts">' + (!isNew && ed.canManage ? '<button class="btn" type="button" id="qeStop" style="margin-right:auto;color:var(--shu);border-color:var(--shu)">この計画をやめる</button>' : '') + '<button class="btn" type="button" id="qeCancel">やめる（保存しない）</button><button class="btn primary" type="button" id="qeSave">' + (isNew ? '追加する' : '保存する') + '</button></div>' +
+    '<div class="qp-acts">' + (!isNew && ed.canManage ? '<button class="btn" type="button" id="qeStop" style="margin-right:auto;color:var(--shu);border-color:var(--shu)">この計画をやめる</button>' : '') + '<button class="btn" type="button" id="qeCancel">閉じる（保存しない）</button><button class="btn primary" type="button" id="qeSave">' + (isNew ? '追加する' : '保存する') + '</button></div>' +
     '</div>' + (isNew ? '' : qpHistHtml(planId));
   document.body.appendChild(scrim); document.body.appendChild(dr);
   const drawMonths = () => { $('#qeMonths').innerHTML = QP_FY_MONTHS.map(m => '<button type="button" class="qp-chipb' + (st.months.indexOf(m) >= 0 ? ' on' : '') + '" data-em="' + m + '">' + m + '月</button>').join('');
@@ -4889,7 +4891,7 @@ function qpEditPlan(planId) {
   };
   const stop = $('#qeStop');
   if (stop) stop.onclick = async () => {
-    if (!(await ask('「' + p.name + '」をやめます。計画表から消えます（これまでの報告の記録は残ります）。', 'やめる'))) return;
+    if (!(await ask('「' + p.name + '」をやめます。計画表から消えます（これまでの報告の記録は残ります）。', 'この計画をやめる', 'もどる'))) return;
     let r; try { r = await run('qmsStopPlan', p.id, S.asEmail); } catch (e) { return; }
     S.qp.d = r; toast('計画をやめました'); qpCloseOcc(); renderQms(); boot(true);
   };
