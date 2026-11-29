@@ -1094,7 +1094,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.30.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.30.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4429,8 +4429,16 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-card .cf .sp{flex:1}
 .qp-card .cf .stg{color:var(--ai);font-weight:700}
 .qp-card .cf .stg.fin{color:var(--ok)}
-.qp-cst{display:inline-flex;gap:4px;align-items:center}
-.qp-cst .e{width:38px;height:38px;border-radius:50%;border:1.4px dashed var(--line)}
+/* 是正処置の確認・効果の確認の印を2組に分けて名前を付ける（v0.30.2） */
+.qp-cst{display:inline-grid;justify-items:center;gap:2px;padding-left:10px;border-left:1px solid var(--line)}
+.qp-cstrow{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+.qp-cst>b{font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap}
+.qp-cst>b.fin{color:var(--ok)}
+.qp-cst .ss{display:inline-flex;gap:3px}
+.qp-cst .e{width:38px;height:38px;border-radius:50%;border:1.4px dashed #A9B2B8}
+.qp-gc .qp-ck{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;z-index:1}
+.qp-glab .gst{display:block;font-size:11px;font-weight:700;margin-top:1px}
+.qp-glab .gst.ok{color:var(--ok)} .qp-glab .gst.late{color:var(--shu)} .qp-glab .gst.none{color:var(--muted)}
 .qp-later{margin-top:22px;border:1px dashed var(--ai);border-radius:6px;padding:12px 16px;font-size:13px;color:var(--muted);background:var(--surface)}
 .qp-later b{color:var(--ai)}
 /* 年間の帯 */
@@ -4656,7 +4664,8 @@ function qpCards(findings, rows, d) {
     const table = '<div class="qp-tw"><table class="qp-led"><thead><tr><th>種類</th><th>処置</th><th>担当</th><th>予定日</th><th>残り</th><th>状態</th></tr></thead><tbody>' +
       (its.length ? its.map(x => '<tr class="' + (x.st === '実施済み' ? 'done' : '') + '"><td class="n"><span class="qp-k ' + esc(x.kind) + '">' + esc(x.kind) + '</span></td><td class="what">' + esc(x.what) + '</td><td class="n">' + esc(x.who) + '</td><td class="n qp-mono">' + (qpMd(x.plan) || '—') + '</td><td class="n">' + qpRel(x, today) + '</td><td class="n"><span class="qp-pill ' + x.st + '">' + x.st + '</span></td></tr>').join('')
         : '<tr class="empty"><td colspan="6">処置はまだ書かれていません</td></tr>') + '</tbody></table></div>';
-    const cst = '<span class="qp-cst" title="是正処置の確認の印（左から 社長・管責・発行者）">' + fi.confirm.map(s => s.info ? dateStamp(s.info, String(s.date || '').replace(/-/g, '.'), 38) : '<span class="e"></span>').join('') + '</span>';
+    const stGroup = (lbl, arr) => { arr = arr || []; const fin = arr.length && arr.every(s => s.info); return '<span class="qp-cst" title="' + lbl + 'の印（左から 社長・管責・発行者）"><b' + (fin ? ' class="fin"' : '') + '>' + lbl + (fin ? ' ✔' : '') + '</b><span class="ss">' + arr.map(s => s.info ? dateStamp(s.info, String(s.date || '').replace(/-/g, '.'), 38) : '<span class="e"></span>').join('') + '</span></span>'; };
+    const cst = '<div class="qp-cstrow">' + stGroup('是正処置の確認', fi.confirm) + stGroup('効果の確認', fi.effect) + '</div>';
     return '<article class="qp-card' + (isLate ? ' late' : '') + '" tabindex="0" data-zs="' + esc(fi.recordId) + '"><div class="ch"><span class="tno">' + esc(fi.no) + '</span><span class="ttl">' + esc(fi.title || '（内容未記入）') + '</span>' + nx + '</div>' + table +
       '<div class="cf"><span class="' + (fi.kind === '不適合' ? 'qp-nc' : 'qp-oi') + '">' + esc(fi.kind || '') + '</span><span>' + esc(fi.clause || '') + (fi.clause ? '・' : '') + esc(fi.to || '') + '</span><span class="sp"></span>' +
       '<span class="qp-pips">' + all.map(s => '<i class="' + s + '"></i>').join('') + '</span><span>処置 ' + ok + '/' + all.length + ' 実施</span><span class="stg' + (fi.done ? ' fin' : '') + '">' + esc(fi.stage) + '</span>' + cst + '</div></article>';
@@ -4712,10 +4721,12 @@ function qpGantt(rows, occ, d, showZ, showY, showO) {
     const list = rows.filter(x => !(x.done && x.done < d.fyStart)).sort((a, b) => String(a.fi.no).localeCompare(String(b.fi.no), 'ja', { numeric: true }) || qpByDue(a, b));
     if (list.length) { any = true; h += '<div class="qp-gsec">内部監査の是正（発行日 → 予定日）</div>'; }
     list.forEach(x => {
-      const from = Math.max(0, mi(x.fi.issued) < 0 ? 0 : mi(x.fi.issued)), to = mi(x.plan);
+      // 予定日が無くても実施日があれば、発行から実施した月まで帯を引き、実施した月に ✔（v0.30.2、ユーザー指摘）
+      const from = Math.max(0, mi(x.fi.issued) < 0 ? 0 : mi(x.fi.issued)), to = x.plan ? mi(x.plan) : mi(x.done), doneI = x.done ? mi(x.done) : -1;
+      const gst = x.st === '実施済み' ? '<span class="gst ok">✔ ' + qpMd(x.done) + ' 実施</span>' : x.st === '遅れ' ? '<span class="gst late">' + qpMd(x.plan) + ' 予定（' + (-qpDays(today, x.plan)) + '日遅れ）</span>' : x.plan ? '<span class="gst none">' + qpMd(x.plan) + ' 予定</span>' : '<span class="gst none">予定日なし</span>';
       const cls = esc(x.kind) + (x.st === '実施済み' ? ' done' : '') + (x.st === '遅れ' ? ' late' : '');
-      h += '<div class="qp-glab" tabindex="0" data-zs="' + esc(x.fi.recordId) + '" title="' + esc(x.fi.no + '　' + x.what) + '"><b class="qp-mono">' + esc(x.fi.no) + '</b> ' + esc(x.what) + '<small>' + esc(x.who) + (x.plan ? '' : '・予定日なし') + '</small></div>';
-      for (let i = 0; i < 12; i++) h += '<div class="qp-gc' + (i === nowI ? ' now' : '') + '">' + (to >= 0 && i >= Math.min(from, to) && i <= to ? '<span class="qp-bar ' + cls + '" style="' + (i === Math.min(from, to) ? 'left:5px;' : '') + (i === to ? 'right:5px;' : '') + '"></span>' : '') + '</div>';
+      h += '<div class="qp-glab" tabindex="0" data-zs="' + esc(x.fi.recordId) + '" title="' + esc(x.fi.no + '　' + x.what) + '"><b class="qp-mono">' + esc(x.fi.no) + '</b> ' + esc(x.what) + '<small>' + esc(x.who) + '</small>' + gst + '</div>';
+      for (let i = 0; i < 12; i++) h += '<div class="qp-gc' + (i === nowI ? ' now' : '') + '">' + (to >= 0 && i >= Math.min(from, to) && i <= to ? '<span class="qp-bar ' + cls + '" style="' + (i === Math.min(from, to) ? 'left:5px;' : '') + (i === to ? 'right:5px;' : '') + '"></span>' : '') + (i === doneI ? '<span class="qp-ck" title="' + qpMd(x.done) + ' 実施">✔</span>' : '') + '</div>';
     });
   }
   const yearly = occ.filter(o => o.p.kind === '毎年'), once = occ.filter(o => o.p.kind === '単発');
