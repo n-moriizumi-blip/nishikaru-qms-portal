@@ -1094,7 +1094,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.31.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.31.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4530,7 +4530,8 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-mcard .t{cursor:pointer} .qp-mcard .t b{font-size:16px;font-weight:800;display:block}
 .qp-mcard .t small{color:var(--muted);font-size:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .qp-strip{display:grid;grid-template-columns:repeat(12,minmax(34px,1fr));gap:3px;min-width:0}
-.qp-strip>*{height:30px;border:0;border-radius:2px;display:grid;place-items:center;font:inherit;font-size:10px;font-weight:700;color:var(--muted);background:var(--paper);padding:0}
+.qp-strip>*{height:36px;border:0;border-radius:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;font-size:10px;font-weight:700;line-height:13px;color:var(--muted);background:var(--paper);padding:0}
+.qp-strip i{font-style:normal;font-size:9px;font-weight:500;line-height:11px;opacity:.85}
 .qp-strip button{cursor:pointer} .qp-strip button:hover{outline:2px solid var(--ai);outline-offset:-1px}
 .qp-strip .paper{background:#EDF3EF;color:var(--ok)} .qp-strip .done{background:var(--ok);color:#fff} .qp-strip .plan{background:var(--ai-soft);color:var(--ai)}
 .qp-strip .this{background:var(--warn-soft);color:var(--warn)} .qp-strip .late{background:var(--shu);color:#fff} .qp-strip .wait{background:var(--ai);color:#fff} .qp-strip .back{background:var(--warn-soft);color:var(--warn)}
@@ -4837,7 +4838,7 @@ function qpYearly(occ, d) {
         const mo = os.filter(o => o.month === m);
         if (!mo.length || p.paused) return '<span class="' + (i === nowI ? 'now' : '') + '">' + m + '月</span>';
         const fl = qpFillOf(mo, today), t = fl === 'paper' ? '紙' : fl === 'done' ? '済' : fl === 'late' ? '遅れ' : fl === 'wait' ? '待ち' : fl === 'back' ? '戻し' : fl === 'this' ? '今月' : m + '月';
-        return '<button type="button" class="' + fl + (i === nowI ? ' now' : '') + '" data-occ="' + esc(p.id) + '|' + esc(mo[0].key) + '" title="' + m + '月">' + t + '</button>';
+        return '<button type="button" class="' + fl + (i === nowI ? ' now' : '') + '" data-occ="' + esc(p.id) + '|' + esc(mo[0].key) + '" title="' + m + '月">' + (t === m + '月' ? t : '<i>' + m + '月</i>' + t) + '</button>'; // 紙・済などにも月を（v0.31.2、ユーザー指示）
       }).join('');
       // 次の回：遅れ・差し戻し・今月・待ちを先に、同じなら古い順
       const ahead = (d.nextOcc || []).filter(o => o.planId === p.id).map(o => Object.assign({ p: p, sh: qpOccShown(o, today) }, o)).filter(qpOccPass);
