@@ -1094,7 +1094,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.31.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.31.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4445,7 +4445,7 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-later{margin-top:22px;border:1px dashed var(--ai);border-radius:6px;padding:12px 16px;font-size:13px;color:var(--muted);background:var(--surface)}
 .qp-later b{color:var(--ai)}
 /* 年間スケジュール */
-.qp-gw{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:6px;margin-top:6px}
+.qp-gw{overflow:auto;max-height:calc(100vh - 90px);background:var(--surface);border:1px solid var(--line);border-radius:6px;margin-top:6px}
 /* 処置の名前は折り返して全部見せる（v0.28.2、ユーザー指摘「見切れている」） */
 .qp-gt{display:grid;grid-template-columns:minmax(96px,124px) minmax(240px,380px) repeat(12,minmax(44px,1fr))}
 @media (max-width:1100px){.qp-gt{min-width:1080px}}
@@ -4466,7 +4466,7 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-flag.plan em{background:var(--surface);color:var(--ai);box-shadow:inset 0 0 0 1.5px var(--ai),0 0 0 2px var(--surface)}
 .qp-flag.ef.plan em{color:var(--ok);box-shadow:inset 0 0 0 1.5px var(--ok),0 0 0 2px var(--surface)}
 .qp-gt>div{border-bottom:1px solid var(--line);min-height:34px}
-.qp-gh{font-family:var(--f-mono);font-size:12px;color:#fff;background:var(--ai);text-align:center;padding:8px 0;font-weight:600}
+.qp-gh{position:sticky;top:0;z-index:6;font-family:var(--f-mono);font-size:12px;color:#fff;background:var(--ai);text-align:center;padding:8px 0;font-weight:600}
 .qp-gh.now{background:var(--shu)}
 .qp-gsec{grid-column:1/-1;padding:10px 12px 5px;font-family:var(--f-display);font-weight:700;font-size:12px;letter-spacing:.1em;color:var(--muted);background:var(--paper)}
 .qp-glab{padding:6px 12px;font-size:13px;line-height:1.4;cursor:pointer;overflow-wrap:anywhere}
@@ -4511,7 +4511,9 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-chip.back{color:var(--warn);background:var(--warn-soft);box-shadow:inset 0 0 0 1.5px var(--warn)}
 .qp-chip.rest{color:#8A949B;box-shadow:inset 0 0 0 1px #8A949B}
 .qp-freq{font-size:11px;font-weight:700;color:var(--ai);background:var(--ai-soft);padding:0 7px;border-radius:2px;line-height:18px;white-space:nowrap}
-.qp-gfill{position:absolute;inset:5px 3px;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap;cursor:pointer;z-index:1}
+.qp-gfill{position:absolute;inset:4px 3px;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;z-index:1}
+.qp-gfill .mo{font-style:normal;font-size:10px;font-weight:700;line-height:12px;color:var(--muted);font-family:var(--f-mono)}
+.qp-gfill .cs{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
 .qp-gfill:hover{outline:2px solid var(--ai);outline-offset:-1px}
 .qp-gfill.paper{background:#EDF3EF} .qp-gfill.done{background:var(--ok-soft)} .qp-gfill.plan{background:var(--ai-soft)} .qp-gfill.wait{background:var(--ai-soft)}
 .qp-gfill.this{background:var(--warn-soft)} .qp-gfill.late{background:var(--shu-soft)} .qp-gfill.back{background:var(--warn-soft)}
@@ -4533,6 +4535,9 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-strip .paper{background:#EDF3EF;color:var(--ok)} .qp-strip .done{background:var(--ok);color:#fff} .qp-strip .plan{background:var(--ai-soft);color:var(--ai)}
 .qp-strip .this{background:var(--warn-soft);color:var(--warn)} .qp-strip .late{background:var(--shu);color:#fff} .qp-strip .wait{background:var(--ai);color:#fff} .qp-strip .back{background:var(--warn-soft);color:var(--warn)}
 .qp-strip .now{box-shadow:inset 0 0 0 2px var(--shu)}
+.qp-strip .nfy{position:relative;opacity:.85} .qp-strip .nfy.first{margin-left:8px}
+.qp-strip .nfy.first::before{content:'';position:absolute;left:-7px;top:-4px;bottom:-4px;border-left:2px dashed var(--ai)}
+.qp-strip .nfy small{position:absolute;top:-15px;left:0;font-size:9px;color:var(--ai);white-space:nowrap}
 .qp-mcard .nx{display:grid;gap:4px;justify-items:end;font-size:12px;color:var(--muted)}
 @media (max-width:900px){.qp-mcard{grid-template-columns:1fr}.qp-mcard .nx{justify-items:start}.qp-strip{overflow-x:auto}}
 .qp-fold{background:var(--surface);border:1px dashed #9DB8A8;border-radius:3px;padding:10px 16px;display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
@@ -4835,11 +4840,14 @@ function qpYearly(occ, d) {
         return '<button type="button" class="' + fl + (i === nowI ? ' now' : '') + '" data-occ="' + esc(p.id) + '|' + esc(mo[0].key) + '" title="' + m + '月">' + t + '</button>';
       }).join('');
       // 次の回：遅れ・差し戻し・今月・待ちを先に、同じなら古い順
+      const ahead = (d.nextOcc || []).filter(o => o.planId === p.id).map(o => Object.assign({ p: p, sh: qpOccShown(o, today) }, o)).filter(qpOccPass);
+      const ams = []; ahead.forEach(o => { if (ams.indexOf(o.month) < 0) ams.push(o.month); });
+      const aheadHtml = p.paused ? '' : ams.map((m, j) => { const mo = ahead.filter(o => o.month === m); return '<button type="button" class="' + qpFillOf(mo, today) + ' nfy' + (j ? '' : ' first') + '" data-occ="' + esc(p.id) + '|' + esc(mo[0].key) + '" title="' + (d.fy + 1) + '年度 ' + m + '月">' + (j ? '' : '<small>' + (d.fy + 1) + '</small>') + m + '月</button>'; }).join('');
       const nx = os.filter(o => !/^(完了|紙で実施済み)$/.test(o.sh)).sort((a, b) => QP_FILL_RANK.indexOf(qpChip(a, today).c) - QP_FILL_RANK.indexOf(qpChip(b, today).c) || a.key.localeCompare(b.key))[0];
       const next = p.paused ? '<span class="qp-chip rest">休止中</span><small>記録の無い回は出しません</small>'
         : nx ? (() => { const x = qpChip(nx, today); return '<span class="qp-chip ' + x.c + '">' + (x.c === 'plan' ? '次：' + qpMd(nx.due) + 'まで' : esc(x.t) + '　' + qpMd(nx.due)) + '</span><small>' + nx.month + '月' + (p.count > 1 ? 'の' + nx.idx + '回目' : 'の回') + '</small>'; })()
         : '<span class="qp-chip done">この年度はすべて済み</span>';
-      h += '<div class="qp-mcard' + (p.paused ? ' paused' : '') + '"><div class="t" data-occ="' + esc(p.id) + '|' + esc((nx || os[0]).key) + '" tabindex="0"><b>' + esc(p.name) + '</b><small><span class="qp-freq">' + esc(qpFreq(p)) + '</span>' + esc(qpWhoTo(p)) + '</small></div><div class="qp-strip">' + strip + '</div><div class="nx">' + next + '</div></div>';
+      h += '<div class="qp-mcard' + (p.paused ? ' paused' : '') + '"><div class="t" data-occ="' + esc(p.id) + '|' + esc((nx || os[0]).key) + '" tabindex="0"><b>' + esc(p.name) + '</b><small><span class="qp-freq">' + esc(qpFreq(p)) + '</span>' + esc(qpWhoTo(p)) + '</small></div><div class="qp-strip" style="grid-template-columns:repeat(' + (12 + (aheadHtml ? ams.length : 0)) + ',minmax(34px,1fr))">' + strip + aheadHtml + '</div><div class="nx">' + next + '</div></div>';
     });
     h += '</div>';
   }
@@ -4861,10 +4869,11 @@ function qpYearly(occ, d) {
       '<div class="qp-mon' + (g.items.length ? '' : ' nil') + (g.i === nowI ? ' now' : '') + '"><div class="mh"><b>' + g.m + '</b><span>月' + (g.i === nowI ? '（今月）' : '') + '</span>' + (g.items.length ? '<span class="due">期限 ' + qpMd(g.items[0].os[0].due) + '</span>' : '') + '</div>' +
       (g.items.length ? g.items.map(x => qpYcard(x.p, x.os, today)).join('') : '<div class="none">この月の計画はありません</div>') + '</div>').join('');
     // 来年度の6月（3月から、v0.31.0）
-    if (nxo.length) {
-      const nps = []; nxo.forEach(o => { if (nps.indexOf(o.p) < 0) nps.push(o.p); });
-      h += '<div class="qp-mon next"><div class="mh"><b>6</b><span>月（' + (d.fy + 1) + '年度）</span><span class="due">期限 ' + qpMd(nxo[0].due) + '</span></div>' + nps.map(p => qpYcard(p, nxo.filter(o => o.p === p), today)).join('') + '</div>';
-    }
+    [6, 7, 8].forEach(m => {
+      const mo = nxo.filter(o => o.month === m); if (!mo.length) return;
+      const nps = []; mo.forEach(o => { if (nps.indexOf(o.p) < 0) nps.push(o.p); });
+      h += '<div class="qp-mon next"><div class="mh"><b>' + m + '</b><span>月（' + (d.fy + 1) + '年度）</span><span class="due">期限 ' + qpMd(mo[0].due) + '</span></div>' + nps.map(p => qpYcard(p, mo.filter(o => o.p === p), today)).join('') + '</div>';
+    });
     h += '</div></div>';
   }
   h += '<div class="qp-legend"><span><span class="qp-chip paper">紙 ✔</span>紙で実施済み（11月まで）</span><span><span class="qp-chip done">済 ✔</span>完了</span><span><span class="qp-chip wait">確認待ち</span>確認・承認待ち</span><span><span class="qp-chip this">今月</span>今月まだ</span><span><span class="qp-chip late">遅れ</span>期限すぎ</span><span><span class="qp-chip plan">12/31</span>これから（期限）</span></div>';
@@ -4943,7 +4952,7 @@ function qpGantt(rows, occ, d, showZ, showY, showO) {
     QP_FY_MONTHS.forEach((m, i) => {
       const mo = p.kind === '単発' ? os.filter(o => mi(o.due) === i) : os.filter(o => o.month === m);
       const show = mo.length && !(p.paused && mo.every(o => o.sh === '休止中'));
-      h += '<div class="qp-gc' + (i === nowI ? ' now' : '') + qcls(i) + (p.paused ? ' paused' : '') + '" style="grid-row:' + r + ';grid-column:' + (3 + i) + '">' + (show ? '<div class="qp-gfill ' + qpFillOf(mo, today) + '" data-occ="' + esc(p.id) + '|' + esc(mo[0].key) + '">' + qpChipsHtml(mo, today) + '</div>' : '') + '</div>';
+      h += '<div class="qp-gc' + (i === nowI ? ' now' : '') + qcls(i) + (p.paused ? ' paused' : '') + '" style="grid-row:' + r + ';grid-column:' + (3 + i) + '">' + (show ? '<div class="qp-gfill ' + qpFillOf(mo, today) + '" data-occ="' + esc(p.id) + '|' + esc(mo[0].key) + '"><i class="mo">' + m + '月</i><span class="cs">' + qpChipsHtml(mo, today) + '</span></div>' : '') + '</div>';
     });
   };
   if (showY && yearly.length) {
