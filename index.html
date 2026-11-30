@@ -1094,7 +1094,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.31.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.31.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1511,7 +1511,7 @@ function renderFormList() {
     const rows = hit.filter(f => f.cat === g);
     return '<div class="group"><div class="group-title"><h2>' + esc(g) + '</h2><span>' + rows.length + '種類</span></div>' + '<div class="form-row form-head" aria-hidden="true"><span class="no">No.</span><span>帳票名・管理番号</span><span class="kind">記入のしかた</span><span class="freq">頻度</span><span class="act">使い方</span></div>' + rows.map(f => {
       const off = f.status && f.status !== '運用中';
-      const kind = off ? '<span class="tag off">' + esc(f.status) + '</span>' : f.web ? '<span class="tag web">Web入力（試験運用）</span>' : f.ext ? '<span class="tag ext">' + esc(f.app.replace('別アプリ：', '')) + '</span>' : '<span class="tag paper">紙で運用中</span>';
+      const kind = off ? '<span class="tag off">' + esc(f.status) + '</span>' : f.web ? '<span class="tag web">' + esc(f.app) + '</span>' : f.ext ? '<span class="tag ext">' + esc(f.app.replace('別アプリ：', '')) + '</span>' : '<span class="tag paper">紙で運用中</span>';
       const act = off ? '' : f.web ? (f.no === 10 ? '<button class="btn" data-ledger="1">台帳を見る</button> ' : '') + '<button class="btn primary" data-form="' + f.no + '">記入する</button>'
         : f.ext && f.extUrl ? '<a class="linkbtn" href="' + esc(f.extUrl) + '" target="_blank" rel="noopener">アプリを開く ↗</a>'
         : '<span class="code">' + (f.ext ? '別アプリで記入' : '紙の様式を使用') + '</span>';
@@ -4358,6 +4358,19 @@ async function zsShowClause(key) {
 .qp-kpi b{display:block;font-family:var(--f-mono);font-size:30px;font-weight:600;line-height:1}
 .qp-kpi small{font-size:12px;color:var(--muted)}
 .qp-kpi .late b{color:var(--shu)} .qp-kpi .soon b{color:var(--warn)} .qp-kpi .wait b{color:var(--ai)} .qp-kpi .done b{color:var(--ok)}
+.qp-sum{flex:0 1 380px;min-width:260px;display:grid;gap:14px;align-content:start}
+.qp-sum .tot{display:flex;align-items:baseline;gap:10px}
+.qp-sum .tot b{font-size:34px;font-weight:600;color:var(--ok);line-height:1} .qp-sum .tot small{font-size:12px;color:var(--muted)}
+.qp-sum .chips{display:flex;gap:6px;flex-wrap:wrap}
+.qp-sum .chips span{font-size:12px;font-weight:700;border-radius:3px;padding:2px 8px}
+.qp-sum .chips .l{color:#fff;background:var(--shu)} .qp-sum .chips .s{color:var(--warn);background:var(--warn-soft)} .qp-sum .chips .w{color:var(--ai);background:var(--ai-soft)}
+.qp-kind{display:grid;gap:5px}
+.qp-kind .hd{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.qp-kind .hd b{font-weight:700} .qp-kind .hd small{color:var(--muted)}
+.qp-kind .bar{display:flex;height:12px;border-radius:2px;overflow:hidden;background:#D9DED9;gap:1px}
+.qp-kind .bar i{height:100%}
+.qp-kind .nt{font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;min-height:18px}
+.qp-kind .nt .l{color:var(--shu);font-weight:700}
 .qp-bar5{display:flex;height:8px;gap:2px;margin-top:10px;min-width:220px}
 .qp-bar5 i{height:100%}
 /* 対応が必要なもの：1件1行の表（左に色の札・No.・処置・担当）（v0.28.1、ユーザー指摘「見づらい」） */
@@ -4721,9 +4734,19 @@ function renderQms() {
   const nWait = waitF.length + oWait.length;
   const pct = n ? Math.round(done / n * 100) : 0;
   const fyNav = '<div class="qp-fynav"><button type="button" data-fy="' + (d.fy - 1) + '"' + (d.fy <= d.curFy - 5 ? ' disabled' : '') + '>◀ ' + (d.fy - 1) + '年度</button>' + (d.fy !== d.curFy ? '<button type="button" class="cur" data-fy="' + d.curFy + '">今の年度にもどる</button>' : '') + '<button type="button" data-fy="' + (d.fy + 1) + '"' + (d.fy >= d.curFy + 1 ? ' disabled' : '') + '>' + (d.fy + 1) + '年度 ▶</button></div>';
+  // 区分ごとの進み具合（v0.31.3、見本 https://claude.ai/artifact/UcgzwLBKrUCP3LT2H74WwG の案B）
+  const kst = (lbl, arr, st) => { const k = s => arr.filter(x => st(x) === s).length; return { lbl: lbl, all: arr.length, done: k('done'), late: k('late'), soon: k('soon') }; };
+  const occSt = o => /^(完了|紙で実施済み)$/.test(o.sh) ? 'done' : o.sh === '遅れ' ? 'late' : o.sh === '近い' ? 'soon' : '';
+  const kinds = [];
+  if (showZ) kinds.push(kst('内部監査の是正', rows, x => x.st === '実施済み' ? 'done' : x.st === '遅れ' ? 'late' : x.st === '近い' ? 'soon' : ''));
+  if (showY) kinds.push(kst('定期の計画', oc.filter(o => o.p.kind === '毎年'), occSt));
+  if (showO) kinds.push(kst('臨時の計画', oc.filter(o => o.p.kind === '単発'), occSt));
+  const kindHtml = kinds.map(k => '<div class="qp-kind"><div class="hd"><b>' + k.lbl + '</b><small class="qp-mono">' + (k.all ? k.done + '/' + k.all + '　' + Math.round(k.done / k.all * 100) + '%' : 'まだありません') + '</small></div>' +
+    '<div class="bar">' + (k.all ? '<i style="flex:' + k.done + ';background:var(--ok)"></i><i style="flex:' + k.late + ';background:var(--shu)"></i><i style="flex:' + k.soon + ';background:var(--warn)"></i><i style="flex:' + Math.max(0, k.all - k.done - k.late - k.soon) + '"></i>' : '') + '</div>' +
+    '<div class="nt">' + (k.late ? '<span class="l">遅れ ' + k.late + '</span>' : '') + (k.soon ? '<span>1ヶ月以内 ' + k.soon + '</span>' : '') + (!k.late && !k.soon && k.all ? '<span>遅れなし</span>' : '') + '</div></div>').join('');
   let h = '<div class="qp-top"><div><div class="qp-crumb">QMS計画表</div><h1>' + d.fy + '年度の計画' + (d.fy > d.curFy ? '<span class="qp-fytag">来年度</span>' : d.fy < d.curFy ? '<span class="qp-fytag past">前の年度</span>' : '') + '<small>' + d.fy + '年6月〜' + (d.fy + 1) + '年5月 ・ 今日 ' + qpMd(today) + '</small></h1>' + fyNav + '</div><button class="btn primary qp-add" type="button" id="qpAdd">＋ 計画を追加</button></div>' +
-    '<section class="qp-over"><div><div class="qp-kpi"><div class="done"><b>' + pct + '%</b><small>済み（' + done + '/' + n + '）</small></div><div class="late"><b>' + late + '</b><small>遅れ</small></div><div class="soon"><b>' + soon + '</b><small>1ヶ月以内</small></div><div class="wait"><b>' + nWait + '</b><small>確認・承認待ち</small></div></div>' +
-    '<div class="qp-bar5"><i style="flex:' + done + ';background:var(--ok)"></i><i style="flex:' + late + ';background:var(--shu)"></i><i style="flex:' + soon + ';background:var(--warn)"></i><i style="flex:' + Math.max(0, n - done - late - soon) + ';background:var(--line)"></i></div></div>' +
+    '<section class="qp-over"><div class="qp-sum"><div class="tot"><b class="qp-mono">' + pct + '%</b><small>済み（' + done + '/' + n + '）</small></div>' +
+    '<div class="chips"><span class="l">遅れ ' + late + '</span><span class="s">1ヶ月以内 ' + soon + '</span><span class="w">確認・承認待ち ' + nWait + '</span></div>' + kindHtml + '</div>' +
     '<div class="qp-watch"><h3>対応が必要なもの</h3>' + (watch ? '<div class="qp-wl">' + watch + '</div>' + (more ? '<div class="qp-wmore">ほか ' + more + '件（下の一覧で見られます）</div>' : '') : '<span class="qp-none">遅れ・期限の近いものはありません</span>') + '</div></section>';
   h += '<div class="qp-tabs" role="tablist"><button role="tab" type="button" data-qv="list" aria-selected="' + (f.view === 'list') + '"><span aria-hidden="true">📋</span>一覧（カード）</button><button role="tab" type="button" data-qv="gantt" aria-selected="' + (f.view === 'gantt') + '"><span aria-hidden="true">📅</span>年間スケジュール</button></div>';
   // 絞り込み（横帯）
