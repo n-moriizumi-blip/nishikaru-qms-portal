@@ -1094,7 +1094,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.30.4" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.30.5" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4436,7 +4436,10 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-cst>b.fin{color:var(--ok)}
 .qp-cst .ss{display:inline-flex;gap:3px}
 .qp-cst .e{width:38px;height:38px;border-radius:50%;border:1.4px dashed #A9B2B8}
-.qp-gc .qp-ck{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;z-index:1}
+/* 処置を実施した月の札（v0.30.5、「確認 ✔」と同じ形。色は帯と同じ） */
+.qp-gc .qp-ck{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;font-weight:700;color:#fff;background:var(--ok);border-radius:3px;padding:0 5px;line-height:16px;white-space:nowrap;box-shadow:0 0 0 2px var(--surface);z-index:1}
+.qp-gc .qp-ck.up{transform:translate(-50%,calc(-50% - 10px))} .qp-flag.dn em{transform:translate(-50%,calc(-50% + 10px))}
+.qp-gc .qp-ck.暫定{background:var(--warn)} .qp-gc .qp-ck.遡及{background:var(--ai)} .qp-gc .qp-ck.恒久{background:var(--ok)} .qp-gc .qp-ck.水平,.qp-gc .qp-ck.水平展開{background:var(--muted)}
 .qp-glab .gst{display:block;font-size:11px;font-weight:700;margin-top:1px}
 .qp-glab .gst.ok{color:var(--ok)} .qp-glab .gst.late{color:var(--shu)} .qp-glab .gst.none{color:var(--muted)}
 .qp-later{margin-top:22px;border:1px dashed var(--ai);border-radius:6px;padding:12px 16px;font-size:13px;color:var(--muted);background:var(--surface)}
@@ -4761,18 +4764,19 @@ function qpGantt(rows, occ, d, showZ, showY, showO) {
       const stepHtml = '<div class="gsteps">' + steps.map((s, i) => '<span class="' + (s.done ? 'on' : i === curI ? 'cur' : '') + '" title="' + esc(s.k + (s.done ? '：' + (s.date ? qpMd(s.date) + ' 済み' : '済み') : i === curI ? '：いまここ' : '：まだ')) + '"><i></i>' + esc(s.k) + '</span>').join('') + '</div>';
       const efNote = efDone ? '' : efPlan ? '効果の確認：' + Number(efPlan.slice(5, 7)) + '月予定' : fi.effectPlan ? '効果の確認：' + esc(fi.effectPlan) : '';
       h += '<div class="qp-ggrp" tabindex="0" data-zs="' + esc(fi.recordId) + '" title="' + esc(fi.no + '　' + (fi.title || '')) + '" style="grid-row:' + r0 + ' / span ' + k + ';grid-column:1"><b class="qp-mono">' + esc(fi.no) + '</b>' + stepHtml + (efNote ? '<small class="gnote">' + efNote + '</small>' : '') + '</div>';
+      const cfI = inFy(cfDone || allDone) ? mi(cfDone || allDone) : -9, efI = inFy(efDone || efPlan) ? mi(efDone || efPlan) : -9;
       its.forEach((x, i) => {
         const rr = r0 + i, top = i === 0;
         const from = Math.max(0, mi(x.fi.issued) < 0 ? 0 : mi(x.fi.issued)), to = x.plan ? mi(x.plan) : mi(x.done), doneI = x.done ? mi(x.done) : -1;
         const cls = esc(x.kind) + (x.st === '実施済み' ? ' done' : '') + (x.st === '遅れ' ? ' late' : '');
         const gst = x.st === '実施済み' ? '<span class="gst ok">✔ ' + qpMd(x.done) + ' 実施</span>' : x.st === '遅れ' ? '<span class="gst late">' + qpMd(x.plan) + ' 予定（' + (-qpDays(today, x.plan)) + '日遅れ）</span>' : x.plan ? '<span class="gst none">' + qpMd(x.plan) + ' 予定</span>' : '<span class="gst none">予定日なし</span>';
         h += cell(rr, 2, 'qp-glab' + (top ? ' gtop' : ''), '<span class="qp-k ' + esc(x.kind) + '">' + esc(x.kind) + '</span> ' + esc(x.what) + '<small>' + esc(x.who) + '</small>' + gst, ' tabindex="0" data-zs="' + esc(x.fi.recordId) + '" title="' + esc(x.fi.no + '　' + x.what) + '"');
-        h += months(rr, j => (to >= 0 && j >= Math.min(from, to) && j <= to ? '<span class="qp-bar ' + cls + '" style="' + (j === Math.min(from, to) ? 'left:5px;' : '') + (j === to ? 'right:5px;' : '') + '"></span>' : '') + (j === doneI ? '<span class="qp-ck" title="' + qpMd(x.done) + ' 実施">✔</span>' : ''), top);
+        h += months(rr, j => (to >= 0 && j >= Math.min(from, to) && j <= to ? '<span class="qp-bar ' + cls + '" style="' + (j === Math.min(from, to) ? 'left:5px;' : '') + (j === to ? 'right:5px;' : '') + '"></span>' : '') + (j === doneI ? '<span class="qp-ck ' + esc(x.kind) + (j === cfI || j === efI ? ' up' : '') + '" title="' + esc(x.kind) + '　' + qpMd(x.done) + ' 実施">' + esc(x.kind) + ' ✔</span>' : ''), top);
       });
       // 縦の線（要求書の行全体をつらぬく）
-      const flag = (date, kind, solid, tag, row) => inFy(date) ? '<div class="qp-flag ' + kind + (solid ? '' : ' plan') + '" style="grid-row:' + row + ';grid-column:' + (3 + mi(date)) + '" title="' + (kind === 'cf' ? '是正処置の確認' : '効果の確認') + (solid ? ' ' + qpMd(date) + ' 済み' : '（予定）') + '"><em>' + tag + (solid ? ' ✔' : '') + '</em></div>' : '';
+      const flag = (date, kind, solid, tag, row, dn) => inFy(date) ? '<div class="qp-flag ' + kind + (solid ? '' : ' plan') + (dn ? ' dn' : '') + '" style="grid-row:' + row + ';grid-column:' + (3 + mi(date)) + '" title="' + (kind === 'cf' ? '是正処置の確認' : '効果の確認') + (solid ? ' ' + qpMd(date) + ' 済み' : '（予定）') + '"><em>' + tag + (solid ? ' ✔' : '') + '</em></div>' : '';
       // 札は要求書のすべての処置の行に、マスの真ん中に出す（v0.30.3、ユーザー指示）
-      for (let i = 0; i < k; i++) h += flag(cfDone || allDone, 'cf', !!cfDone, '確認', r0 + i) + flag(efDone || efPlan, 'ef', !!efDone, '効果', r0 + i);
+      for (let i = 0; i < k; i++) { const dI = its[i].done ? mi(its[i].done) : -1; h += flag(cfDone || allDone, 'cf', !!cfDone, '確認', r0 + i, dI === cfI) + flag(efDone || efPlan, 'ef', !!efDone, '効果', r0 + i, dI === efI); }
       r += k;
     });
   }
@@ -4799,7 +4803,7 @@ function qpGantt(rows, occ, d, showZ, showY, showO) {
     });
   }
   if (!any) h += sec('条件に合うものはありません');
-  return h + '</div></div><div class="qp-legend"><span><i style="background:var(--warn)"></i>暫定</span><span><i style="background:var(--ai)"></i>遡及</span><span><i style="background:var(--ok)"></i>恒久</span><span><i style="background:var(--muted)"></i>水平展開</span><span><i style="background:var(--shu)"></i>遅れ</span><span>薄い帯＋✔＝実施済み</span>' +
+  return h + '</div></div><div class="qp-legend"><span><i style="background:var(--warn)"></i>暫定</span><span><i style="background:var(--ai)"></i>遡及</span><span><i style="background:var(--ok)"></i>恒久</span><span><i style="background:var(--muted)"></i>水平展開</span><span><i style="background:var(--shu)"></i>遅れ</span><span>薄い帯＋札（暫定 ✔ など）＝実施した月</span>' +
     '<span>左の段：発行・報告・処置・確認・効果（紺＝済み／黄＝いまここ）</span><span>各行の札：確認＝是正処置の確認・効果＝効果の確認（塗り＝済んだ月／枠だけ＝予定の月）</span></div>';
 }
 /* ---------- 1回ごとの窓：完了の報告・確認・承認・差し戻し ---------- */
