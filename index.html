@@ -1094,7 +1094,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.32.4" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.33.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1601,7 +1601,7 @@ function renderLedgerDetail() {
   } else if (tab === 'info') {
     pane = '<div class="led-form"><span class="lb">機番</span><span class="mono" style="font-weight:700">' + esc(x.no) + ' <small class="auto">（点検記録とつながっているので直せません）</small></span>' +
       F.map(([k, l]) => '<label for="le_' + k + '">' + l + '</label><input id="le_' + k + '" value="' + esc(x[k] || '') + '"' + (k === 'made' ? ' placeholder="例：2008-07-01"' : '') + '>').join('') +
-      '<label for="le_inspector">点検する人</label><input id="le_inspector" value="' + esc(x.inspectorAuto ? '' : x.inspector) + '" placeholder="空欄なら機種から自動（' + esc(x.inspectorAuto ? x.inspector || 'なし' : '') + '）">' +
+      '<label for="le_inspAdd">点検する人</label><div><input type="hidden" id="le_inspector" value="' + esc(x.inspectorAuto ? '' : x.inspector) + '"><div class="le-insp" id="leInsp"></div><select id="le_inspAdd"></select><small class="hint" style="display:block">選ばなければ機種から自動（' + esc(x.inspectorAuto ? x.inspector || 'なし' : '今の設定：選んだ人') + '）</small></div>' +
       '<span></span><small class="auto">2人以上は「、」で区切ります（例：高見澤 雄哉、荻原 純）</small></div>' +
       '<div class="led-act"><button class="btn" id="leCancel">やめる</button><button class="btn primary" id="leSave">保存する</button></div>';
   } else if (tab === 'chk') {
@@ -1625,6 +1625,20 @@ function renderLedgerDetail() {
     '<div class="led-pane">' + pane + '</div>';
   box.querySelectorAll('[data-lt]').forEach(b => b.addEventListener('click', () => { S.ledTab = b.dataset.lt; S.ledEdit = false; renderLedgerDetail(); }));
   const on = (id, f) => { const e = $('#' + id); if (e) e.addEventListener('click', f); };
+  // 点検する人：札で並べて×で外す、「＋ 点検する人を足す」は課ごとの社員（v0.33.0、ユーザー指示。保存は今までどおり「、」でつないだ文字）
+  const insp = $('#le_inspector'), inspBox = $('#leInsp'), inspAdd = $('#le_inspAdd');
+  if (insp && inspBox && inspAdd) {
+    const toks = () => insp.value.split(/[、,，・\/／]+/).map(s => s.trim()).filter(Boolean);
+    const draw = () => {
+      const t = toks();
+      inspBox.innerHTML = t.map(n => '<span class="zs-who">' + esc(n) + '<button type="button" data-idel="' + esc(n) + '" aria-label="' + esc(n) + 'を外す">×</button></span>').join('');
+      const groups = {}; (S.ledger.people || []).forEach(p => { if (t.indexOf(p.name) < 0) (groups[p.dept || 'そのほか'] = groups[p.dept || 'そのほか'] || []).push(p.name); });
+      inspAdd.innerHTML = '<option value="">＋ 点検する人を足す</option>' + Object.keys(groups).map(g => '<optgroup label="' + esc(g) + '">' + groups[g].map(n => '<option>' + esc(n) + '</option>').join('') + '</optgroup>').join('');
+      inspBox.querySelectorAll('[data-idel]').forEach(b => b.onclick = () => { insp.value = toks().filter(n => n !== b.dataset.idel).join('、'); draw(); });
+    };
+    inspAdd.onchange = () => { if (!inspAdd.value) return; insp.value = toks().concat([inspAdd.value]).join('、'); draw(); };
+    draw();
+  }
   on('leEdit', () => { S.ledEdit = true; renderLedgerDetail(); });
   on('leCancel', () => { S.ledEdit = false; renderLedgerDetail(); });
   on('leSave', async () => {
@@ -4032,6 +4046,10 @@ function renderMine() {
 .zs-act{margin:10px 16px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .zs-act .ah{display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--paper);font-weight:700;font-size:13px}
 .zs-k{font-size:11px;padding:1px 8px;border-radius:3px}
+.zs-whos{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.zs-who{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--ai);background:var(--ai-soft);border-radius:3px;padding:1px 2px 1px 7px}
+.zs-who button{border:0;background:none;color:var(--ai);cursor:pointer;font-size:13px;line-height:1;padding:2px 4px}
+.zs-whotd select{width:100%;font:inherit;font-size:12px;padding:3px 4px}
 .zs-k.暫定{color:var(--warn);background:var(--warn-soft)} .zs-k.遡及{color:var(--ai);background:var(--ai-soft)} .zs-k.恒久{color:var(--ok);background:var(--ok-soft)} .zs-k.水平{color:var(--muted);background:var(--paper);border:1px solid var(--line)}
 .zs-act .tw{overflow-x:auto}
 .zs-act table{border-collapse:collapse;width:100%;min-width:640px}
@@ -4132,7 +4150,55 @@ async function openZesei(recordId, back) {
   renderZesei(); go('detail');
   zsAutoRefresh();
 }
-// 開いている間は30秒ごと・画面に戻ったときに読み直す（入力中は読み直さない）
+/* 打ちかけの文字を守る（v0.33.0）：画面を描き直す前に、まだ保存していない欄（打った文字が最初と違う欄）と
+   カーソルの位置を覚えておき、描き直したあとに戻す。戻した欄はそのまま保存する（ほかの人の内容が新しければ知らせる） */
+function zsElKey_(el) {
+  if (el.dataset.key) return 'k:' + el.dataset.key;
+  const tr = el.closest('tr[data-act]');
+  return tr && el.dataset.af ? 'a:' + tr.dataset.act + ':' + el.dataset.af : '';
+}
+function zsDirtyEls_() {
+  const root = $('#zsRoot');
+  return root ? Array.prototype.filter.call(root.querySelectorAll('input[data-key],textarea[data-key],input[data-af],textarea[data-af]'), el => el.value !== el.defaultValue && zsElKey_(el)) : [];
+}
+function zsKeepTyping_() {
+  const root = $('#zsRoot');
+  if (!root || !S.zs || root.dataset.rid !== S.zs.recordId) return null;
+  const a = document.activeElement, k = { vals: {}, focus: '', s: 0, e: 0 };
+  zsDirtyEls_().forEach(el => { k.vals[zsElKey_(el)] = { v: el.value, old: el.defaultValue }; });
+  if (a && root.contains(a) && zsElKey_(a)) { k.focus = zsElKey_(a); try { k.s = a.selectionStart; k.e = a.selectionEnd; } catch (e) { /* 日付の欄など */ } }
+  return k;
+}
+function zsRestoreTyping_(k) {
+  if (!k) return;
+  const root = $('#zsRoot'); let other = false;
+  root.querySelectorAll('input[data-key],textarea[data-key],input[data-af],textarea[data-af]').forEach(el => {
+    const key = zsElKey_(el), kv = k.vals[key];
+    if (kv && kv.v !== el.defaultValue) {
+      if (el.defaultValue !== kv.old) other = true; // その間にほかの人もこの欄を直した
+      el.value = kv.v;
+      if (el.tagName === 'TEXTAREA') { el.style.height = 'auto'; el.style.height = (el.scrollHeight + 3) + 'px'; }
+      if (key !== k.focus) el.dispatchEvent(new Event('change'));
+      else el.addEventListener('blur', () => { if (el.value !== el.defaultValue) el.dispatchEvent(new Event('change')); }, { once: true });
+    }
+    if (key === k.focus) { el.focus(); try { el.setSelectionRange(k.s, k.e); } catch (e) { /* 日付の欄など */ } }
+  });
+  if (other) toast('ほかの人も同じ欄を直していました。あなたの入力を残して保存します', true);
+}
+// 保存の途中を数える（保存が終わってからボタンの処理をする・読み直しを待つ）
+function zsTrack_(fn) {
+  return async function () {
+    S.zsBusy = (S.zsBusy || 0) + 1;
+    const p = fn.apply(this, arguments);
+    S.zsPend = (S.zsPend || []).concat([p]);
+    try { return await p; } finally { S.zsBusy--; S.zsPend = S.zsPend.filter(x => x !== p); }
+  };
+}
+async function zsFlush_() {
+  await new Promise(r => setTimeout(r, 0)); // 欄を離れたときの保存が始まるのを待つ
+  await Promise.all((S.zsPend || []).map(p => Promise.resolve(p).catch(() => {})));
+}
+// 開いている間は30秒ごと・画面に戻ったときに読み直す（入力中・保存の途中・打ちかけの欄があるときは読み直さない）
 function zsAutoRefresh() {
   clearInterval(S.zsTimer);
   S.zsTimer = setInterval(zsRefreshQuiet, 30000);
@@ -4141,6 +4207,7 @@ async function zsRefreshQuiet() {
   if (S.view !== 'detail' || !S.zs || !$('#zsRoot')) { clearInterval(S.zsTimer); return; }
   const a = document.activeElement;
   if (a && $('#zsRoot').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  if ((S.zsBusy || 0) > 0 || zsDirtyEls_().length) return;
   try { S.zs = await api('getZesei', S.zs.recordId, S.asEmail); renderZesei(); } catch (e) { /* 次に */ }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) zsRefreshQuiet(); });
@@ -4178,11 +4245,12 @@ function zsField(label, key, val, o) {
 }
 
 function renderZesei() {
+  const keep = zsKeepTyping_();
   const v = S.zs, h = v.head, F = k => (v.fields[k] || { v: '' });
   const st = v.stage;
   const back = S.zsBack === 'zslist' ? '← 是正・対策要求書の一覧へ' : S.zsBack === 'records' ? '← 記録を探すへもどる' : S.zsBack === 'entry' ? '← マイタスクへもどる' : S.zsBack === 'qms' ? '← QMS計画表へもどる' : '← ホームへもどる';
   const people = [['', '（選ぶ）']].concat(v.people.map(p => [p.name, p.name + (p.dept ? '（' + p.dept + '）' : '')]));
-  let html = '<div id="zsRoot"><button class="linkbtn" id="zsBack">' + back + '</button>' +
+  let html = '<div id="zsRoot" data-rid="' + esc(v.recordId) + '"><button class="linkbtn" id="zsBack">' + back + '</button>' +
     '<div class="eyebrow">内部監査・是正　No.01　' + esc(h['監査'] || '') + '</div><h1>是正・対策要求書　' + esc(h['No']) + '</h1>' +
     '<p class="hint">' + esc(st.label) + (st.done ? '' : '　・　次：' + esc(st.next) + '（' + esc(zsWho(st.next)) + '）') +
     (v.pdfUrl ? '　<a href="' + esc(v.pdfUrl) + '" target="_blank" rel="noopener">PDFを開く ↗</a>' : '') +
@@ -4227,6 +4295,7 @@ function renderZesei() {
   html += '</div></div>';
   $('#v-detail').innerHTML = html;
   zsWire();
+  zsRestoreTyping_(keep);
 }
 function zsBand(s, can) { return '<div class="zs-band ' + s.band + '"><b>' + esc(s.title) + '</b><span class="bw">記入：' + esc(s.who) + '</span>' + (can ? '<small>あなたが書く欄です</small>' : '') + '</div>'; }
 function zsStampRow(sec) {
@@ -4242,7 +4311,7 @@ function zsStampRow(sec) {
 function zsActBlock(k, rows, ed, own) {
   let h = '<div class="zs-act"><div class="ah"><span class="zs-k ' + k + '">' + (k === '水平' ? '水平展開' : k) + '</span>' + ZS_ACT[k] + '</div>';
   if (!rows.length && !ed) return h + '<div style="padding:8px 12px;color:var(--muted);font-size:12px">（記入なし）</div></div>';
-  h += '<div class="tw"><table><thead><tr><th style="width:130px">予定日</th><th>内容</th><th style="width:110px">担当</th><th style="width:130px">実施日</th><th>結果</th>' + (ed ? '<th style="width:30px"></th>' : '') + '</tr></thead><tbody>';
+  h += '<div class="tw"><table><thead><tr><th style="width:130px">予定日</th><th>内容</th><th style="width:180px">担当</th><th style="width:130px">実施日</th><th>結果</th>' + (ed ? '<th style="width:30px"></th>' : '') + '</tr></thead><tbody>';
   // 予定日の古い順（新しいものが下）。予定日のない行はいちばん下、同じ日は足した順（v0.27.6）
   rows = rows.slice().sort((a, b) => (a.plan ? 0 : 1) - (b.plan ? 0 : 1) || String(a.plan || '').localeCompare(String(b.plan || '')) || (a.order || 0) - (b.order || 0));
   h += rows.map(a => {
@@ -4251,7 +4320,7 @@ function zsActBlock(k, rows, ed, own) {
     return '<tr class="' + (a.ck ? 'ck' : '') + '" data-act="' + esc(a.id) + '" data-at="' + esc(a.at) + '">' +
       '<td class="n"><input type="date" data-af="plan" value="' + esc(a.plan) + '"' + (a.plan || a.done ? '' : ' class="need"') + '>' + (a.plan || a.done ? '' : '<div class="zs-needtx">予定日を入れてください</div>') + '</td>' +
       '<td><textarea data-af="what" rows="2" placeholder="何をするか">' + esc(a.what) + '</textarea>' + (a.ck ? '<div class="zs-ckbar">紙から読み取った内容です。<button type="button" class="btn sm" data-ckact="' + esc(a.id) + '">このままで正しい</button></div>' : '') + '</td>' +
-      '<td><input type="text" data-af="who" value="' + esc(a.who) + '" placeholder="担当"></td>' +
+      '<td class="zs-whotd">' + zsWhoEd_(a.who) + '</td>' +
       '<td class="n">' + (a.done ? '<input type="date" data-af="done" value="' + esc(a.done) + '">' : '<button class="btn sm" data-actdone="' + esc(a.id) + '">実施した</button>') + '</td>' +
       '<td><input type="text" data-af="result" value="' + esc(a.result) + '" placeholder="やった結果"></td>' +
       (ed ? '<td><button class="zs-del" title="この行を消す" aria-label="この行を消す" data-actdel="' + esc(a.id) + '">🗑</button></td>' : '') + '</tr>';
@@ -4270,20 +4339,22 @@ function zsWire() {
   requestAnimationFrame(() => tas.forEach(grow));
   // 欄：書き終わったら（欄を離れたら）その欄だけ保存
   root.querySelectorAll('[data-key]').forEach(el => el.addEventListener('change', () => zsSaveField(el)));
-  root.querySelectorAll('[data-ckok]').forEach(b => b.onclick = async () => { try { S.zs = await run('confirmZeseiCheck', v.recordId, b.dataset.ckok, '', S.asEmail); } catch (e) { return; } toast('確認しました'); renderZesei(); });
-  root.querySelectorAll('[data-ckact]').forEach(b => b.onclick = async () => { try { S.zs = await run('confirmZeseiCheck', v.recordId, '', b.dataset.ckact, S.asEmail); } catch (e) { return; } toast('確認しました'); renderZesei(); });
+  root.querySelectorAll('[data-ckok]').forEach(b => b.onclick = async () => { await zsFlush_(); try { S.zs = await run('confirmZeseiCheck', v.recordId, b.dataset.ckok, '', S.asEmail); } catch (e) { return; } toast('確認しました'); renderZesei(); });
+  root.querySelectorAll('[data-ckact]').forEach(b => b.onclick = async () => { await zsFlush_(); try { S.zs = await run('confirmZeseiCheck', v.recordId, '', b.dataset.ckact, S.asEmail); } catch (e) { return; } toast('確認しました'); renderZesei(); });
   root.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => zsShowClause(b.dataset.cl));
   // 処置
   root.querySelectorAll('tr[data-act] [data-af]').forEach(el => el.addEventListener('change', () => {
     const tr = el.closest('tr'), p = { id: tr.dataset.act, prevAt: tr.dataset.at }; p[el.dataset.af] = el.value;
-    zsSaveAct(p, tr);
+    zsSaveAct(p, tr, false, el);
   }));
-  root.querySelectorAll('[data-actdone]').forEach(b => b.onclick = () => zsSaveAct({ id: b.dataset.actdone, prevAt: b.closest('tr').dataset.at, done: S.boot.today }, null, true));
-  root.querySelectorAll('[data-actadd]').forEach(b => b.onclick = () => zsSaveAct({ kind: b.dataset.actadd }, null, true));
-  root.querySelectorAll('[data-actdel]').forEach(b => b.onclick = async () => { if (!(await ask('この処置の行を消しますか？', '消す'))) return; zsSaveAct({ id: b.dataset.actdel, del: true }, null, true); });
+  zsWireWho_(root);
+  root.querySelectorAll('[data-actdone]').forEach(b => b.onclick = async () => { await zsFlush_(); zsSaveAct({ id: b.dataset.actdone, prevAt: b.closest('tr').dataset.at, done: S.boot.today }, null, true); });
+  root.querySelectorAll('[data-actadd]').forEach(b => b.onclick = async () => { await zsFlush_(); zsSaveAct({ kind: b.dataset.actadd }, null, true); });
+  root.querySelectorAll('[data-actdel]').forEach(b => b.onclick = async () => { await zsFlush_(); if (!(await ask('この処置の行を消しますか？', '消す'))) return; zsSaveAct({ id: b.dataset.actdel, del: true }, null, true); });
   // 印・差し戻し
   const pb = root.querySelector('#zsPdf'); if (pb) pb.onclick = () => zsMakePdf(v.recordId);
   root.querySelectorAll('[data-zsstamp]').forEach(b => b.onclick = async () => {
+    await zsFlush_();
     const first = !v.stage.started;
     if (!(await ask(first ? 'この内容で' + (v.stage.sec === '発行' ? '発行' : '提出') + 'します。印を押したあとは、差し戻されるまで直せません。' : '内容を確認して印を押します。', '印を押す'))) return;
     try { S.zs = await run('stampZesei', v.recordId, S.asEmail); } catch (e) { return; }
@@ -4291,13 +4362,15 @@ function zsWire() {
     if (S.zs.makePdf) zsMakePdf(S.zs.recordId, true);
   });
   root.querySelectorAll('[data-zsret]').forEach(b => b.onclick = async () => {
+    await zsFlush_();
     const c = await zsPrompt('差し戻す理由を書いてください（書いた人に届きます）');
     if (!c) return;
     try { S.zs = await run('returnZesei', v.recordId, c, S.asEmail); } catch (e) { return; }
     toast('差し戻しました'); renderZesei(); boot(true);
   });
 }
-async function zsSaveField(el) {
+const zsSaveField = zsTrack_(zsSaveFieldRaw_);
+async function zsSaveFieldRaw_(el) {
   const key = el.dataset.key, f = S.zs.fields[key];
   const prevAt = f ? f.at : null;
   const out = el.closest('.zs-f') && el.closest('.zs-f').querySelector('[data-saved]');
@@ -4308,20 +4381,49 @@ async function zsSaveField(el) {
   if (r.conflict) {
     const keepMine = await ask('あなたがこの画面を開いたあとに、' + (r.conflict.by || 'ほかの人') + ' さんがこの欄を直しました。\n\n' + (r.conflict.by || 'ほかの人') + ' さんの内容：\n' + r.conflict.v + '\n\nあなたの内容で上書きしますか？（やめると、' + (r.conflict.by || 'ほかの人') + ' さんの内容を表示します）', 'あなたの内容で上書き');
     if (keepMine) { try { r = await api('saveZeseiField', S.zs.recordId, key, el.value, r.conflict.at, S.asEmail); } catch (e) { toast((e && e.message) || String(e), true); return; } }
-    else { S.zs = await api('getZesei', S.zs.recordId, S.asEmail); renderZesei(); return; }
+    else { el.value = el.defaultValue; S.zs = await api('getZesei', S.zs.recordId, S.asEmail); renderZesei(); return; }
   }
   if (S.zs.fields[key]) { S.zs.fields[key].at = r.at; S.zs.fields[key].v = el.value; S.zs.fields[key].ck = false; } else S.zs.fields[key] = { v: el.value, at: r.at, ck: false };
+  el.defaultValue = el.value; // 保存できた＝打ちかけではない
   if (out) out.textContent = '保存しました（' + r.at.slice(11, 16) + '）';
   if (/^(No|部署記号|区分|該当条項|発行者|対策責任者|対策担当)$/.test(key)) { S.zs = await api('getZesei', S.zs.recordId, S.asEmail); renderZesei(); }
 }
-async function zsSaveAct(p, tr, reload) {
+const zsSaveAct = zsTrack_(zsSaveActRaw_);
+async function zsSaveActRaw_(p, tr, reload, el) {
   let r;
-  try { r = await (reload ? run : api)('saveZeseiAct', S.zs.recordId, p, S.asEmail); } catch (e) { if (!reload) toast((e && e.message) || String(e), true); return; }
-  if (r.conflict) { toast('ほかの人がこの行を直していました。最新の内容を表示します', true); reload = true; }
-  else if (tr) tr.dataset.at = r.at;
+  try { r = await (reload ? run : api)('saveZeseiAct', S.zs.recordId, p, S.asEmail); } catch (e) { if (!reload) toast((e && e.message) || String(e), true); return false; }
+  const ok = !r.conflict;
+  if (r.conflict) { toast('ほかの人がこの行を直していました。最新の内容を表示します', true); reload = true; if (el) el.value = el.defaultValue; }
+  else { if (tr) tr.dataset.at = r.at; if (el) el.defaultValue = el.value; }
   if (reload || p.what !== undefined) { S.zs = await api('getZesei', S.zs.recordId, S.asEmail); renderZesei(); }
   else toast('保存しました');
+  return ok && !reload; // 担当の札は、描き直していないときだけその場で書き換える
 }
+// 処置の担当（v0.33.0）：選んだ人・部署を札で並べ、×で外す。「＋ 担当を足す」は部署と、課ごとの社員
+function zsWhoToks_(s) { return String(s || '').split(/[、,，]+/).map(x => x.trim()).filter(Boolean); }
+function zsWhoEd_(who) {
+  const toks = zsWhoToks_(who), v = S.zs;
+  const groups = {}; (v.people || []).forEach(p => { (groups[p.dept || 'そのほか'] = groups[p.dept || 'そのほか'] || []).push(p.name); });
+  const opt = n => toks.indexOf(n) >= 0 ? '' : '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+  return '<div class="zs-whos">' + toks.map(t => '<span class="zs-who">' + esc(t) + '<button type="button" data-whodel="' + esc(t) + '" aria-label="' + esc(t) + 'を外す">×</button></span>').join('') + '</div>' +
+    '<select data-whoadd aria-label="担当を足す"><option value="">＋ 担当を足す</option>' +
+    '<optgroup label="部署">' + (v.depts || []).filter(x => x.code !== 'G').map(x => opt(x.name)).join('') + '</optgroup>' +
+    Object.keys(groups).map(g => '<optgroup label="' + esc(g) + '">' + groups[g].map(opt).join('') + '</optgroup>').join('') + '</select>';
+}
+function zsWireWho_(scope) {
+  scope.querySelectorAll('td.zs-whotd').forEach(td => {
+    const tr = td.closest('tr[data-act]');
+    const save = async toks => {
+      await zsFlush_();
+      const r = await zsSaveAct({ id: tr.dataset.act, prevAt: tr.dataset.at, who: toks.join('、') }, tr);
+      if (r) { td.innerHTML = zsWhoEd_(toks.join('、')); zsWireWho_(tr); }
+    };
+    const sel = td.querySelector('[data-whoadd]');
+    if (sel) sel.onchange = () => { if (!sel.value) return; const t = zsWhoCur_(td); t.push(sel.value); save(t); };
+    td.querySelectorAll('[data-whodel]').forEach(b => b.onclick = () => save(zsWhoCur_(td).filter(x => x !== b.dataset.whodel)));
+  });
+}
+function zsWhoCur_(td) { return Array.prototype.map.call(td.querySelectorAll('[data-whodel]'), b => b.dataset.whodel); }
 function zsPrompt(msg) {
   return new Promise(resolve => {
     const bg = document.createElement('div'); bg.className = 'ask-bg';
