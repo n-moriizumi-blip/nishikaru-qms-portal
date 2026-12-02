@@ -1094,7 +1094,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.33.3" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.33.4" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3916,7 +3916,7 @@ function renderMine() {
   const band = (title, sub, body) => '<div class="mn-band"><h2>' + title + '<small>' + sub + '</small></h2><div class="mn-list">' + body + '</div></div>';
   const chip = (cls, t) => '<span class="mn-chip ' + cls + '">' + esc(t) + '</span>';
   const md = s => s ? (+s.slice(5, 7)) + '月' + (+s.slice(8, 10)) + '日' : '';
-  const any = d.daily.length || d.monthly.length || d.yearly.length || d.drafts.length || d.roles.length || (d.zesei || []).length || (d.zeseiDept || []).length;
+  const any = d.daily.length || d.monthly.length || d.yearly.length || d.drafts.length || d.roles.length || (d.zesei || []).length || (d.zeseiDept || []).length || (d.myActs || []).length;
   let h = '<div class="eyebrow">マイタスク</div><h1>' + esc(d.me) + ' さんの担当</h1><p class="hint">' + (+d.ym.slice(0, 4)) + '年' + (+d.ym.slice(5)) + '月 ・ 担当している点検と、確認・承認の役目。押すと記入画面や記録が開きます</p>';
   if (!any) {
     v.innerHTML = h + '<div class="mn-empty">点検や確認の担当はありません。記入するときは「帳票一覧」から帳票を選んでください。<br><button type="button" class="btn" id="mnForms" style="margin-top:12px">帳票一覧へ</button></div>';
@@ -3953,6 +3953,16 @@ function renderMine() {
   if (d.drafts.length) h += band('書きかけ', '途中保存・差し戻し', '<div class="mn-card">' + d.drafts.map((x, i) =>
     '<div class="mn-row"><span><b>' + esc(x.formName) + '　' + esc(x.target || '') + '</b><small>' + (x.state === '差し戻し' ? '差し戻し：' + esc(x.comment) : esc(fmtAt(x.updatedAt)) + ' 途中保存') + '</small></span>' +
     chip(x.state === '差し戻し' ? 'todo' : 'wait', x.state === '差し戻し' ? '差し戻し' : '書きかけ') + '<button type="button" class="btn sm primary" data-draft="' + i + '">' + (x.state === '差し戻し' ? '直す' : '続きを記入') + '</button></div>').join('') + '</div>');
+  // 自分が担当の処置（v0.33.4）：予定日がいつでも、終わっていない処置を予定日の近い順に1行ずつ
+  if ((d.myActs || []).length) {
+    const days = s => Math.round((new Date(s + 'T00:00:00') - new Date(d.today + 'T00:00:00')) / 864e5);
+    h += band('自分が担当の処置', '是正・対策要求書の処置（予定日の近い順）', '<div class="mn-card">' + d.myActs.map(x => {
+      const n = x.plan ? days(x.plan) : null;
+      const c = n === null ? chip('plan', '予定日なし') : n < 0 ? chip('todo', (-n) + '日遅れ') : n <= 30 ? chip('wait', 'あと' + n + '日') : chip('plan', 'あと' + n + '日');
+      return '<div class="mn-row"><span><b>' + esc(x.no) + '　' + esc(x.kind) + '　' + esc(x.what || '（内容なし）') + '</b><small>' + (x.plan ? '予定日 ' + md(x.plan) : '予定日なし') + ' ・ 担当 ' + esc(x.who) + ' ・ ' + esc(x.to) + (x.repWait ? ' ・ <b class="mn-note">是正報告の確認中（実施日はまだ入れられません）</b>' : '') + '</small></span>' +
+        c + '<button type="button" class="btn sm' + (n !== null && n <= 30 && !x.repWait ? ' primary' : '') + '" data-zs="' + esc(x.recordId) + '">開く</button></div>';
+    }).join('') + '</div>');
+  }
   // 是正・対策要求書（v0.27.0）：自分が発行者・対策責任者・対策担当、または次の印の番
   if ((d.zesei || []).length) h += band('是正・対策要求書', '自分が関わっている要求書', '<div class="mn-card">' + d.zesei.map(x =>
     '<div class="mn-row"><span><b>' + esc(x.no) + '　' + esc(x.to) + '　' + esc(x.kind) + '</b><small>' + esc(x.stage) + (x.acts ? ' ・ 処置 ' + x.actsDone + '/' + x.acts + ' 済' : '') + (x.due && !x.done ? ' ・ 回答の期限 ' + esc(x.due) : '') + '</small></span>' +
