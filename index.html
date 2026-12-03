@@ -9,6 +9,7 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <meta name="theme-color" content="#1C3D60">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>window.QMS_PICKER = {"clientId":"800178947678-qpd5jdo7qnn4uhhqan7i8k1kprmugrhp.apps.googleusercontent.com","key":"","appId":"800178947678"};</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <style>
@@ -1094,7 +1095,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.34.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.35.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4056,6 +4057,38 @@ function renderMine() {
 .zs-act{margin:10px 16px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .zs-act .ah{display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--paper);font-weight:700;font-size:13px}
 .zs-k{font-size:11px;padding:1px 8px;border-radius:3px}
+/* 添付資料（v0.35.0、見本 https://claude.ai/artifact/QD6ZvacNakBSVrpnPHYeDg） */
+tr.zs-filesrow td{background:var(--paper);padding:6px 10px 10px}
+.zs-fl{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.zs-fl .lbl{font-size:12px;color:var(--muted);font-weight:700;width:100%}
+.zs-fbox{margin:-4px 0 10px}
+.zs-th{position:relative;width:92px;border:1px solid var(--line);border-radius:4px;background:var(--surface);cursor:pointer;overflow:hidden}
+.zs-th:hover,.zs-th:focus-visible{border-color:var(--ai);outline:2px solid var(--ai-soft)}
+.zs-th img,.zs-th .ic{display:block;width:100%;height:68px;object-fit:cover;background:#E9ECEA}
+.zs-th .ic{display:grid;place-items:center;font-size:12px;font-weight:900;color:#fff;background:#5E6A72}
+.zs-th .ic.pdf{background:#B23A1E}.zs-th .ic.xls{background:#2E6B4A}.zs-th .ic.doc{background:#1C3D60}
+.zs-th small{display:block;font-size:11px;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.zs-th .src{position:absolute;top:3px;left:3px;font-size:10px;font-weight:700;background:rgba(0,0,0,.55);color:#fff;border-radius:2px;padding:0 4px}
+.zs-th .x{position:absolute;top:2px;right:2px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:13px;cursor:pointer;line-height:24px;text-align:center;padding:0}
+.zs-fadd{width:92px;height:92px;border:1.5px dashed var(--ai);border-radius:4px;background:transparent;color:var(--ai);font:inherit;font-size:12px;font-weight:700;cursor:pointer;display:grid;place-items:center;align-content:center;gap:2px;position:relative}
+.zs-fadd b{font-size:24px;line-height:1}
+.zs-fl.drag .zs-fadd{background:var(--ai-soft)}
+.zs-fmenu{position:absolute;top:96px;left:0;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:grid;min-width:240px;padding:4px;text-align:left}
+.zs-fmenu button{border:0;background:none;font:inherit;font-size:14px;text-align:left;padding:10px 12px;border-radius:4px;cursor:pointer;color:var(--ink)}
+.zs-fmenu button:hover{background:var(--ai-soft)}
+.zs-fmenu small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.zs-fhint{font-size:12px;color:var(--muted);align-self:center}
+.zs-lb{position:fixed;inset:0;z-index:200;background:rgba(10,14,18,.88);display:grid;grid-template-rows:auto 1fr auto;padding:14px max(16px,3vw)}
+.zs-lb .top{display:flex;gap:12px;align-items:center;color:#fff}
+.zs-lb .top b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zs-lb .top small{color:#c9d1d6}
+.zs-lb .sp{flex:1}
+.zs-lb .lbtn{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font:inherit;font-size:14px;border-radius:4px;padding:8px 14px;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+.zs-lb .stage{display:grid;place-items:center;min-height:0;padding:12px 0}
+.zs-lb .stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:3px;background:#fff}
+.zs-lb .doc{background:#fff;border-radius:4px;padding:28px;text-align:center;color:#17212A;max-width:520px}
+.zs-lb .nav{display:flex;justify-content:center;gap:10px;color:#c9d1d6;font-size:13px;align-items:center}
+
 .zs-whos{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
 .zs-who{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--ai);background:var(--ai-soft);border-radius:3px;padding:1px 2px 1px 7px}
 .zs-who button{border:0;background:none;color:var(--ai);cursor:pointer;font-size:13px;line-height:1;padding:2px 4px}
@@ -4283,7 +4316,7 @@ function renderZesei() {
     zsField('対策担当', '対策担当', h['対策担当'], { ed: v.can.chief, staff: true, extra: v.can.chief ? '<small style="display:block;font-weight:400;color:var(--muted)">何人・部署でも。入っている人（部署はその課の人）のだれか1人が提出します</small>' : '' }) +
     '</div>' +
     zsField('1 要求事項', '要求事項', F('要求事項').v, { ed: cR, area: true, ck: F('要求事項').ck, own: ownR }) +
-    zsField('2 不適合又は改善の機会の状態及び客観的証拠', '状態と証拠', F('状態と証拠').v, { ed: cR, area: true, ck: F('状態と証拠').ck, own: ownR });
+    zsField('2 不適合又は改善の機会の状態及び客観的証拠', '状態と証拠', F('状態と証拠').v, { ed: cR, area: true, ck: F('状態と証拠').ck, own: ownR }) + zsFilesBox_('状態と証拠');
   html += zsStampRow('発行');
   // 2. 是正報告
   const cP = v.can['報告'], ownP = v.ckOwn['報告'];
@@ -4297,11 +4330,11 @@ function renderZesei() {
   // 3・4. 確認
   html += zsBand(ZS_SEC[2], v.can['確認']);
   if (st.sec === '確認' && !st.started && v.acts.some(a => !a.done)) html += '<p class="zs-note">処置がまだ ' + v.acts.filter(a => !a.done).length + '件済んでいません。すべて「実施した」になってから是正処置の確認をします。</p>';
-  html += zsField('是正処置の確認の内容', '確認の内容', F('確認の内容').v, { ed: v.can['確認'], area: true, ck: F('確認の内容').ck, own: v.ckOwn['確認'] });
+  html += zsField('是正処置の確認の内容', '確認の内容', F('確認の内容').v, { ed: v.can['確認'], area: true, ck: F('確認の内容').ck, own: v.ckOwn['確認'] }) + zsFilesBox_('確認の内容');
   html += zsField('効果の確認の予定時期', '効果の確認の予定時期', h['効果の確認の予定時期'], { ed: v.isAdmin || h['発行者'] === v.me, ph: '例：2027/05/31 ／ 次回内部監査' });
   html += zsStampRow('確認');
   html += zsBand(ZS_SEC[3], v.can['効果']);
-  html += zsField('効果の確認の内容', '効果の内容', F('効果の内容').v, { ed: v.can['効果'], area: true, ck: F('効果の内容').ck, own: v.ckOwn['効果'] });
+  html += zsField('効果の確認の内容', '効果の内容', F('効果の内容').v, { ed: v.can['効果'], area: true, ck: F('効果の内容').ck, own: v.ckOwn['効果'] }) + zsFilesBox_('効果の内容');
   html += zsStampRow('効果');
   html += '</div></div>';
   $('#v-detail').innerHTML = html;
@@ -4325,7 +4358,13 @@ function zsActBlock(k, rows, ed, own) {
   h += '<div class="tw"><table><thead><tr><th style="width:130px">予定日</th><th>内容</th><th style="width:180px">担当</th><th style="width:130px">実施日</th><th>結果</th>' + (ed ? '<th style="width:30px"></th>' : '') + '</tr></thead><tbody>';
   // 予定日の古い順（新しいものが下）。予定日のない行はいちばん下、同じ日は足した順（v0.27.6）
   rows = rows.slice().sort((a, b) => (a.plan ? 0 : 1) - (b.plan ? 0 : 1) || String(a.plan || '').localeCompare(String(b.plan || '')) || (a.order || 0) - (b.order || 0));
-  h += rows.map(a => {
+  const cols = ed ? 6 : 5;
+  h += rows.map(a => zsActRow_(a, ed, own) + zsFilesRow_('act:' + a.id, cols)).join('');
+  h += '</tbody></table></div>' + (ed ? '<div class="add"><button class="btn sm" data-actadd="' + k + '">＋ 予定を足す</button></div>' : '') + '</div>';
+  return h;
+}
+function zsActRow_(a, ed, own) {
+  {
     const canRow = ed || (a.ck && own);
     if (!canRow) return '<tr class="' + (a.ck ? 'ck' : '') + '"><td class="n">' + (a.plan ? zsYmd(a.plan) : '<span class="zs-needtx">予定日なし</span>') + '</td><td>' + esc(a.what) + (a.ck ? '<div class="zs-ckbar">紙から読み取った内容です。<span>記入した人が確認します</span></div>' : '') + '</td><td class="n">' + esc(a.who) + '</td><td class="n">' + (a.done ? '<span class="zs-done">' + zsYmd(a.done) + ' 済</span>' : '—') + '</td><td>' + esc(a.result) + '</td></tr>';
     return '<tr class="' + (a.ck ? 'ck' : '') + '" data-act="' + esc(a.id) + '" data-at="' + esc(a.at) + '">' +
@@ -4335,9 +4374,7 @@ function zsActBlock(k, rows, ed, own) {
       '<td class="n">' + (a.done ? '<input type="date" data-af="done" value="' + esc(a.done) + '">' : '<button class="btn sm" data-actdone="' + esc(a.id) + '">実施した</button>') + '</td>' +
       '<td><input type="text" data-af="result" value="' + esc(a.result) + '" placeholder="やった結果"></td>' +
       (ed ? '<td><button class="zs-del" title="この行を消す" aria-label="この行を消す" data-actdel="' + esc(a.id) + '">🗑</button></td>' : '') + '</tr>';
-  }).join('');
-  h += '</tbody></table></div>' + (ed ? '<div class="add"><button class="btn sm" data-actadd="' + k + '">＋ 予定を足す</button></div>' : '') + '</div>';
-  return h;
+  }
 }
 
 function zsWire() {
@@ -4359,6 +4396,7 @@ function zsWire() {
     zsSaveAct(p, tr, false, el);
   }));
   zsWireWho_(root);
+  zsWireFiles_(root);
   zsWireStaff_(root);
   root.querySelectorAll('[data-actdone]').forEach(b => b.onclick = async () => { await zsFlush_(); zsSaveAct({ id: b.dataset.actdone, prevAt: b.closest('tr').dataset.at, done: S.boot.today }, null, true); });
   root.querySelectorAll('[data-actadd]').forEach(b => b.onclick = async () => { await zsFlush_(); zsSaveAct({ kind: b.dataset.actadd }, null, true); });
@@ -4412,6 +4450,151 @@ async function zsSaveActRaw_(p, tr, reload, el) {
   return ok && !reload; // 担当の札は、描き直していないときだけその場で書き換える
 }
 // 処置の担当（v0.33.0）：選んだ人・部署を札で並べ、×で外す。「＋ 担当を足す」は部署と、課ごとの社員
+/* ---------- 添付資料（v0.35.0、見本 https://claude.ai/artifact/QD6ZvacNakBSVrpnPHYeDg でユーザー合意） ----------
+ * 処置の行・状態と証拠・是正処置の確認・効果の確認に、写真・PDF・Excel・Word（1つ20MBまで）を付ける。
+ * このパソコンから（選ぶ・置く）とGoogleドライブから（Googleの「ファイルを選ぶ」窓）。小さな見本を押すと大きく見る。 */
+const ZS_FILE_ACCEPT = 'image/*,.pdf,.xlsx,.xls,.docx,.doc';
+function zsFileKind_(f) { const m = String(f.mime || ''), n = String(f.name || ''); return /^image\//.test(m) ? 'img' : /pdf$/.test(m) || /\.pdf$/i.test(n) ? 'pdf' : /sheet|excel/.test(m) || /\.xlsx?$/i.test(n) ? 'xls' : 'doc'; }
+const ZS_FILE_IC = { pdf: 'PDF', xls: 'Excel', doc: 'Word' };
+function zsThumbUrl_(id, w) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (w || 240); }
+function zsFileView_(id) { return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view'; }
+function zsFilesOf_(place) { return ((S.zs && S.zs.files) || []).filter(f => f.place === place); }
+function zsFilesInner_(place) {
+  const fs = zsFilesOf_(place), can = !!((S.zs.fileCan || {})[place]);
+  if (!fs.length && !can) return '';
+  return '<div class="zs-fl" data-fplace="' + esc(place) + '"><span class="lbl">添付資料（' + fs.length + '）</span>' + fs.map((f, i) => {
+    const k = zsFileKind_(f);
+    return '<div class="zs-th" role="button" tabindex="0" data-fopen="' + esc(place) + '" data-fi="' + i + '" title="' + esc(f.name) + '" aria-label="' + esc(f.name) + 'を大きく見る">' +
+      (k === 'img' ? '<img alt="" loading="lazy" src="' + zsThumbUrl_(f.fileId) + '" onerror="this.outerHTML=\'<span class=&quot;ic&quot;>写真</span>\'">' : '<span class="ic ' + k + '">' + ZS_FILE_IC[k] + '</span>') +
+      '<span class="src">' + (f.src === 'ドライブ' ? 'ドライブ' : 'PC') + '</span>' +
+      (can ? '<button type="button" class="x" data-fdel="' + esc(f.id) + '" aria-label="' + esc(f.name) + 'を外す">×</button>' : '') + '<small>' + esc(f.name) + '</small></div>';
+  }).join('') + (can ? '<button type="button" class="zs-fadd" data-fadd="' + esc(place) + '"><b>＋</b>添付</button><span class="zs-fhint">ここにファイルを置いても足せます（写真・PDF・Excel・Word、1つ20MBまで）</span>' : '') + '</div>';
+}
+function zsFilesRow_(place, cols) { const inner = zsFilesInner_(place); return inner ? '<tr class="zs-filesrow"><td colspan="' + cols + '">' + inner + '</td></tr>' : ''; }
+function zsFilesBox_(place) { const inner = zsFilesInner_(place); return inner ? '<div class="zs-fbox">' + inner + '</div>' : ''; }
+// 大きく見る（写真はその場で、PDFなどは「新しいタブで開く」）
+function zsLightbox_(place, i) {
+  const fs = zsFilesOf_(place); if (!fs.length) return;
+  let cur = i;
+  const bg = document.createElement('div'); bg.className = 'zs-lb'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true');
+  const draw = () => {
+    const f = fs[cur], k = zsFileKind_(f);
+    bg.innerHTML = '<div class="top"><div><b>' + esc(f.name) + '</b><br><small>' + esc(f.by) + ' さんが ' + esc(fmtAt ? fmtAt(f.at) : f.at) + ' に付けた ・ ' + (f.src === 'ドライブ' ? 'Googleドライブから' : 'パソコンから') + '</small></div><span class="sp"></span>' +
+      '<a class="lbtn" href="' + zsFileView_(f.fileId) + '" target="_blank" rel="noopener">新しいタブで開く ↗</a><button type="button" class="lbtn" data-lb="x">閉じる</button></div>' +
+      '<div class="stage">' + (k === 'img' ? '<img alt="' + esc(f.name) + '" src="' + zsThumbUrl_(f.fileId, 1600) + '">' : '<div class="doc"><b style="font-size:18px">' + esc(f.name) + '</b><p>' + ZS_FILE_IC[k] + ' のファイルです。「新しいタブで開く」で中身を見られます。</p><a class="btn primary" href="' + zsFileView_(f.fileId) + '" target="_blank" rel="noopener">開く ↗</a></div>') + '</div>' +
+      '<div class="nav">' + (fs.length > 1 ? '<button type="button" class="lbtn" data-lb="-1">◀ 前へ</button><span>' + (cur + 1) + ' / ' + fs.length + '</span><button type="button" class="lbtn" data-lb="1">次へ ▶</button>' : '') + '</div>';
+    const c = bg.querySelector('[data-lb="x"]'); if (c) c.focus();
+  };
+  const close = () => { bg.remove(); document.removeEventListener('keydown', key); };
+  const move = d => { cur = (cur + d + fs.length) % fs.length; draw(); };
+  const key = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft' && fs.length > 1) move(-1); else if (e.key === 'ArrowRight' && fs.length > 1) move(1); };
+  bg.addEventListener('click', e => { const b = e.target.closest('[data-lb]'); if (b) { if (b.dataset.lb === 'x') close(); else move(Number(b.dataset.lb)); } else if (e.target === bg) close(); });
+  document.addEventListener('keydown', key);
+  document.body.appendChild(bg); draw();
+}
+// ファイルを base64 に（写真は長い辺 2000px までの JPEG に縮める）
+function zsReadFile_(file) {
+  return new Promise((resolve, reject) => {
+    const done = blob => { const r = new FileReader(); r.onload = () => resolve({ name: file.name, mimeType: blob.type || file.type, data: String(r.result).split(',')[1] }); r.onerror = () => reject(new Error('ファイルを読めませんでした：' + file.name)); r.readAsDataURL(blob); };
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { done(file); return; }
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 2000 / Math.max(img.width, img.height));
+      if (s === 1 && file.size < 3 * 1024 * 1024) { URL.revokeObjectURL(url); done(file); return; }
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => done(b || file), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); done(file); };
+    img.src = url;
+  });
+}
+const ZS_OK_TYPE = /^(image\/|application\/pdf$|application\/vnd\.openxmlformats-officedocument\.(spreadsheetml\.sheet|wordprocessingml\.document)$|application\/vnd\.ms-excel$|application\/msword$)/;
+// files：File の並び（src＝PC かドライブ）
+async function zsUploadFiles_(place, files, src) {
+  files = Array.prototype.slice.call(files || []);
+  if (!files.length) return;
+  await zsFlush_();
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    if (!ZS_OK_TYPE.test(f.type || '')) { toast('付けられるのは写真・PDF・Excel・Word です（' + f.name + '）', true); continue; }
+    if (f.size > 20 * 1024 * 1024) { toast('1つ20MBまでです（' + f.name + '）', true); continue; }
+    toast('添付しています…' + (files.length > 1 ? '（' + (i + 1) + '/' + files.length + '）' : '') + f.name);
+    let p; try { p = await zsReadFile_(f); } catch (e) { toast(e.message, true); continue; }
+    p.src = src || 'PC';
+    try { S.zs = await api('uploadZeseiFile', S.zs.recordId, place, p, S.asEmail); } catch (e) { toast((e && e.message) || String(e), true); continue; }
+    renderZesei();
+  }
+  toast('添付しました');
+}
+// Googleドライブから（Google Picker。初めて使うときに1回だけ許可の確認が出る）
+let ZS_GAPI_ = null, ZS_DRIVE_TOKEN_ = null;
+function zsLoadScript_(src) { return new Promise((ok, ng) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ng(new Error('読み込めませんでした')); document.head.appendChild(s); }); }
+async function zsDrivePick_(place) {
+  const cfg = window.QMS_PICKER || {};
+  if (!cfg.key || !window.google || !google.accounts || !google.accounts.oauth2) { toast('Googleドライブから選ぶ準備がまだできていません（管理者が設定中）。パソコンに保存してから「このパソコンから」で付けてください', true); return; }
+  try {
+    if (!ZS_GAPI_) { await zsLoadScript_('https://apis.google.com/js/api.js'); ZS_GAPI_ = new Promise(ok => gapi.load('picker', ok)); }
+    await ZS_GAPI_;
+    if (!ZS_DRIVE_TOKEN_ || ZS_DRIVE_TOKEN_.exp < Date.now()) {
+      ZS_DRIVE_TOKEN_ = await new Promise((ok, ng) => {
+        const tc = google.accounts.oauth2.initTokenClient({ client_id: cfg.clientId, scope: 'https://www.googleapis.com/auth/drive.file', hd: 'nishikaru.co.jp',
+          callback: r => r && r.access_token ? ok({ t: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3000) * 1000 - 60000 }) : ng(new Error('Googleドライブの許可がありませんでした')), error_callback: () => ng(new Error('Googleドライブの許可がありませんでした')) });
+        tc.requestAccessToken({ prompt: '' });
+      });
+    }
+    const tok = ZS_DRIVE_TOKEN_.t;
+    const view = new google.picker.DocsView(google.picker.ViewId.DOCS).setIncludeFolders(true).setOwnedByMe(false);
+    const picked = await new Promise(ok => {
+      new google.picker.PickerBuilder().addView(view).addView(new google.picker.DocsView(google.picker.ViewId.DOCS).setOwnedByMe(true))
+        .enableFeature(google.picker.Feature.MULTISELECT_ENABLED).setOAuthToken(tok).setDeveloperKey(cfg.key).setAppId(cfg.appId).setLocale('ja').setTitle('添付するファイルを選ぶ')
+        .setCallback(d => { if (d.action === google.picker.Action.PICKED) ok(d.docs || []); else if (d.action === google.picker.Action.CANCEL) ok([]); }).build().setVisible(true);
+    });
+    if (!picked.length) return;
+    const files = [];
+    for (const doc of picked) {
+      const gdoc = /^application\/vnd\.google-apps\./.test(doc.mimeType);
+      const url = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(doc.id) + (gdoc ? '/export?mimeType=application/pdf' : '?alt=media&supportsAllDrives=true');
+      toast('ドライブから読み込んでいます…' + doc.name);
+      const res = await fetch(url, { headers: { Authorization: 'Bearer ' + tok } });
+      if (!res.ok) { toast('ドライブのファイルを読めませんでした（' + doc.name + '）', true); continue; }
+      const b = await res.blob();
+      files.push(new File([b], gdoc ? doc.name + '.pdf' : doc.name, { type: gdoc ? 'application/pdf' : (b.type || doc.mimeType) }));
+    }
+    await zsUploadFiles_(place, files, 'ドライブ');
+  } catch (e) { toast((e && e.message) || String(e), true); }
+}
+function zsWireFiles_(root) {
+  let input = $('#zsFileIn');
+  if (!input) { input = document.createElement('input'); input.type = 'file'; input.id = 'zsFileIn'; input.multiple = true; input.accept = ZS_FILE_ACCEPT; input.hidden = true; document.body.appendChild(input); }
+  const closeMenu = () => { const m = document.querySelector('.zs-fmenu'); if (m) m.remove(); };
+  root.querySelectorAll('[data-fopen]').forEach(el => {
+    el.onclick = e => { if (e.target.closest('[data-fdel]')) return; zsLightbox_(el.dataset.fopen, Number(el.dataset.fi)); };
+    el.onkeydown = e => { if (e.key === 'Enter') zsLightbox_(el.dataset.fopen, Number(el.dataset.fi)); };
+  });
+  root.querySelectorAll('[data-fdel]').forEach(b => b.onclick = async e => {
+    e.stopPropagation();
+    if (!(await ask('この添付資料を外しますか？', '外す'))) return;
+    try { S.zs = await run('deleteZeseiFile', S.zs.recordId, b.dataset.fdel, S.asEmail); } catch (err) { return; }
+    toast('外しました'); renderZesei();
+  });
+  root.querySelectorAll('[data-fadd]').forEach(b => b.onclick = e => {
+    e.stopPropagation(); closeMenu();
+    const place = b.dataset.fadd, m = document.createElement('div'); m.className = 'zs-fmenu';
+    m.innerHTML = '<button type="button" data-fpc>このパソコンから<small>写真・PDF・Excel・Word（何個でも）</small></button><button type="button" data-fdrive>Googleドライブから<small>ドライブのファイルを選ぶ</small></button>';
+    m.querySelector('[data-fpc]').onclick = ev => { ev.stopPropagation(); closeMenu(); input.onchange = () => { const fl = input.files; zsUploadFiles_(place, fl, 'PC').then(() => { input.value = ''; }); }; input.click(); };
+    m.querySelector('[data-fdrive]').onclick = ev => { ev.stopPropagation(); closeMenu(); zsDrivePick_(place); };
+    b.appendChild(m);
+    setTimeout(() => document.addEventListener('click', closeMenu, { once: true }), 0);
+  });
+  root.querySelectorAll('.zs-fl').forEach(box => {
+    if (!box.querySelector('[data-fadd]')) return;
+    box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('drag'); });
+    box.addEventListener('dragleave', () => box.classList.remove('drag'));
+    box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('drag'); zsUploadFiles_(box.dataset.fplace, e.dataTransfer.files, 'PC'); });
+  });
+}
+
 function zsWhoToks_(s) { return String(s || '').split(/[、,，]+/).map(x => x.trim()).filter(Boolean); }
 function zsWhoEd_(who, addLabel) {
   const toks = zsWhoToks_(who), v = S.zs;
