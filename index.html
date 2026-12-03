@@ -1094,7 +1094,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.33.4" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.34.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4247,6 +4247,7 @@ function zsField(label, key, val, o) {
   const ed = !!o.ed || (ck && o.own);
   let ctl;
   if (!ed) ctl = '<div class="v' + (val ? '' : ' empty') + '">' + (val ? esc(o.date ? zsYmd(val) : val) : '（未記入）') + '</div>';
+  else if (o.staff) ctl = '<div class="zs-stafftd"><input type="hidden" id="' + id + '" data-key="' + esc(key) + '" value="' + esc(val) + '">' + zsWhoEd_(val, '＋ 対策担当を足す') + '</div>'; // 対策担当（v0.34.0）
   else if (o.select) ctl = '<select id="' + id + '" data-key="' + esc(key) + '">' + o.select.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === val ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('') + '</select>';
   else if (o.area) ctl = '<textarea id="' + id + '" data-key="' + esc(key) + '" rows="3">' + esc(val) + '</textarea>';
   else ctl = '<input id="' + id + '" data-key="' + esc(key) + '" type="' + (o.date ? 'date' : 'text') + '" value="' + esc(val) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>';
@@ -4279,7 +4280,7 @@ function renderZesei() {
     zsField('回答の期限', '回答期限', h['回答期限'], { ed: cR, date: true }) +
     zsField('発行者（監査員）', '発行者', h['発行者'], { ed: v.isAdmin, select: v.isAdmin ? people : null }) +
     zsField('対策責任者', '対策責任者', h['対策責任者'], { ed: v.can.meta, select: people }) +
-    zsField('対策担当', '対策担当', h['対策担当'], { ed: v.can.chief, select: people }) +
+    zsField('対策担当', '対策担当', h['対策担当'], { ed: v.can.chief, staff: true, extra: v.can.chief ? '<small style="display:block;font-weight:400;color:var(--muted)">何人・部署でも。入っている人（部署はその課の人）のだれか1人が提出します</small>' : '' }) +
     '</div>' +
     zsField('1 要求事項', '要求事項', F('要求事項').v, { ed: cR, area: true, ck: F('要求事項').ck, own: ownR }) +
     zsField('2 不適合又は改善の機会の状態及び客観的証拠', '状態と証拠', F('状態と証拠').v, { ed: cR, area: true, ck: F('状態と証拠').ck, own: ownR });
@@ -4358,6 +4359,7 @@ function zsWire() {
     zsSaveAct(p, tr, false, el);
   }));
   zsWireWho_(root);
+  zsWireStaff_(root);
   root.querySelectorAll('[data-actdone]').forEach(b => b.onclick = async () => { await zsFlush_(); zsSaveAct({ id: b.dataset.actdone, prevAt: b.closest('tr').dataset.at, done: S.boot.today }, null, true); });
   root.querySelectorAll('[data-actadd]').forEach(b => b.onclick = async () => { await zsFlush_(); zsSaveAct({ kind: b.dataset.actadd }, null, true); });
   root.querySelectorAll('[data-actdel]').forEach(b => b.onclick = async () => { await zsFlush_(); if (!(await ask('この処置の行を消しますか？', '消す'))) return; zsSaveAct({ id: b.dataset.actdel, del: true }, null, true); });
@@ -4411,12 +4413,12 @@ async function zsSaveActRaw_(p, tr, reload, el) {
 }
 // 処置の担当（v0.33.0）：選んだ人・部署を札で並べ、×で外す。「＋ 担当を足す」は部署と、課ごとの社員
 function zsWhoToks_(s) { return String(s || '').split(/[、,，]+/).map(x => x.trim()).filter(Boolean); }
-function zsWhoEd_(who) {
+function zsWhoEd_(who, addLabel) {
   const toks = zsWhoToks_(who), v = S.zs;
   const groups = {}; (v.people || []).forEach(p => { (groups[p.dept || 'そのほか'] = groups[p.dept || 'そのほか'] || []).push(p.name); });
   const opt = n => toks.indexOf(n) >= 0 ? '' : '<option value="' + esc(n) + '">' + esc(n) + '</option>';
   return '<div class="zs-whos">' + toks.map(t => '<span class="zs-who">' + esc(t) + '<button type="button" data-whodel="' + esc(t) + '" aria-label="' + esc(t) + 'を外す">×</button></span>').join('') + '</div>' +
-    '<select data-whoadd aria-label="担当を足す"><option value="">＋ 担当を足す</option>' +
+    '<select data-whoadd aria-label="' + esc((addLabel || '＋ 担当を足す').replace('＋ ', '')) + '"><option value="">' + esc(addLabel || '＋ 担当を足す') + '</option>' +
     '<optgroup label="部署">' + (v.depts || []).filter(x => x.code !== 'G').map(x => opt(x.name)).join('') + '</optgroup>' +
     Object.keys(groups).map(g => '<optgroup label="' + esc(g) + '">' + groups[g].map(opt).join('') + '</optgroup>').join('') + '</select>';
 }
@@ -4431,6 +4433,16 @@ function zsWireWho_(scope) {
     const sel = td.querySelector('[data-whoadd]');
     if (sel) sel.onchange = () => { if (!sel.value) return; const t = zsWhoCur_(td); t.push(sel.value); save(t); };
     td.querySelectorAll('[data-whodel]').forEach(b => b.onclick = () => save(zsWhoCur_(td).filter(x => x !== b.dataset.whodel)));
+  });
+}
+// 対策担当の欄：札を変えたら隠しの欄に入れて保存（保存は欄と同じ zsSaveField、保存後に描き直す）
+function zsWireStaff_(scope) {
+  scope.querySelectorAll('.zs-stafftd').forEach(box => {
+    const inp = box.querySelector('input[data-key]');
+    const set = toks => { inp.value = toks.join('、'); inp.dispatchEvent(new Event('change')); };
+    const sel = box.querySelector('[data-whoadd]');
+    if (sel) sel.onchange = () => { if (!sel.value) return; const t = zsWhoCur_(box); t.push(sel.value); set(t); };
+    box.querySelectorAll('[data-whodel]').forEach(b => b.onclick = () => set(zsWhoCur_(box).filter(x => x !== b.dataset.whodel)));
   });
 }
 function zsWhoCur_(td) { return Array.prototype.map.call(td.querySelectorAll('[data-whodel]'), b => b.dataset.whodel); }
