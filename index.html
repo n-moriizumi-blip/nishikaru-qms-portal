@@ -1095,7 +1095,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.35.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.35.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4073,7 +4073,7 @@ tr.zs-filesrow td{background:var(--paper);padding:6px 10px 10px}
 .zs-fadd{width:92px;height:92px;border:1.5px dashed var(--ai);border-radius:4px;background:transparent;color:var(--ai);font:inherit;font-size:12px;font-weight:700;cursor:pointer;display:grid;place-items:center;align-content:center;gap:2px;position:relative}
 .zs-fadd b{font-size:24px;line-height:1}
 .zs-fl.drag .zs-fadd{background:var(--ai-soft)}
-.zs-fmenu{position:absolute;top:96px;left:0;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:grid;min-width:240px;padding:4px;text-align:left}
+.zs-fmenu{position:fixed;z-index:300;background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:grid;min-width:240px;padding:4px;text-align:left}
 .zs-fmenu button{border:0;background:none;font:inherit;font-size:14px;text-align:left;padding:10px 12px;border-radius:4px;cursor:pointer;color:var(--ink)}
 .zs-fmenu button:hover{background:var(--ai-soft)}
 .zs-fmenu small{display:block;color:var(--muted);font-size:12px;font-weight:400}
@@ -4584,11 +4584,15 @@ function zsWireFiles_(root) {
     m.innerHTML = '<button type="button" data-fpc>このパソコンから<small>写真・PDF・Excel・Word（何個でも）</small></button><button type="button" data-fdrive>Googleドライブから<small>ドライブのファイルを選ぶ</small></button>';
     m.querySelector('[data-fpc]').onclick = ev => { ev.stopPropagation(); closeMenu(); input.onchange = () => { const fl = input.files; zsUploadFiles_(place, fl, 'PC').then(() => { input.value = ''; }); }; input.click(); };
     m.querySelector('[data-fdrive]').onclick = ev => { ev.stopPropagation(); closeMenu(); zsDrivePick_(place); };
-    b.appendChild(m);
-    // 下に空きが足りなければボタンの上に出す。それでも見えなければ見える所まで動かす（v0.35.1、ユーザー指摘「スクロールしないと映らない」）
-    if (m.getBoundingClientRect().bottom > window.innerHeight - 8) { m.style.top = 'auto'; m.style.bottom = '96px'; }
-    const r = m.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > window.innerHeight) m.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // 処置の表は横スクロールの枠の中なので、ボタンの中に出すと枠に切り取られて見えない（v0.35.2、ユーザー指摘）。
+    // 画面のいちばん上の層（body）に、ボタンの位置に合わせて出す。下に空きが足りなければボタンの上に出す
+    document.body.appendChild(m);
+    const br = b.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth;
+    const below = br.bottom + 4 + mh <= window.innerHeight - 8;
+    m.style.top = Math.max(8, below ? br.bottom + 4 : br.top - 4 - mh) + 'px';
+    m.style.left = Math.max(8, Math.min(br.left, window.innerWidth - mw - 8)) + 'px';
+    const closeOnScroll = () => { closeMenu(); window.removeEventListener('scroll', closeOnScroll, true); };
+    window.addEventListener('scroll', closeOnScroll, true); // 画面を動かしたら閉じる（ボタンから離れて浮かないように）
     setTimeout(() => document.addEventListener('click', closeMenu, { once: true }), 0);
   });
   root.querySelectorAll('.zs-fl').forEach(box => {
