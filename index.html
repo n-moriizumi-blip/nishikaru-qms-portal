@@ -1095,7 +1095,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.35.3" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.35.4" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4544,10 +4544,11 @@ async function zsDrivePick_(place) {
       });
     }
     const tok = ZS_DRIVE_TOKEN_.t;
-    const view = new google.picker.DocsView(google.picker.ViewId.DOCS).setIncludeFolders(true).setOwnedByMe(false);
+    // タブ：マイドライブ（フォルダをたどる）・共有ドライブ・共有アイテム（v0.35.4、ユーザー指摘「共有ドライブが選べない」）
+    const DV = () => new google.picker.DocsView(google.picker.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false);
     const picked = await new Promise(ok => {
-      new google.picker.PickerBuilder().addView(view).addView(new google.picker.DocsView(google.picker.ViewId.DOCS).setOwnedByMe(true))
-        .enableFeature(google.picker.Feature.MULTISELECT_ENABLED).setOAuthToken(tok).setDeveloperKey(cfg.key).setAppId(cfg.appId).setLocale('ja').setTitle('添付するファイルを選ぶ')
+      new google.picker.PickerBuilder().addView(DV().setParent('root')).addView(DV().setEnableDrives(true)).addView(DV().setOwnedByMe(false))
+        .enableFeature(google.picker.Feature.SUPPORT_DRIVES).enableFeature(google.picker.Feature.MULTISELECT_ENABLED).setOAuthToken(tok).setDeveloperKey(cfg.key).setAppId(cfg.appId).setLocale('ja').setTitle('添付するファイルを選ぶ')
         .setCallback(d => { if (d.action === google.picker.Action.PICKED) ok(d.docs || []); else if (d.action === google.picker.Action.CANCEL) ok([]); }).build().setVisible(true);
     });
     if (!picked.length) return;
