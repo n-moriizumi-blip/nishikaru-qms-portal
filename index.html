@@ -1095,7 +1095,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.37.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.37.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4775,7 +4775,10 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-later{margin-top:22px;border:1px dashed var(--ai);border-radius:6px;padding:12px 16px;font-size:13px;color:var(--muted);background:var(--surface)}
 .qp-later b{color:var(--ai)}
 /* 年間スケジュール */
-.qp-gw{overflow:auto;max-height:calc(100vh - 90px);background:var(--surface);border:1px solid var(--line);border-radius:6px;margin-top:6px}
+/* 年間スケジュールはページ全体でスクロールし、月の見出しの行は画面の上に残す（v0.37.2、ユーザー指示）。
+   overflow:clip は枠の中でスクロールしないので、見出しはページに対して上に残る。幅が狭くて横にはみ出すときだけ枠の中でスクロール */
+.qp-gw{overflow:clip;background:var(--surface);border:1px solid var(--line);border-radius:6px;margin-top:6px}
+@media (max-width:1100px){.qp-gw{overflow:auto;max-height:calc(100vh - 90px)}}
 /* 処置の名前は折り返して全部見せる（v0.28.2、ユーザー指摘「見切れている」） */
 .qp-gt{display:grid;grid-template-columns:minmax(96px,124px) minmax(240px,380px) repeat(12,minmax(44px,1fr))}
 @media (max-width:1100px){.qp-gt{min-width:1080px}}
