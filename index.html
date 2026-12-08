@@ -1095,7 +1095,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.37.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.37.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1803,7 +1803,7 @@ function mtCellInner(mc, it0) {
 function mtHead(mc) {
   const ed = mtEditable(mc);
   return '<span class="mt-ml">' + esc(mc.label) + '</span>' + mtChip(mc) +
-    '<div class="mt-hb">' + (ed ? '<button type="button" data-ok="' + esc(mc.no) + '">すべて問題なし</button><button type="button" class="o" data-nr="' + esc(mc.no) + '">' + noRunLbl(mtOk()) + '</button><button type="button" class="o rest" data-rest="' + esc(mc.no) + '" title="担当者が有給などで休みの日">休み</button>'
+    '<div class="mt-hb">' + (ed ? '<button type="button" data-ok="' + esc(mc.no) + '">すべて問題なし</button><button type="button" class="o rest" data-rest="' + esc(mc.no) + '" title="担当者が有給などで休みの日">休み</button><button type="button" class="o" data-nr="' + esc(mc.no) + '">' + noRunLbl(mtOk()) + '</button>'
       : mc.locked ? '' : '<button type="button" class="o" data-fix="' + esc(mc.no) + '">1台の画面で直す</button>') + '</div>';
 }
 function mtBar() {
@@ -2059,8 +2059,7 @@ function renderGroupDaily() {
     if (grp && grp !== lastGrp) body += '<div class="g-grp">' + esc(grp) + '</div>';
     if (!grp && lastGrp && lastGrp !== 'そのほか' && k !== 'used') body += '<div class="g-grp">そのほか</div>';
     lastGrp = grp || (k === 'used' ? '' : 'そのほか');
-    if (k === 'used') body += '<div class="g-it"><span class="g-lb">' + esc(label) + '</span><span class="hint">その日に使った機械を押します（複数可）。点検の項目は、選んだ機械ごとに付けます</span><div class="g-ctrl">' + mcBtns('used', s.used) +
-      '<button type="button" class="btn g-norun" id="gNoRun" aria-pressed="' + !!s.noRun + '"' + dis + '>稼働なし（／）</button></div></div>';
+    if (k === 'used') body += '<div class="g-it"><span class="g-lb">' + esc(label) + '</span><span class="hint">その日に使った機械を押します（複数可）。点検の項目は、選んだ機械ごとに付けます</span><div class="g-ctrl">' + mcBtns('used', s.used) + '</div></div>';
     else if (s.noRun) body += '<div class="g-it off"><span class="g-lb">' + esc(label) + '</span><span class="g-slash">稼働なし（／）</span></div>';
     else if (k === 'per' || k === 'perx') body += '<div class="g-it' + (k === 'perx' && !gTargets(it).length ? ' off' : '') + '"><span class="g-lb">' + esc(label.replace(/（.*$/, '')) + '</span>' + perRows(it) + '</div>';
     else if (k === 'swap') body += '<div class="g-it"><span class="g-lb">' + esc(label.replace(/（.*$/, '')) + '</span><span class="hint">交換した日だけ、交換した機番を押します（使った機種から選べます）。押さない日は ／（自動）</span><div class="g-ctrl">' + mcBtns('swap' + it.no, s.swap[it.no] || [], true) + '</div></div>';
@@ -2076,7 +2075,7 @@ function renderGroupDaily() {
     '<div class="entry-grid"><form class="panel" id="gForm" novalidate>' +
     '<div class="panel-head"><label class="picker" for="dateSel" style="color:var(--ink)"><span class="eyebrow">記入する日</span><select id="dateSel">' +
     ymDays.slice().reverse().map(x => '<option value="' + x + '"' + (x === s.date ? ' selected' : '') + '>' + jpDate(x) + (d.days[x] ? '　記入済み' : isWorkday(x) ? '' : '　休日') + '</option>').join('') + '</select></label>' +
-    (locked ? '' : '<div class="head-btns"><button type="button" class="btn" id="gAllOk"' + (s.noRun || !s.used.length ? ' disabled' : '') + '>すべて「問題なし」にする</button><button type="button" class="btn rest-btn" id="restBtn" title="担当者が有給などで休みの日">休み</button></div>') + '</div>' +
+    (locked ? '' : '<div class="head-btns"><button type="button" class="btn" id="gAllOk"' + (s.noRun || !s.used.length ? ' disabled' : '') + '>すべて「問題なし」にする</button><button type="button" class="btn rest-btn" id="restBtn" title="担当者が有給などで休みの日">休み</button><button type="button" class="btn g-norun" id="gNoRun" aria-pressed="' + !!s.noRun + '">稼働なし（／）</button></div>') + '</div>' +
     ((d.days[s.date] || {}).rest ? '<div class="info">この日は「休み」として記録されています（担当者の欄は「休」、確認・承認はいりません）。点検した日なら、記入し直して提出してください。</div>' : '') +
     (conf ? '<div class="info">この日は ' + esc(conf.by) + ' さんが確認済みです。直すと、確認をやり直してもらうことになります。</div>' : '') +
     body +
@@ -2210,13 +2209,13 @@ function renderDaily() {
     '<div class="entry-grid"><form class="panel" id="dayForm" novalidate>' +
     '<div class="panel-head"><label class="picker" for="dateSel" style="color:var(--ink)"><span class="eyebrow">記入する日</span><select id="dateSel">' + (d.hasMonthly ? '<option value="monthly"' + (sel.date === 'monthly' ? ' selected' : '') + '>月次点検（月に1回・全項目）' + (d.monthly ? '　記入済み' : '') + '</option>' : '') +
     ymDays.slice().reverse().map(x => '<option value="' + x + '"' + (x === sel.date ? ' selected' : '') + '>' + jpDate(x) + (d.days[x] ? '　記入済み' : isWorkday(x) ? '' : '　休日') + '</option>').join('') + '</select></label>' +
-    (locked ? '' : '<div class="head-btns"><button type="button" class="btn" id="allOk">すべて「問題なし」にする</button><button type="button" class="btn rest-btn" id="restBtn" title="担当者が有給などで休みの日">休み</button></div>') + '</div>' +
+    (locked ? '' : '<div class="head-btns"><button type="button" class="btn" id="allOk">すべて「問題なし」にする</button><button type="button" class="btn rest-btn" id="restBtn" title="担当者が有給などで休みの日">休み</button><button type="button" class="btn" id="noRun">この日は' + noRunLbl(okM()) + '（／）</button></div>') + '</div>' +
     ((d.days[sel.date] || {}).rest ? '<div class="info">この日は「休み」として記録されています（担当者の欄は「休」、確認・承認はいりません）。点検した日なら、記入し直して提出してください。</div>' : '') +
     (conf ? '<div class="info">この日は ' + esc(conf.by) + ' さんが確認済みです。直すと、確認をやり直してもらうことになります。</div>' : '') +
     items +
     xAlertHtml('xAlert', true) +
     '<div class="notes"><label for="note"><b>' + esc(noteItem ? noteItem.name : '備考') + '</b>　<small style="color:var(--muted)">△・×をつけたときは内容を書いてください</small></label><textarea id="note"' + (locked ? ' disabled' : '') + ' placeholder="' + esc(notePh(f.no)) + '">' + esc((d.days[sel.date] || {}).rest ? '' : sel.note) + '</textarea></div>' +
-    (locked ? '' : '<div class="submit-bar"><small>担当者：' + esc(d.me) + '（自動で入ります）</small><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="noRun">この日は' + noRunLbl(okM()) + '（／）</button><button type="submit" class="btn primary big">提出する</button></div></div>') +
+    (locked ? '' : '<div class="submit-bar"><small>担当者：' + esc(d.me) + '（自動で入ります）</small><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="btn primary big">提出する</button></div></div>') +
     '</form><div class="panel"><div class="panel-head"><h2>' + esc(d.machine.label) + '　' + esc(d.ym) + '</h2><small style="color:var(--muted)">日付をタップすると、その日を開きます</small></div><div class="sheet-wrap"><table class="sheet" id="sheet"></table></div>' +
     '<div class="rules"><div>' + (okM() === '○' && envForm() ? '<b>○</b> 問題なし　<b>△</b> 異常を見つけ清掃などをした　<b>×</b> 修理などが必要　<b>／</b> 休日・点検なし　<b>休</b> 担当者が休み' : '<b>' + okM() + '</b> 確認済・問題なし　<b>△</b> 調整・修理した　<b>×</b> メーカー修理などが必要　<b>／</b> 休日・稼働なし　<b>━</b> その設備がない　<b>休</b> 担当者が休み') + '</div>' +
     '<div>確認：' + esc(d.route.checker || '―') + '（管理監督者）　承認：' + esc(d.route.approver || '―') + '（' + esc(d.route.timing) + '）</div>' +
