@@ -1095,7 +1095,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.37.4" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.37.5" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4641,10 +4641,19 @@ function zsWhoCur_(td) { return Array.prototype.map.call(td.querySelectorAll('[d
 function zsPrompt(msg) {
   return new Promise(resolve => {
     const bg = document.createElement('div'); bg.className = 'ask-bg';
-    bg.innerHTML = '<div class="ask" role="dialog" aria-modal="true" style="max-width:480px;width:100%"><p></p><textarea id="zsPr" rows="4" style="width:100%;padding:8px;font:inherit;border:1.5px solid var(--ai);border-radius:4px"></textarea><div class="ask-btns"><button type="button" class="btn" data-a="0">やめる</button><button type="button" class="btn primary" data-a="1">差し戻す</button></div></div>';
+    bg.innerHTML = '<div class="ask" role="dialog" aria-modal="true" style="max-width:480px;width:100%"><p></p><textarea id="zsPr" rows="4" style="width:100%;padding:8px;font:inherit;border:1.5px solid var(--ai);border-radius:4px"></textarea><div id="zsPrErr" role="alert" style="color:var(--shu);font-size:13px;font-weight:700;min-height:1.4em;margin-top:4px"></div><div class="ask-btns"><button type="button" class="btn" data-a="0">やめる</button><button type="button" class="btn primary" data-a="1">差し戻す</button></div></div>';
     bg.querySelector('p').textContent = msg;
     const done = v => { bg.remove(); resolve(v); };
-    bg.addEventListener('click', e => { if (e.target === bg) done(''); const b = e.target.closest('[data-a]'); if (b) done(b.dataset.a === '1' ? bg.querySelector('#zsPr').value.trim() : ''); });
+    const ta = bg.querySelector('#zsPr'), err = bg.querySelector('#zsPrErr');
+    ta.addEventListener('input', () => { if (ta.value.trim()) { err.textContent = ''; ta.style.borderColor = 'var(--ai)'; } });
+    bg.addEventListener('click', e => {
+      if (e.target === bg) { done(''); return; }
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a !== '1') { done(''); return; }
+      // 理由が空のまま押したら、閉じずに知らせる（v0.37.5、ユーザー指摘「何も起きずに気づかない」）
+      if (!ta.value.trim()) { err.textContent = '差し戻す理由を書いてください。理由は書いた人に届きます。'; ta.style.borderColor = 'var(--shu)'; ta.focus(); return; }
+      done(ta.value.trim());
+    });
     document.body.appendChild(bg); bg.querySelector('#zsPr').focus();
   });
 }
