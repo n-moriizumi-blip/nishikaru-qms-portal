@@ -1024,6 +1024,19 @@ table.bkc{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px}
 .rev-tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:1px 6px;border-radius:2px;white-space:nowrap}
 .rev-tag.cur{background:var(--ai);color:#fff}.rev-tag.fut{background:#FBF0DC;color:var(--warn)}
 .rev-tbl td.rev-st{text-align:center;vertical-align:middle;padding:4px}
+/* 設備点検をまとめて確認・承認（v0.38.0） */
+.bk-sum{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.bk-sum a{font-size:12px;padding:3px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none}
+.bk-sum a b{color:var(--ai)}.bk-sum a.bad b{color:var(--shu)}
+.bk-ftag,.bk-chips span.bk-ftag{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:3px;background:var(--ai);color:#fff;border-color:var(--ai);white-space:nowrap}
+.bk-grp{border:1px solid var(--line);margin-top:10px;scroll-margin-top:12px}
+.bk-grp-h{display:flex;gap:10px;align-items:center;background:var(--ai);color:#fff;padding:8px 12px;cursor:pointer}
+.bk-grp-h b{font-size:15px;flex:1}.bk-grp-h span{font-size:12px;opacity:.9}
+.bk-grp-h input{width:20px;height:20px;accent-color:var(--ok);flex:none}
+.bk-grp .bk-row{padding:7px 12px}.bk-grp .bk-row:first-of-type{border-top:0}
+.bkc tr.bkc-gh td{background:var(--ai);color:#fff;text-align:left;padding:7px 10px;font-size:14px;border-bottom:0}
+.bkc tr.bkc-gh td.bkc-mc{background:var(--ai);border-right-color:var(--ai)}
+.bkc tr.bkc-gh small{color:#fff;opacity:.85;display:inline;margin-left:8px}
 </style>
 
 
@@ -1095,7 +1108,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.37.5" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.38.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -2663,7 +2676,7 @@ async function openApprovals() {
     '<h2 style="margin-top:36px">最近あなたが押印した記録</h2>' +
     '<div class="tbl-wrap" style="margin-top:10px"><table class="rec"><thead><tr><th>日時</th><th>操作</th><th>帳票</th><th>対象</th><th>期間・日付</th><th></th></tr></thead><tbody id="apRecent"></tbody></table></div>';
   $('#aGo').addEventListener('click', loadApprovals);
-  $('#v-approve').querySelectorAll('[data-bulk]').forEach(b => b.addEventListener('click', () => openBulk(b.dataset.bulk, +b.dataset.form)));
+  $('#v-approve').querySelectorAll('[data-bulk]').forEach(b => b.addEventListener('click', () => openBulk(b.dataset.bulk, b.dataset.form === 'all' ? 'all' : +b.dataset.form)));
   go('approve');
   loadApprovals();
 }
@@ -2934,6 +2947,7 @@ async function openBulk(kind, formNo) {
   go('bulk');
 }
 function renderBulkConfirm(d) {
+  if (d.all) return renderBulkConfirmAll(d);
   const okDays = d.ok.reduce((s, x) => s + x.dates.length, 0);
   $('#v-bulk').innerHTML = '<button class="linkbtn" id="bkBack">← 確認・承認へもどる</button><div class="eyebrow" style="margin-top:8px">まとめて確認</div><h1>' + esc(d.form.name) + '</h1>' +
     '<p class="hint">確認していない日：<b class="ng">要確認 ' + d.issues.length + '件</b>・問題なし ' + d.ok.length + S.bkU + ' ' + okDays + '日分</p>' +
@@ -2960,15 +2974,61 @@ function renderBulkConfirm(d) {
   document.querySelectorAll('#v-bulk [data-open]').forEach(b => b.addEventListener('click', () => openDetail(b.dataset.open, 'bulk')));
   $('#bkBack').addEventListener('click', openApprovals);
 }
+// 設備点検の6帳票をまとめて確認（v0.38.0、見本 https://claude.ai/artifact/Qze6c88qafJDwcrdybZXLY で合意）
+function renderBulkConfirmAll(d) {
+  const dn = x => x.dates.length;
+  const okDays = d.ok.reduce((s, x) => s + dn(x), 0);
+  S.bkPickC = S.bkPickC || {};
+  d.ok.forEach(x => { if (S.bkPickC[x.recordId] === undefined) S.bkPickC[x.recordId] = true; });
+  const okOf = no => d.ok.filter(x => x.formNo === no);
+  const tag = s => '<span class="bk-ftag">' + esc(s) + '</span>';
+  $('#v-bulk').innerHTML = '<button class="linkbtn" id="bkBack">← 確認・承認へもどる</button><div class="eyebrow" style="margin-top:8px">まとめて確認</div><h1>設備点検　毎日の確認</h1>' +
+    '<p class="hint">確認していない日：<b class="ng">要確認 ' + d.issues.length + '件</b>・問題なし ' + okDays + '日分</p>' +
+    '<div class="bk-sum">' + d.forms.map(f => { const b = d.issues.filter(x => x.formNo === f.no).length, n = okOf(f.no).reduce((s, x) => s + dn(x), 0);
+      return '<a href="#" data-jump="' + f.no + '"' + (b ? ' class="bad"' : '') + '>' + esc(f.short) + ' <b>' + n + '日分</b>' + (b ? '・<b>要確認' + b + '</b>' : '') + '</a>'; }).join('') + '</div>' +
+    '<section class="bk-sec bad"><h2>要確認（' + d.issues.length + '件）<small>△・×・範囲外・備考のある日を帳票を合わせて日付の古い順に。中身を見て1件ずつ押印します</small></h2>' +
+    (d.issues.length ? d.issues.map((x, i) => '<div class="bk-issue"><div class="bk-head">' + tag(x.formShort) + '<b>' + esc(x.label) + '</b><span class="mono">' + esc(jpDate(x.date)) + '</span><small>記入 ' + esc(x.by) + '</small></div>' +
+      '<ul>' + x.items.map(it => '<li>' + bulkIssueText(it) + '</li>').join('') + (x.note ? '<li>備考：' + esc(x.note) + '</li>' : '') + '</ul>' +
+      '<div class="bk-acts"><button class="linkbtn" data-open="' + esc(x.recordId) + '">中身を見る</button><button class="btn primary" data-one="' + i + '">確認して押印</button></div></div>').join('') : '<p class="empty">要確認の日はありません。</p>') + '</section>' +
+    '<section class="bk-sec good"><h2>問題なし（' + okDays + '日分）<small>すべて問題なし・稼働なしの日。帳票ごと・機械ごとに外せます</small></h2>' +
+    (d.ok.length ? d.forms.filter(f => okOf(f.no).length).map(f => { const list = okOf(f.no);
+      return '<div class="bk-grp" id="bkg' + f.no + '"><label class="bk-grp-h"><input type="checkbox" data-g="' + f.no + '"><b>' + esc(f.name) + '</b><span data-gn="' + f.no + '"></span></label>' +
+        list.map(x => '<label class="bk-row"><input type="checkbox" data-ok="' + esc(x.recordId) + '"' + (S.bkPickC[x.recordId] ? ' checked' : '') + '><b>' + esc(x.label) + '</b><span class="bk-dates">' + x.dates.map(y => '<span class="bk-d' + (y.noRun ? ' norun' : '') + '">' + mmdd(y.date) + (y.noRun ? '（稼働なし）' : '') + '</span>').join('') + '</span></label>').join('') + '</div>'; }).join('')
+      : '<p class="empty">問題なしで確認待ちの日はありません。</p>') + '</section>' +
+    (d.notEntered.length ? '<section class="bk-sec"><h2>今日まだ記入されていない機械<small>参考</small></h2>' + d.notEntered.map(g => '<p class="bk-chips">' + tag(g.short) + g.names.map(x => '<span>' + esc(x) + '</span>').join('') + '</p>').join('') + '</section>' : '') +
+    (d.ok.length ? '<div class="bkc-foot"><span id="bkMsg"></span><button class="btn primary big" id="bkGo"></button></div>' : '');
+  const sel = () => d.ok.filter(x => S.bkPickC[x.recordId]);
+  const upd = () => {
+    d.forms.forEach(f => { const list = okOf(f.no), on = list.filter(x => S.bkPickC[x.recordId]).length, c = document.querySelector('[data-g="' + f.no + '"]'), n = document.querySelector('[data-gn="' + f.no + '"]');
+      if (c) { c.checked = on === list.length; c.indeterminate = on > 0 && on < list.length; } if (n) n.textContent = on + '／' + list.length + '台を選択'; });
+    const b = $('#bkGo'); if (!b) return;
+    const s = sel(), fsN = new Set(s.map(x => x.formNo)).size, n = s.reduce((t, x) => t + dn(x), 0);
+    b.textContent = '選んだ ' + fsN + '帳票・' + s.length + '台・' + n + '日分 をまとめて確認して押印'; b.disabled = !s.length;
+    $('#bkMsg').textContent = d.issues.length ? '要確認の ' + d.issues.length + '件は、上で1件ずつ押印してください' : '';
+  };
+  document.querySelectorAll('#v-bulk [data-ok]').forEach(c => c.addEventListener('change', () => { S.bkPickC[c.dataset.ok] = c.checked; upd(); }));
+  document.querySelectorAll('#v-bulk [data-g]').forEach(c => c.addEventListener('change', () => { okOf(+c.dataset.g).forEach(x => { S.bkPickC[x.recordId] = c.checked; }); document.querySelectorAll('#bkg' + c.dataset.g + ' [data-ok]').forEach(y => { y.checked = c.checked; }); upd(); }));
+  document.querySelectorAll('#v-bulk [data-jump]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const t = $('#bkg' + a.dataset.jump) || document.querySelector('#v-bulk .bk-sec.bad'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+  upd();
+  const send = async (list, msg, one) => {
+    let r; try { r = await run('confirmBulk', list, S.asEmail, !!one); } catch (e) { return; }
+    toast(msg.replace('{n}', r.count)); boot(true); openBulk('confirm', 'all');
+  };
+  const go1 = $('#bkGo'); if (go1) go1.addEventListener('click', () => send(sel().map(x => ({ recordId: x.recordId, dates: x.dates.map(y => y.date) })), '{n}日分をまとめて確認しました'));
+  document.querySelectorAll('#v-bulk [data-one]').forEach(b => b.addEventListener('click', () => { const x = d.issues[+b.dataset.one]; send([{ recordId: x.recordId, dates: [x.date] }], x.label + ' ' + mmdd(x.date) + ' を確認しました', true); }));
+  document.querySelectorAll('#v-bulk [data-open]').forEach(b => b.addEventListener('click', () => openDetail(b.dataset.open, 'bulk')));
+  $('#bkBack').addEventListener('click', openApprovals);
+}
 function renderBulkApprove(d) {
   // 全部の機械の一ヶ月（縦に機械・横に1〜31日、マスの色で結果）。行を押すと紙と同じ月の表が開く（v0.16.0）
   const rows = d.issues.map(x => Object.assign({ st: 'bad' }, x)).concat(d.ok.map(x => Object.assign({ st: 'ok' }, x)), (d.wait || []).map(x => Object.assign({ st: 'wait' }, x)))
-    .sort((p, q) => (p.period > q.period ? 1 : p.period < q.period ? -1 : String(p.no).localeCompare(String(q.no), 'ja', { numeric: true })));
+    .sort((p, q) => (d.all && p.formNo !== q.formNo ? p.formNo - q.formNo : p.period > q.period ? 1 : p.period < q.period ? -1 : String(p.no).localeCompare(String(q.no), 'ja', { numeric: true })));
   S.bkPick = S.bkPick || {};
   d.ok.forEach(x => { if (S.bkPick[x.recordId] === undefined) S.bkPick[x.recordId] = true; });
   const periods = rows.map(x => x.period).filter((p, i, a) => a.indexOf(p) === i);
   const title = periods.length === 1 ? (+periods[0].slice(0, 4)) + '年' + (+periods[0].slice(5, 7)) + '月の承認' : '月の承認';
   $('#v-bulk').innerHTML = '<button class="linkbtn" id="bkBack">← 確認・承認へもどる</button><div class="eyebrow" style="margin-top:8px">まとめて承認</div><h1>' + esc(d.form.name) + '　' + title + '</h1>' +
+    (d.all ? '<p class="hint">' + d.forms.map(f => esc(f.short)).join('・') + ' の' + d.forms.length + '帳票をまとめて（紺の帯＝帳票の区切り）</p>' : '') +
     '<p class="hint">承認できる月：<b class="ng">要確認 ' + d.issues.length + S.bkU + '</b>・問題なし ' + d.ok.length + S.bkU + (d.waitingCheck ? '　／　' + esc(d.checker) + ' さんの確認待ちでまだ承認できない機械 ' + d.waitingCheck + '台' : '') + '</p>' +
     (rows.length ? '<div class="bkc-box"><div class="bkc-h"><b>全部の' + S.bkN + 'の一ヶ月</b><span>行を押すと、その' + S.bkN + 'の月の表（紙と同じ形）が開きます</span>' +
       '<div class="bkc-lg"><span><i class="k"></i>' + S.bkOk + '</span><span><i class="t"></i>△・備考あり</span><span><i class="x"></i>×</span><span><i class="n"></i>稼働なし</span><span><i class="m"></i>記入なし</span><span><i class="u"></i>確認まだ</span></div></div>' +
@@ -2987,7 +3047,13 @@ function bkcRender(d, rows) {
   const SYM = { k: S.bkOk || 'レ', t: '△', x: '×', n: '／', m: '', o: '・', r: '休', ' ': '' };
   const TIP = { k: '問題なし', t: '△・範囲外・備考あり', x: '×（要修理）', n: '稼働なし', m: '記入なし', o: '休み', r: '担当者が休み', ' ': '' };
   let h = '<thead><tr><th class="bkc-mc">' + (S.bkN || '機械') + '</th><th class="bkc-st">状態</th>' + days.map(n => '<th class="' + wdC(n) + '">' + n + '</th>').join('') + '</tr></thead><tbody>';
+  let lastF = null;
   rows.forEach(x => {
+    if (d.all && x.formNo !== lastF) {
+      lastF = x.formNo;
+      const f = d.forms.find(y => y.no === x.formNo) || { name: x.formShort }, oks = d.ok.filter(y => y.formNo === x.formNo), on = oks.filter(y => S.bkPick[y.recordId]).length;
+      h += '<tr class="bkc-gh"><td class="bkc-mc" colspan="2"><label>' + (oks.length ? '<input type="checkbox" data-pg="' + x.formNo + '"' + (on === oks.length ? ' checked' : '') + ' aria-label="' + esc(f.name) + 'をまとめて承認に入れる">' : '<span class="bkc-cbsp"></span>') + '<b>' + esc(f.name) + '</b><small>' + rows.filter(y => y.formNo === x.formNo).length + '台</small></label></td><td colspan="' + last + '"></td></tr>';
+    }
     const st = x.st === 'wait' ? '<span class="bkc-tag wait">確認待ち</span>' : x.st === 'bad' ? '<span class="bkc-tag bad">要確認</span>' : '<span class="bkc-tag ok">問題なし</span>';
     const cb = x.st === 'ok' ? '<input type="checkbox" data-pk="' + esc(x.recordId) + '"' + (S.bkPick[x.recordId] ? ' checked' : '') + ' aria-label="' + esc(x.label) + 'をまとめて承認に入れる">' : '<span class="bkc-cbsp"></span>';
     const open = S.bkOpen === x.recordId;
@@ -2999,11 +3065,12 @@ function bkcRender(d, rows) {
   const upd = () => {
     const n = d.ok.filter(x => S.bkPick[x.recordId]).length, b = $('#bkGo');
     if (!b) return;
-    b.textContent = '選んだ ' + n + S.bkU + ' をまとめて承認して押印'; b.disabled = !n;
+    b.textContent = '選んだ ' + (d.all ? new Set(d.ok.filter(x => S.bkPick[x.recordId]).map(x => x.formNo)).size + '帳票・' : '') + n + S.bkU + ' をまとめて承認して押印'; b.disabled = !n;
     $('#bkMsg').textContent = '問題なしの ' + d.ok.length + S.bkU + 'のうち ' + n + S.bkU + 'を選んでいます（要確認の' + S.bkN + 'は、行を開いて1' + S.bkU + 'ずつ承認）';
   };
   upd();
   $('#bkCal').querySelectorAll('[data-pk]').forEach(c => c.addEventListener('change', () => { S.bkPick[c.dataset.pk] = c.checked; upd(); }));
+  $('#bkCal').querySelectorAll('[data-pg]').forEach(c => c.addEventListener('change', () => { d.ok.filter(y => y.formNo === +c.dataset.pg).forEach(y => { S.bkPick[y.recordId] = c.checked; }); bkcRender(d, rows); }));
   $('#bkCal').querySelectorAll('[data-row]').forEach(tr => {
     const f = () => { S.bkOpen = S.bkOpen === tr.dataset.row ? '' : tr.dataset.row; bkcRender(d, rows); };
     tr.addEventListener('click', e => { if (e.target.closest('label')) return; f(); });
@@ -3024,7 +3091,7 @@ function periods_(rows) { return rows.some(x => x.period !== rows[0].period); }
 async function bkcDetail(d, x) {
   if (!x) return;
   let sh;
-  try { sh = await api('getMonthlySheet', d.form.no, x.no, x.period, S.asEmail); } catch (e) { $('#bkDet').innerHTML = '<p class="ng">読み込めませんでした：' + esc((e && e.message) || e) + '</p>'; return; }
+  try { sh = await api('getMonthlySheet', x.formNo || d.form.no, x.no, x.period, S.asEmail); } catch (e) { $('#bkDet').innerHTML = '<p class="ng">読み込めませんでした：' + esc((e && e.message) || e) + '</p>'; return; }
   if (S.bkOpen !== x.recordId || !$('#bkDet')) return;
   S.daily = sh; S.sel = { date: '', marks: {}, nums: {}, note: '', used: [], per: {}, swap: {} };
   const notes = Object.keys(sh.days).sort().filter(k => sh.days[k].note).map(k => (+k.slice(8)) + '日：' + sh.days[k].note);
