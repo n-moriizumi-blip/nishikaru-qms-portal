@@ -1108,7 +1108,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.38.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.38.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4168,6 +4168,11 @@ tr.zs-filesrow td{background:var(--paper);padding:6px 10px 10px}
 .zs-act input,.zs-act textarea{width:100%;padding:5px 7px;font:inherit;font-size:13px;border:1.5px solid var(--ai);border-radius:4px;background:var(--surface)}
 .zs-act textarea{min-height:44px;resize:vertical;overflow:hidden}
 .zs-act input.need{border:1.5px dashed var(--shu)}
+.zs-undone{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 4px;align-items:center}
+.zs-undone span{grid-column:1/3;font-size:11px;font-weight:700;color:var(--muted)}
+.zs-act .zs-undone input{border:1.5px dashed #9AA3A9;background:var(--paper);color:var(--muted)}
+.zs-today{font:inherit;font-size:12px;font-weight:700;padding:4px 8px;border:1.5px solid var(--ai);border-radius:4px;background:var(--surface);color:var(--ai);cursor:pointer;min-height:32px}
+.zs-today:focus-visible{outline:3px solid #E8B04A;outline-offset:1px}
 .zs-act tr.ck td{background:var(--warn-soft)}
 .zs-act tr.ck textarea{border:2px dashed var(--warn)}
 .zs-act .add{padding:6px 10px;border-top:1px solid var(--line)}
@@ -4421,7 +4426,7 @@ function zsStampRow(sec) {
 function zsActBlock(k, rows, ed, own) {
   let h = '<div class="zs-act"><div class="ah"><span class="zs-k ' + k + '">' + (k === '水平' ? '水平展開' : k) + '</span>' + ZS_ACT[k] + '</div>';
   if (!rows.length && !ed) return h + '<div style="padding:8px 12px;color:var(--muted);font-size:12px">（記入なし）</div></div>';
-  h += '<div class="tw"><table><thead><tr><th style="width:130px">予定日</th><th>内容</th><th style="width:180px">担当</th><th style="width:130px">実施日</th><th>結果</th>' + (ed ? '<th style="width:30px"></th>' : '') + '</tr></thead><tbody>';
+  h += '<div class="tw"><table><thead><tr><th style="width:130px">予定日</th><th>内容</th><th style="width:180px">担当</th><th style="width:180px">実施日</th><th>結果</th>' + (ed ? '<th style="width:30px"></th>' : '') + '</tr></thead><tbody>';
   // 予定日の古い順（新しいものが下）。予定日のない行はいちばん下、同じ日は足した順（v0.27.6）
   rows = rows.slice().sort((a, b) => (a.plan ? 0 : 1) - (b.plan ? 0 : 1) || String(a.plan || '').localeCompare(String(b.plan || '')) || (a.order || 0) - (b.order || 0));
   const cols = ed ? 6 : 5;
@@ -4437,7 +4442,7 @@ function zsActRow_(a, ed, own) {
       '<td class="n"><input type="date" data-af="plan" value="' + esc(a.plan) + '"' + (a.plan || a.done ? '' : ' class="need"') + '>' + (a.plan || a.done ? '' : '<div class="zs-needtx">予定日を入れてください</div>') + '</td>' +
       '<td><textarea data-af="what" rows="2" placeholder="何をするか">' + esc(a.what) + '</textarea>' + (a.ck ? '<div class="zs-ckbar">紙から読み取った内容です。<button type="button" class="btn sm" data-ckact="' + esc(a.id) + '">このままで正しい</button></div>' : '') + '</td>' +
       '<td class="zs-whotd">' + zsWhoEd_(a.who) + '</td>' +
-      '<td class="n">' + (a.done ? '<input type="date" data-af="done" value="' + esc(a.done) + '">' : '<button class="btn sm" data-actdone="' + esc(a.id) + '">実施した</button>') + '</td>' +
+      '<td class="n">' + (a.done ? '<input type="date" data-af="done" value="' + esc(a.done) + '">' : '<div class="zs-undone"><span>未実施</span><input type="date" data-af="done" value="" aria-label="実施日（未実施）"><button type="button" class="zs-today" data-actday>今日</button></div>') + '</td>' +
       '<td><input type="text" data-af="result" value="' + esc(a.result) + '" placeholder="やった結果"></td>' +
       (ed ? '<td><button class="zs-del" title="この行を消す" aria-label="この行を消す" data-actdel="' + esc(a.id) + '">🗑</button></td>' : '') + '</tr>';
   }
@@ -4464,7 +4469,8 @@ function zsWire() {
   zsWireWho_(root);
   zsWireFiles_(root);
   zsWireStaff_(root);
-  root.querySelectorAll('[data-actdone]').forEach(b => b.onclick = async () => { await zsFlush_(); zsSaveAct({ id: b.dataset.actdone, prevAt: b.closest('tr').dataset.at, done: S.boot.today }, null, true); });
+  // 実施日：空の欄を押すとすぐカレンダー、「今日」で今日の日付（v0.38.1。今まではボタンを押すと保存と読み直しを待ってから日付の欄が出た）
+  root.querySelectorAll('[data-actday]').forEach(b => b.onclick = () => { const el = b.parentNode.querySelector('input[data-af="done"]'); el.value = S.boot.today; el.dispatchEvent(new Event('change')); });
   root.querySelectorAll('[data-actadd]').forEach(b => b.onclick = async () => { await zsFlush_(); zsSaveAct({ kind: b.dataset.actadd }, null, true); });
   root.querySelectorAll('[data-actdel]').forEach(b => b.onclick = async () => { await zsFlush_(); if (!(await ask('この処置の行を消しますか？', '消す'))) return; zsSaveAct({ id: b.dataset.actdel, del: true }, null, true); });
   // 印・差し戻し
@@ -4505,13 +4511,26 @@ async function zsSaveFieldRaw_(el) {
   if (/^(No|部署記号|区分|該当条項|発行者|対策責任者|対策担当)$/.test(key)) { S.zs = await api('getZesei', S.zs.recordId, S.asEmail); renderZesei(); }
 }
 const zsSaveAct = zsTrack_(zsSaveActRaw_);
-async function zsSaveActRaw_(p, tr, reload, el) {
+const zsRowQ_ = {};
+function zsSaveActRaw_(p, tr, reload, el) {
+  const key = p.id || '_new';
+  const q = (zsRowQ_[key] || Promise.resolve()).catch(() => {}).then(() => {
+    if (p.id && p.prevAt !== undefined && !p.del) { // 前の保存で変わった更新日時を使う
+      const cur = ((S.zs && S.zs.acts) || []).find(a => a.id === p.id);
+      p.prevAt = tr && tr.isConnected ? tr.dataset.at : cur ? cur.at : p.prevAt;
+    }
+    return zsSaveActOne_(p, tr, reload, el);
+  });
+  zsRowQ_[key] = q;
+  return q;
+}
+async function zsSaveActOne_(p, tr, reload, el) {
   let r;
   try { r = await (reload ? run : api)('saveZeseiAct', S.zs.recordId, p, S.asEmail); } catch (e) { if (!reload) toast((e && e.message) || String(e), true); return false; }
   const ok = !r.conflict;
   if (r.conflict) { toast('ほかの人がこの行を直していました。最新の内容を表示します', true); reload = true; if (el) el.value = el.defaultValue; }
-  else { if (tr) tr.dataset.at = r.at; if (el) el.defaultValue = el.value; }
-  if (reload || p.what !== undefined) { S.zs = await api('getZesei', S.zs.recordId, S.asEmail); renderZesei(); }
+  else { if (tr) tr.dataset.at = r.at; if (el) el.defaultValue = el.value; const cur = ((S.zs && S.zs.acts) || []).find(a => a.id === p.id); if (cur) cur.at = r.at; }
+  if (reload || p.what !== undefined || p.done !== undefined) { S.zs = await api('getZesei', S.zs.recordId, S.asEmail); renderZesei(); }
   else toast('保存しました');
   return ok && !reload; // 担当の札は、描き直していないときだけその場で書き換える
 }
