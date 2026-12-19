@@ -663,6 +663,11 @@ table.mt{border-collapse:collapse;width:100%;min-width:760px;font-variant-numeri
 .gen-submit{padding:14px;display:grid;gap:8px}
 .gen-submit .btn{width:100%}
 .gen-submit small{color:var(--muted);font-size:12px}
+.gen-save{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:8px}
+.gen-save .err{color:var(--shu);font-weight:700}
+#genSaved.err{color:var(--shu);font-weight:700}
+.gen-attach.zs-fl{margin-top:10px;padding:8px;border-radius:4px}
+.gen-attach.zs-fl.drag{background:var(--ai-soft)}
 .gen-msg{font-size:13px;color:var(--shu);font-weight:700}
 .gen-msg:empty{display:none}
 @media (max-width:1000px){.gen-grid{grid-template-columns:minmax(0,1fr)}.gen-side{position:static}}
@@ -1108,7 +1113,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.38.3" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.39.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1401,9 +1406,9 @@ function renderHome() {
   const b = S.boot; if (!b) return;
   const todos = b.todos;
   // 列の振り分け：記入（記入・改善計画書・差し戻し）／確認（日ごとの確認・記録の確認・参加者の押印）／承認
-  const colOf = t => /^(entry|entryMulti|kaizen|ijou|returned|zesei|qms)$/.test(t.kind) ? 'entry' : /^(confirm|bulkConfirm|participate|detail|zeseiC|qmsC)$/.test(t.kind) ? 'check' : 'approve';
-  const TAG = { entryMulti: ['e', '記入'], entry: ['e', '記入'], kaizen: ['e', '記入'], ijou: ['e', '記入'], zesei: ['e', '記入'], qms: ['e', '報告'], qmsC: ['c', '確認'], qmsA: ['c', '承認'], detail: ['c', '記入'], ijouYear: ['c', '承認'], pmPlan: ['c', '承認'], returned: ['b', '差し戻し'], confirm: ['c', '確認'], zeseiC: ['c', '確認'], bulkConfirm: ['c', '確認'], participate: ['c', '押印'], approve: ['c', '承認'], zeseiA: ['c', '承認'], bulkApprove: ['c', '承認'] };
-  const BTN = { entryMulti: 'まとめて記入', entry: '記入する', kaizen: '記入する', ijou: '記入する', zesei: '開く', qms: '報告へ', qmsC: '確認へ', qmsA: '承認へ', detail: '入れる', ijouYear: '台帳を見る', pmPlan: '予定表へ', returned: '直す', confirm: '確認へ', zeseiC: '確認へ', bulkConfirm: 'まとめて確認へ', participate: '押印へ', approve: '承認へ', zeseiA: '承認へ', bulkApprove: 'まとめて承認へ' };
+  const colOf = t => /^(entry|entryMulti|kaizen|ijou|returned|zesei|qms|draft)$/.test(t.kind) ? 'entry' : /^(confirm|bulkConfirm|participate|detail|zeseiC|qmsC)$/.test(t.kind) ? 'check' : 'approve';
+  const TAG = { draft: ['e', '書きかけ'], entryMulti: ['e', '記入'], entry: ['e', '記入'], kaizen: ['e', '記入'], ijou: ['e', '記入'], zesei: ['e', '記入'], qms: ['e', '報告'], qmsC: ['c', '確認'], qmsA: ['c', '承認'], detail: ['c', '記入'], ijouYear: ['c', '承認'], pmPlan: ['c', '承認'], returned: ['b', '差し戻し'], confirm: ['c', '確認'], zeseiC: ['c', '確認'], bulkConfirm: ['c', '確認'], participate: ['c', '押印'], approve: ['c', '承認'], zeseiA: ['c', '承認'], bulkApprove: ['c', '承認'] };
+  const BTN = { draft: '続きを書く', entryMulti: 'まとめて記入', entry: '記入する', kaizen: '記入する', ijou: '記入する', zesei: '開く', qms: '報告へ', qmsC: '確認へ', qmsA: '承認へ', detail: '入れる', ijouYear: '台帳を見る', pmPlan: '予定表へ', returned: '直す', confirm: '確認へ', zeseiC: '確認へ', bulkConfirm: 'まとめて確認へ', participate: '押印へ', approve: '承認へ', zeseiA: '承認へ', bulkApprove: 'まとめて承認へ' };
   const list = { entry: [], check: [], approve: [] };
   todos.forEach((t, i) => list[colOf(t)].push(i));
   const nBack = todos.filter(t => t.kind === 'returned').length;
@@ -1483,6 +1488,7 @@ function renderHome() {
     const t = todos[+btn.dataset.todo];
     if (t.kind === 'entry') openEntry(t.formNo, { machineNo: t.machineNo, date: t.date, ym: t.ym });
     else if (t.kind === 'entryMulti') openMulti(t.formNo);
+    else if (t.kind === 'draft') openGeneric(t.formNo, t.recordId);
     else if (t.kind === 'kaizen') openKaizen(t.formNo, t.recordId);
     else if (t.kind === 'ijou') openIjou(t.formNo, { recordId: t.recordId });
     else if (t.kind === 'ijouYear') openIjouYear(t.fy);
@@ -2424,9 +2430,120 @@ async function openGeneric(formNo, recordId) {
   } catch (e) { return; }
   const values = {};
   if (rec) rec.values.forEach(v => { values[v.no] = v.value; });
-  S.generic = { def: def, recordId: recordId || '', values: values, rec: rec, pick: {}, files: {} };
+  if (rec && rec.canEdit === false) { toast('この記録は直せません（' + esc(rec.state || '') + '）', true); openDetail(recordId, 'records'); return; }
+  S.generic = { def: def, recordId: recordId || '', values: values, rec: rec, pick: {}, saved: {}, state: rec ? rec.state : '' };
+  genItems().forEach(it => { S.generic.saved[it.no] = genCmp_(it, values[it.no]); });
   renderGeneric();
   go('entry');
+  genStartPoll_();
+}
+/* ---------- 途中保存（v0.39.0）：数秒ごとに自動で保存。書き始めた人・参加者が直せる ---------- */
+function genCmp_(it, v) { // 突き合わせに使う値（選択＋ファイルは選んだものだけ）
+  v = v == null ? '' : String(v);
+  if (it.kind !== '選択＋ファイル') return v;
+  if (!v) return '';
+  try { const o = JSON.parse(v); return o && typeof o === 'object' ? String(o.choice || '') : v; } catch (e) { return v; }
+}
+function genFilesOfV_(v) { if (!v) return []; try { const o = JSON.parse(v); return o && Array.isArray(o.files) ? o.files : []; } catch (e) { return []; } }
+function genValueOf_(it) { // 画面の今の値（submitGeneric と同じ取り出し方）
+  const g = S.generic, id = 'f' + it.no;
+  if (it.kind === '選択' || it.kind === '選択＋ファイル') {
+    const r = document.querySelector('input[name="' + id + '"]:checked');
+    let c = r ? r.value : '';
+    if (c === 'その他') { const o = $('#other' + it.no); c = 'その他：' + (o ? o.value.trim() : ''); }
+    return c;
+  }
+  if (it.kind === '社員から選ぶ（複数）') return ((g.pick && g.pick[it.no]) || []).join('、');
+  const el = $('#' + id); return el ? el.value.trim() : '';
+}
+function genDirty_() { const g = S.generic; return genItems().filter(it => genValueOf_(it) !== (g.saved[it.no] || '')); }
+function genStatus_(t, err) { const s = $('#genSaved'); if (s) { s.textContent = t; s.classList.toggle('err', !!err); } }
+function genQueue_() { const g = S.generic; clearTimeout(g.timer); g.timer = setTimeout(() => genSaveNow_(), 2500); }
+// 保存は1つずつ順番に（前の保存が終わってから次を送る。新しい記録を2つ作らないため）
+function genSaveNow_(force) {
+  const g = S.generic; clearTimeout(g.timer);
+  g.q = (g.q || Promise.resolve()).catch(() => {}).then(() => genSaveOne_(g, force));
+  return g.q;
+}
+async function genSaveOne_(g, force) {
+  if (S.generic !== g || !$('#genForm')) return true;
+  const dirty = genDirty_();
+  if (!dirty.length) return true;
+  const sent = {}, changes = dirty.map(it => { sent[it.no] = genValueOf_(it); return { no: it.no, value: sent[it.no], old: g.saved[it.no] || '', force: !!(force && force[it.no]) }; });
+  genStatus_('保存中…');
+  let r;
+  try { r = await api('saveGenericDraft', { formNo: g.def.form.no, recordId: g.recordId, changes: changes }, S.asEmail); }
+  catch (e) { genStatus_('保存できませんでした（' + ((e && e.message) || e) + '）', true); return false; }
+  g.recordId = r.recordId; g.state = r.state;
+  const bad = {}; (r.conflicts || []).forEach(c => { bad[c.no] = c; });
+  changes.forEach(c => { if (!bad[c.no]) { g.saved[c.no] = sent[c.no]; g.values[c.no] = r.values[c.no]; } });
+  if (!r.conflicts || !r.conflicts.length) { genStatus_('保存しました（' + String(r.at).slice(11, 16) + '）'); return true; }
+  const names = r.conflicts.map(c => '「' + c.name.replace(/（.*$/, '') + '」').join('');
+  if (await ask(names + ' は、ほかの人が先に直していました。あなたの内容で上書きしますか？<br><small>「相手の内容にする」を押すと、ほかの人が書いた内容を表示します。</small>', '上書きする', '相手の内容にする')) {
+    const f = {}; r.conflicts.forEach(c => { f[c.no] = 1; g.saved[c.no] = c.cur; });
+    return genSaveOne_(g, f);
+  }
+  r.conflicts.forEach(c => { g.saved[c.no] = c.cur; });
+  return genRefresh_(true);
+}
+// ほかの人が直した内容を取り込む（30秒ごと。自分が書きかけの欄があるときは添付だけ）
+function genStartPoll_() {
+  clearInterval(S.genPoll);
+  S.genPoll = setInterval(() => { if (!S.generic || !$('#genForm')) { clearInterval(S.genPoll); return; } if (S.generic.recordId) genRefresh_(false); }, 30000);
+}
+async function genRefresh_(forceRender) {
+  const g = S.generic; if (!g || !g.recordId) return true;
+  let r; try { r = await api('getGenericDraft', g.recordId, S.asEmail); } catch (e) { return false; }
+  if (S.generic !== g || !$('#genForm')) return true;
+  if (!r.canEdit) { clearInterval(S.genPoll); toast('この記録はほかの人が提出しました（' + esc(r.state) + '）'); await boot(true); openDetail(g.recordId, 'records'); return true; }
+  const items = genItems();
+  const filesChanged = items.some(it => it.kind === '選択＋ファイル' && JSON.stringify(genFilesOfV_(r.values[it.no])) !== JSON.stringify(genFilesOfV_(g.values[it.no])));
+  const remote = items.filter(it => genCmp_(it, r.values[it.no]) !== (g.saved[it.no] || ''));
+  if (!remote.length && !filesChanged && !forceRender) return true;
+  const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('#genForm') && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'radio';
+  if (!forceRender && (genDirty_().length || typing)) { // 書きかけの欄を消さないよう、添付だけ入れ替える
+    items.filter(it => it.kind === '選択＋ファイル').forEach(it => { const c = genCmp_(it, g.values[it.no]); g.values[it.no] = genFileJson_(c, genFilesOfV_(r.values[it.no])); genRenderFiles(it.no); });
+    genUpdate(); return true;
+  }
+  g.values = r.values; items.forEach(it => { g.saved[it.no] = genCmp_(it, r.values[it.no]); });
+  g.pick = {};
+  const y = window.scrollY; renderGeneric(); window.scrollTo(0, y);
+  if (remote.length && !forceRender) toast('ほかの人が直した内容を表示しました（' + remote.map(it => it.name.replace(/（.*$/, '')).join('・') + '）');
+  return true;
+}
+function genFileJson_(choice, files) { return choice || files.length ? JSON.stringify({ choice: choice || '', files: files }) : ''; }
+/* ---------- 添付資料（v0.39.0、是正・対策要求書と同じ形）：付けたその場で1つずつ保存 ---------- */
+function genFileList_(no) { return genFilesOfV_(S.generic.values[no]).map(f => ({ fileId: f.id, id: f.id, name: f.name, mime: f.mime || (/\.pdf$/i.test(f.name) ? 'application/pdf' : /\.(jpe?g|png|gif|webp|heic)$/i.test(f.name) ? 'image/jpeg' : ''), by: f.by || '', at: f.at || '', src: f.src || 'PC' })); }
+async function genUpload_(no, files, src) {
+  const g = S.generic;
+  files = Array.prototype.slice.call(files || []);
+  if (!files.length) return;
+  const ok = await genSaveNow_(); if (!ok) return; // 先に途中保存（記録が無ければここで作られる）
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    if (!ZS_OK_TYPE.test(f.type || '')) { toast('付けられるのは写真・PDF・Excel・Word です（' + esc(f.name) + '）', true); continue; }
+    if (f.size > 20 * 1024 * 1024) { toast('1つ20MBまでです（' + esc(f.name) + '）', true); continue; }
+    toast('添付しています…' + (files.length > 1 ? '（' + (i + 1) + '/' + files.length + '）' : '') + esc(f.name));
+    let p; try { p = await zsReadFile_(f); } catch (e) { toast(e.message, true); continue; }
+    let r;
+    try { r = await api('uploadGenericFile', { formNo: g.def.form.no, recordId: g.recordId, itemNo: no, name: p.name, mimeType: p.mimeType, data: p.data, src: src || 'PC' }, S.asEmail); }
+    catch (e) { toast((e && e.message) || String(e), true); continue; }
+    if (S.generic !== g) return;
+    genApplyFileResult_(no, r);
+  }
+  toast('添付しました');
+}
+function genApplyFileResult_(no, r) {
+  const g = S.generic, it = genItems().find(x => String(x.no) === String(no));
+  g.recordId = r.recordId; g.values[no] = r.values[no];
+  const c = genCmp_(it, r.values[no]);
+  if (genValueOf_(it) === (g.saved[no] || '') || !genValueOf_(it)) { // 選んだもの（「なし」から自動で変わったとき）を画面にも
+    const radio = document.querySelector('input[name="f' + no + '"][value="' + (window.CSS && CSS.escape ? CSS.escape(c) : c) + '"]');
+    if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+  }
+  g.saved[no] = c;
+  genStatus_('保存しました（' + String(r.at).slice(11, 16) + '）');
+  genRenderFiles(no); genUpdate();
 }
 // 1件1枚の帳票の記入画面（教育訓練報告書など）：①〜の区切り（青い帯）・右に「提出の前に」と提出後の流れ
 // 区切りは帳票ごとに項目No で決める。決めていない帳票は1つの区切りにまとめる
@@ -2449,7 +2566,7 @@ function genSections() {
 }
 function renderGeneric() {
   const g = S.generic, f = g.def.form;
-  g.pick = g.pick || {}; g.files = g.files || {};
+  g.pick = g.pick || {};
   const secs = genSections();
   const route = g.def.route;
   $('#v-entry').innerHTML =
@@ -2462,7 +2579,8 @@ function renderGeneric() {
     '</form><aside class="gen-side" aria-label="提出の前に">' +
     '<div class="gen-box"><h2>提出の前に</h2><ul class="gen-chk" id="genChk"></ul></div>' +
     '<div class="gen-box"><h2>提出したあとの流れ</h2><ol class="gen-flow" id="genFlow"></ol></div>' +
-    '<div class="gen-box gen-submit"><span class="gen-msg" id="genMsg"></span><button type="button" class="btn primary big" id="genSubmit">' + (g.recordId ? '直して再提出する' : '提出する') + '</button><small>記入者：' + esc(g.def.me) + '（自動で入ります）</small></div>' +
+    '<div class="gen-box gen-submit"><div class="gen-save"><span id="genSaved">' + (g.recordId ? '途中保存されています' : '書き始めると、自動で途中保存します') + '</span><button type="button" class="btn sm" id="genSaveBtn">途中保存</button></div><span class="gen-msg" id="genMsg"></span><button type="button" class="btn primary big" id="genSubmit">' + (g.state === '差し戻し' ? '直して再提出する' : '提出する') + '</button>' +
+    '<small>' + (g.rec && g.rec.maker && g.rec.maker !== g.def.me ? '書き始めた人：' + esc(g.rec.maker) + '。参加者も直せます' : '記入者：' + esc(g.def.me) + '（自動で入ります）。途中の内容は参加者も直せます') + '</small></div>' +
     '</aside></div>';
   // その他の内容
   $('#v-entry').querySelectorAll('.gen-seg input[value="その他"]').forEach(r => {
@@ -2474,17 +2592,13 @@ function renderGeneric() {
     const no = w.dataset.attach;
     const sync = () => { const r = document.querySelector('input[name="f' + no + '"]:checked'); w.hidden = !!r && r.value === 'なし'; };
     document.querySelectorAll('input[name="f' + no + '"]').forEach(x => x.addEventListener('change', sync)); sync();
-    const fi = $('#file' + no), drop = w.querySelector('.gen-drop');
-    drop.addEventListener('click', () => fi.click());
-    drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } });
-    ['dragover', 'dragenter'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
-    ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('over')));
-    drop.addEventListener('drop', e => { e.preventDefault(); genAddFiles(no, e.dataTransfer.files); });
-    fi.addEventListener('change', () => { genAddFiles(no, fi.files); fi.value = ''; });
+    w.addEventListener('dragover', e => { e.preventDefault(); w.classList.add('drag'); });
+    w.addEventListener('dragleave', () => w.classList.remove('drag'));
+    w.addEventListener('drop', e => { e.preventDefault(); w.classList.remove('drag'); genUpload_(no, e.dataTransfer.files, 'PC'); });
     genRenderFiles(no);
   });
   // 今日
-  $('#v-entry').querySelectorAll('[data-today]').forEach(b => b.addEventListener('click', () => { $('#' + b.dataset.today).value = S.boot.today; genUpdate(); }));
+  $('#v-entry').querySelectorAll('[data-today]').forEach(b => b.addEventListener('click', () => { $('#' + b.dataset.today).value = S.boot.today; genUpdate(); genQueue_(); }));
   // 参加者などを選ぶ（複数）
   $('#v-entry').querySelectorAll('[data-pick]').forEach(w => {
     const no = w.dataset.pick;
@@ -2492,8 +2606,9 @@ function renderGeneric() {
     w.querySelector('.gen-q').addEventListener('input', () => genRenderPick(no));
     genRenderPick(no);
   });
-  $('#genForm').addEventListener('input', genUpdate);
-  $('#genForm').addEventListener('change', genUpdate);
+  $('#genForm').addEventListener('input', () => { genUpdate(); genQueue_(); });
+  $('#genForm').addEventListener('change', () => { genUpdate(); genQueue_(); });
+  $('#genSaveBtn').addEventListener('click', async () => { const ok = await genSaveNow_(); if (ok && !genDirty_().length) genStatus_(S.generic.recordId ? '保存しました（' + new Date().toTimeString().slice(0, 5) + '）' : 'まだ何も書いていません'); });
   $('#genForm').addEventListener('submit', e => { e.preventDefault(); submitGeneric(); });
   $('#genSubmit').addEventListener('click', submitGeneric);
   genUpdate();
@@ -2514,11 +2629,7 @@ function fieldHtml(it, value, people) {
     ctrl = '<div class="gen-seg" role="radiogroup" aria-label="' + esc(it.name) + '">' + it.options.map(o => '<label><input type="radio" name="' + id + '" value="' + esc(o) + '"' + (choice === o ? ' checked' : '') + '><span>' + esc(o) + '</span></label>').join('') + '</div>' +
       (it.options.indexOf('その他') >= 0 ? '<input type="text" id="other' + it.no + '" class="gen-other" placeholder="その他の内容" value="' + esc(other) + '" hidden>' : '');
     if (it.kind === '選択＋ファイル') {
-      ctrl += '<div class="gen-attach" data-attach="' + it.no + '"><div class="gen-drop" role="button" tabindex="0">写真・資料を追加する<small>押して選ぶか、ここにファイルを置く（1つ10MBまで・写真・PDF・Excel・Word）</small></div>' +
-        '<input type="file" id="file' + it.no + '" multiple accept="image/*,application/pdf,.xlsx,.docx" hidden>' +
-        '<div class="gen-files" id="files' + it.no + '"></div>' +
-        (files.length ? '<div class="files">添付済み：' + files.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.name) + '</a>').join('、') + '</div>' : '') +
-        '<input type="hidden" id="keep' + it.no + '" value="' + esc(JSON.stringify(files)) + '"></div>';
+      ctrl += '<div class="gen-attach zs-fl" data-attach="' + it.no + '" id="files' + it.no + '"></div>';
     }
   } else if (it.kind === '文章') ctrl = '<textarea id="' + id + '" rows="5">' + esc(v) + '</textarea><div class="gen-count" data-count="' + id + '"></div>';
   else if (it.kind === '社員から選ぶ') ctrl = '<select id="' + id + '"><option value="">（なし）</option>' + people.map(p => '<option' + (p.name === v ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select>';
@@ -2548,7 +2659,7 @@ function genRenderPick(no) {
     return '<div class="gen-dept"><div class="gen-dept-h"><b>' + esc(dept) + '</b><small>' + list.filter(n => sel.indexOf(n) >= 0).length + '／' + list.length + '人</small><button type="button" class="btn sm" data-all="' + esc(dept) + '">' + (all ? 'この課を外す' : 'この課を全員選ぶ') + '</button></div>' +
       '<div class="gen-names">' + list.map(n => '<button type="button" class="gen-nm" data-n="' + esc(n) + '" aria-pressed="' + (sel.indexOf(n) >= 0) + '">' + esc(n) + '</button>').join('') + '</div></div>';
   }).join('') || '<p class="hint">当てはまる人がいません</p>';
-  const set = list => { g.pick[no] = list; genRenderPick(no); genUpdate(); };
+  const set = list => { g.pick[no] = list; genRenderPick(no); genUpdate(); genQueue_(); };
   w.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => set(sel.filter(x => x !== b.dataset.rm)));
   w.querySelectorAll('.gen-nm').forEach(b => b.onclick = () => { const n = b.dataset.n; set(sel.indexOf(n) >= 0 ? sel.filter(x => x !== n) : sel.concat(n)); });
   w.querySelectorAll('[data-all]').forEach(b => b.onclick = () => {
@@ -2557,23 +2668,47 @@ function genRenderPick(no) {
     set(all ? sel.filter(n => names.indexOf(n) < 0) : sel.concat(names.filter(n => sel.indexOf(n) < 0)));
   });
 }
-function genAddFiles(no, list) {
-  const g = S.generic, arr = g.files[no] = g.files[no] || [];
-  Array.from(list || []).forEach(f => {
-    if (f.size > 10 * 1024 * 1024) { toast(f.name + ' は10MBを超えているので添付できません', true); return; }
-    arr.push(f);
-  });
-  genRenderFiles(no); genUpdate();
-}
 function genRenderFiles(no) {
-  const arr = S.generic.files[no] || [], box = $('#files' + no); if (!box) return;
-  box.innerHTML = arr.map((f, i) => {
-    const img = /^image\//.test(f.type);
-    if (img && !f._url) f._url = URL.createObjectURL(f);
-    return '<div class="gen-file">' + (img ? '<img src="' + f._url + '" alt="">' : '<div class="gen-th">' + esc((f.name.split('.').pop() || '').toUpperCase()) + '</div>') +
-      '<div class="gen-fn" title="' + esc(f.name) + '">' + esc(f.name) + '</div><button type="button" data-rmf="' + i + '" aria-label="' + esc(f.name) + 'を外す">×</button></div>';
-  }).join('');
-  box.querySelectorAll('[data-rmf]').forEach(b => b.onclick = () => { arr.splice(+b.dataset.rmf, 1); genRenderFiles(no); genUpdate(); });
+  const box = $('#files' + no); if (!box) return;
+  const fs = genFileList_(no);
+  box.innerHTML = '<span class="lbl">添付資料（' + fs.length + '）</span>' + fs.map((f, i) => {
+    const k = zsFileKind_(f);
+    return '<div class="zs-th" role="button" tabindex="0" data-gopen="' + i + '" title="' + esc(f.name) + '" aria-label="' + esc(f.name) + 'を大きく見る">' +
+      (k === 'img' ? '<img alt="" loading="lazy" src="' + zsThumbUrl_(f.fileId) + '" onerror="this.outerHTML=\'<span class=&quot;ic&quot;>写真</span>\'">' : '<span class="ic ' + k + '">' + ZS_FILE_IC[k] + '</span>') +
+      '<span class="src">' + (f.src === 'ドライブ' ? 'ドライブ' : 'PC') + '</span>' +
+      '<button type="button" class="x" data-gdel="' + esc(f.id) + '" aria-label="' + esc(f.name) + 'を外す">×</button><small>' + esc(f.name) + '</small></div>';
+  }).join('') + '<button type="button" class="zs-fadd" data-gadd><b>＋</b>添付</button><span class="zs-fhint">ここにファイルを置いても足せます（写真・PDF・Excel・Word、1つ20MBまで）</span>';
+  box.querySelectorAll('[data-gopen]').forEach(el => {
+    el.onclick = e => { if (e.target.closest('[data-gdel]')) return; zsLightbox_(null, +el.dataset.gopen, genFileList_(no)); };
+    el.onkeydown = e => { if (e.key === 'Enter') zsLightbox_(null, +el.dataset.gopen, genFileList_(no)); };
+  });
+  box.querySelectorAll('[data-gdel]').forEach(b => b.onclick = async e => {
+    e.stopPropagation();
+    if (!(await ask('この添付資料を外しますか？', '外す'))) return;
+    const g = S.generic; let r;
+    try { r = await run('deleteGenericFile', g.recordId, no, b.dataset.gdel, S.asEmail); } catch (err) { return; }
+    genApplyFileResult_(no, r); toast('外しました');
+  });
+  const add = box.querySelector('[data-gadd]');
+  add.onclick = e => {
+    e.stopPropagation();
+    const old = document.querySelector('.zs-fmenu'); if (old) old.remove();
+    let input = $('#genFileIn');
+    if (!input) { input = document.createElement('input'); input.type = 'file'; input.id = 'genFileIn'; input.multiple = true; input.accept = ZS_FILE_ACCEPT; input.hidden = true; document.body.appendChild(input); }
+    const m = document.createElement('div'); m.className = 'zs-fmenu';
+    m.innerHTML = '<button type="button" data-fpc>このパソコンから<small>写真・PDF・Excel・Word（何個でも）</small></button><button type="button" data-fdrive>Googleドライブから<small>ドライブのファイルを選ぶ</small></button>';
+    const close = () => m.remove();
+    m.querySelector('[data-fpc]').onclick = ev => { ev.stopPropagation(); close(); input.onchange = () => { const fl = Array.prototype.slice.call(input.files); input.value = ''; genUpload_(no, fl, 'PC'); }; input.click(); };
+    m.querySelector('[data-fdrive]').onclick = ev => { ev.stopPropagation(); close(); zsDrivePick_(null, fl => genUpload_(no, fl, 'ドライブ')); };
+    document.body.appendChild(m);
+    const br = add.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth;
+    const below = br.bottom + 4 + mh <= window.innerHeight - 8;
+    m.style.top = Math.max(8, below ? br.bottom + 4 : br.top - 4 - mh) + 'px';
+    m.style.left = Math.max(8, Math.min(br.left, window.innerWidth - mw - 8)) + 'px';
+    const onScroll = () => { close(); window.removeEventListener('scroll', onScroll, true); };
+    window.addEventListener('scroll', onScroll, true);
+    setTimeout(() => document.addEventListener('click', close, { once: true }), 0);
+  };
 }
 // 入力のそろい具合（項目ごと）
 function genFilled(it) {
@@ -2581,10 +2716,7 @@ function genFilled(it) {
   if (it.kind === '選択' || it.kind === '選択＋ファイル') {
     const r = document.querySelector('input[name="' + id + '"]:checked'); if (!r) return false;
     if (r.value === 'その他') { const o = $('#other' + it.no); if (!o || !o.value.trim()) return false; }
-    if (it.kind === '選択＋ファイル' && r.value !== 'なし') {
-      let keep = []; try { keep = JSON.parse($('#keep' + it.no).value || '[]'); } catch (e) {}
-      return keep.length + (S.generic.files[it.no] || []).length > 0;
-    }
+    if (it.kind === '選択＋ファイル' && r.value !== 'なし') return genFilesOfV_(S.generic.values[it.no]).length > 0;
     return true;
   }
   if (it.kind === '社員から選ぶ（複数）') return (S.generic.pick[it.no] || []).length > 0;
@@ -2603,7 +2735,7 @@ function genUpdate() {
       const ok = genFilled(it); if (!ok) left++;
       let name = it.name.replace(/（.*$/, '');
       if (it.kind === '社員から選ぶ（複数）') name += '（' + (g.pick[it.no] || []).length + '人）';
-      if (it.kind === '選択＋ファイル') { let keep = []; try { keep = JSON.parse($('#keep' + it.no).value || '[]'); } catch (e) {} const n = keep.length + (g.files[it.no] || []).length; if (n) name += '（' + n + '件）'; }
+      if (it.kind === '選択＋ファイル') { const n = genFilesOfV_(g.values[it.no]).length; if (n) name += '（' + n + '件）'; }
       lis.push('<li class="' + (ok ? 'ok' : 'no') + '"><i>' + (ok ? '✔' : '！') + '</i><a href="#gs' + i + '" data-go="' + it.no + '">' + esc(name) + '</a></li>');
     });
   });
@@ -2631,6 +2763,9 @@ function readFileB64(file) {
 }
 async function submitGeneric() {
   const g = S.generic, values = {}, files = [];
+  if (!(await genSaveNow_())) { toast('途中保存ができていません。もう一度「提出する」を押してください', true); return; }
+  if (genDirty_().length) { toast('ほかの人の内容と食い違っている欄があります。確かめてからもう一度押してください', true); return; }
+  clearInterval(S.genPoll);
   const items = g.def.items.filter(it => !/^(承認|自動)$/.test(it.kind));
   for (const it of items) {
     const id = 'f' + it.no;
@@ -2638,24 +2773,17 @@ async function submitGeneric() {
       const r = document.querySelector('input[name="' + id + '"]:checked');
       let choice = r ? r.value : '';
       if (choice === 'その他') { const o = $('#other' + it.no); choice = 'その他：' + (o ? o.value.trim() : ''); }
-      if (it.kind === '選択＋ファイル') {
-        let keep = [];
-        try { keep = JSON.parse($('#keep' + it.no).value || '[]'); } catch (e) {}
-        values[it.no] = choice ? JSON.stringify({ choice: choice, files: keep }) : '';
-        for (const file of (g.files && g.files[it.no]) || []) {
-          if (file.size > 10 * 1024 * 1024) { toast(file.name + ' は10MBを超えているので添付できません', true); return; }
-          files.push({ itemNo: it.no, name: file.name, mimeType: file.type || 'application/octet-stream', data: await readFileB64(file) });
-        }
-      } else values[it.no] = choice;
+      if (it.kind === '選択＋ファイル') values[it.no] = genFileJson_(choice, genFilesOfV_(g.values[it.no])); // 添付は付けたときに保存済み（v0.39.0）
+      else values[it.no] = choice;
     } else if (it.kind === '社員から選ぶ（複数）') {
       values[it.no] = ((g.pick && g.pick[it.no]) || []).join('、');
     } else {
       const el = $('#' + id); values[it.no] = el ? el.value.trim() : '';
     }
-    if (it.required === 'はい' && !values[it.no]) { toast('「' + it.name + '」を入力してください', true); return; }
+    if (it.required === 'はい' && !values[it.no]) { toast('「' + it.name + '」を入力してください', true); genStartPoll_(); return; }
   }
   let r;
-  try { r = await run('saveRecord', { formNo: g.def.form.no, recordId: g.recordId, values: values, files: files }, S.asEmail); } catch (e) { return; }
+  try { r = await run('saveRecord', { formNo: g.def.form.no, recordId: g.recordId, values: values, files: files }, S.asEmail); } catch (e) { genStartPoll_(); return; }
   toast('提出しました（' + r.state + '）');
   await boot(true);
   openDetail(r.recordId, 'records');
@@ -2857,7 +2985,7 @@ async function openDetail(recordId, back) {
   const editBtn = rec.kaizen ? (rec.canEdit ? '<button class="btn primary" id="dEdit">' + (rec.state === '差し戻し' ? '直して再提出する' : '「' + esc(rec.kaizen.stageNames[rec.kaizen.current - 1]) + '」を記入する') + '</button>' : '')
     : rec.pm && rec.canEdit ? '<button class="btn primary" id="dEdit">' + (rec.state === '差し戻し' ? '直して再提出する' : '続きを記入する') + '</button>'
     : rec.ijou && rec.canEdit ? '<button class="btn primary" id="dEdit">' + (rec.state === '差し戻し' ? '直して再提出する' : '続きを記入する') + '</button>'
-    : rec.canEdit && rec.state === '差し戻し' ? '<button class="btn primary" id="dEdit">' + (rec.daily ? '記入画面で直す' : '直して再提出する') + '</button>' : '';
+    : rec.canEdit && rec.state === '差し戻し' ? '<button class="btn primary" id="dEdit">' + (rec.daily ? '記入画面で直す' : '直して再提出する') + '</button>' : rec.canEdit && rec.state === '記入中' && !rec.daily ? '<button class="btn primary" id="dEdit">続きを記入する</button>' : ''; // 1件1枚の途中保存（v0.39.0）
   const pdfOk = rec.kaizen ? rec.kaizen.anyApproved : rec.state === '承認済み';
   $('#v-detail').innerHTML =
     '<button class="linkbtn" id="dBack">← もどる</button><div class="eyebrow" style="margin-top:8px">' + esc(rec.code) + '</div><h1>' + esc(rec.formName) + '</h1>' +
@@ -4570,8 +4698,8 @@ function zsFilesInner_(place) {
 function zsFilesRow_(place, cols) { const inner = zsFilesInner_(place); return inner ? '<tr class="zs-filesrow"><td colspan="' + cols + '">' + inner + '</td></tr>' : ''; }
 function zsFilesBox_(place) { const inner = zsFilesInner_(place); return inner ? '<div class="zs-fbox">' + inner + '</div>' : ''; }
 // 大きく見る（写真はその場で、PDFなどは「新しいタブで開く」）
-function zsLightbox_(place, i) {
-  const fs = zsFilesOf_(place); if (!fs.length) return;
+function zsLightbox_(place, i, list) { // list：1件1枚の帳票の添付（v0.39.0）
+  const fs = list || zsFilesOf_(place); if (!fs.length) return;
   let cur = i;
   const bg = document.createElement('div'); bg.className = 'zs-lb'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true');
   const draw = () => {
@@ -4627,7 +4755,7 @@ async function zsUploadFiles_(place, files, src) {
 // Googleドライブから（Google Picker。初めて使うときに1回だけ許可の確認が出る）
 let ZS_GAPI_ = null, ZS_DRIVE_TOKEN_ = null;
 function zsLoadScript_(src) { return new Promise((ok, ng) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ng(new Error('読み込めませんでした')); document.head.appendChild(s); }); }
-async function zsDrivePick_(place) {
+async function zsDrivePick_(place, onFiles) { // onFiles：1件1枚の帳票から使うとき（v0.39.0）
   const cfg = window.QMS_PICKER || {};
   if (!cfg.key || !window.google || !google.accounts || !google.accounts.oauth2) { toast('Googleドライブから選ぶ準備がまだできていません（管理者が設定中）。パソコンに保存してから「このパソコンから」で付けてください', true); return; }
   try {
@@ -4660,7 +4788,7 @@ async function zsDrivePick_(place) {
       const b = await res.blob();
       files.push(new File([b], gdoc ? doc.name + '.pdf' : doc.name, { type: gdoc ? 'application/pdf' : (b.type || doc.mimeType) }));
     }
-    await zsUploadFiles_(place, files, 'ドライブ');
+    if (onFiles) await onFiles(files); else await zsUploadFiles_(place, files, 'ドライブ');
   } catch (e) { toast((e && e.message) || String(e), true); }
 }
 function zsWireFiles_(root) {
