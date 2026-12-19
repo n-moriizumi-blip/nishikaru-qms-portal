@@ -1108,7 +1108,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.38.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.38.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -5128,11 +5128,13 @@ function qpRel(x, today) {
   return n < 0 ? '<span class="qp-rel late">' + (-n) + '日遅れ</span>' : '<span class="qp-rel ' + (n <= 30 ? 'soon' : 'ok') + '">あと' + n + '日</span>';
 }
 function qpByDue(a, b) { return QP_RANK[a.st] - QP_RANK[b.st] || String(a.plan || '9999').localeCompare(String(b.plan || '9999')) || QP_KIND_ORDER.indexOf(a.kind) - QP_KIND_ORDER.indexOf(b.kind) || (a.order || 0) - (b.order || 0); }
+// 担当の選択肢（v0.38.3）：計画の担当も名字に縮めず、フルネームのまま（「山浦」と「山浦 由紀」が別に並んでいた）。人と部署に分ける（空白のある名前＝人）
 function qpWhoList() {
   const s = new Set();
   S.qp.d.findings.forEach(fi => fi.acts.forEach(a => String(a.who || '').split(/[、,]+/).map(x => x.trim()).filter(Boolean).forEach(x => s.add(x))));
-  (S.qp.d.plans || []).forEach(p => p.who.forEach(n => s.add(qpShortName(n))));
-  return Array.from(s).sort((a, b) => a.localeCompare(b, 'ja'));
+  (S.qp.d.plans || []).forEach(p => p.who.forEach(n => { if (String(n).trim()) s.add(String(n).trim()); }));
+  const all = Array.from(s).sort((a, b) => a.localeCompare(b, 'ja'));
+  return { people: all.filter(x => /[\s　]/.test(x)), depts: all.filter(x => !/[\s　]/.test(x)) };
 }
 function renderQms() {
   const v = S.qp, d = v.d, f = v.f, today = d.today;
@@ -5150,11 +5152,14 @@ function renderQms() {
   const line = (x, cls, t) => '<button class="qp-w ' + cls + '" type="button" data-zs="' + esc(x.fi.recordId) + '" title="' + esc(x.fi.no + '　' + x.what) + '"><em>' + t + '</em><span class="no">' + esc(x.fi.no) + '</span><span class="tx">' + esc(x.what) + '</span><span class="who">' + esc(x.who || '担当未定') + '</span></button>';
   const oline = (o, cls, t) => '<button class="qp-w ' + cls + '" type="button" data-occ="' + esc(o.planId) + '|' + esc(o.key) + '" title="' + esc(qpOccLabel(o)) + '"><em>' + t + '</em><span class="no">' + (o.p.kind === '単発' ? '単発' : '計画') + '</span><span class="tx">' + esc(qpOccLabel(o)) + '</span><span class="who">' + esc(qpWhoText(o.p)) + '</span></button>';
   const lateL = rows.filter(x => x.st === '遅れ').sort(qpByDue).map(x => ({ d: x.plan, h: line(x, 'late', (-qpDays(today, x.plan)) + '日遅れ') }))
-    .concat(oc.filter(o => o.sh === '遅れ').map(o => ({ d: o.due, h: oline(o, 'late', (-qpDays(today, o.due)) + '日遅れ') }))).sort((a, b) => a.d.localeCompare(b.d));
+    .concat(oc.filter(o => o.sh === '遅れ').map(o => ({ d: o.due, h: oline(o, 'late', (-qpDays(today, o.due)) + '日遅れ') })))
+    .concat(findings.filter(fi => fi.replyLate).map(fi => ({ d: fi.replyDue, h: '<button class="qp-w late" type="button" data-zs="' + esc(fi.recordId) + '"><em>' + (-qpDays(today, fi.replyDue)) + '日遅れ</em><span class="no">' + esc(fi.no) + '</span><span class="tx">是正報告がまだです（回答期限 ' + qpMd(fi.replyDue) + '）</span><span class="who"></span></button>' })))
+    .sort((a, b) => a.d.localeCompare(b.d));
   const soonL = rows.filter(x => x.st === '近い').map(x => ({ d: x.plan, h: line(x, 'soon', 'あと' + qpDays(today, x.plan) + '日') }))
     .concat(oc.filter(o => o.sh === '近い').map(o => ({ d: o.due, h: oline(o, 'soon', 'あと' + qpDays(today, o.due) + '日') }))).sort((a, b) => a.d.localeCompare(b.d));
-  const waitL = waitF.map(fi => '<button class="qp-w wait" type="button" data-zs="' + esc(fi.recordId) + '"><em>確認待ち</em><span class="no">' + esc(fi.no) + '</span><span class="tx">処置がすべて済みました（是正処置の確認）</span><span class="who"></span></button>')
-    .concat(oWait.map(o => oline(o, 'wait', o.sh)));
+  const effL = findings.filter(fi => fi.effectDue).map(fi => '<button class="qp-w wait" type="button" data-zs="' + esc(fi.recordId) + '"><em>効果の確認</em><span class="no">' + esc(fi.no) + '</span><span class="tx">効果の確認の時期です（予定 ' + esc(fi.effectPlan) + '）</span><span class="who"></span></button>');
+  const waitL = effL.concat(waitF.map(fi => '<button class="qp-w wait" type="button" data-zs="' + esc(fi.recordId) + '"><em>確認待ち</em><span class="no">' + esc(fi.no) + '</span><span class="tx">処置がすべて済みました（是正処置の確認）</span><span class="who"></span></button>')
+    .concat(oWait.map(o => oline(o, 'wait', o.sh))));
   const watch = lateL.slice(0, 6).map(x => x.h).join('') + soonL.slice(0, 4).map(x => x.h).join('') + waitL.slice(0, 3).join('');
   const more = Math.max(0, lateL.length - 6) + Math.max(0, soonL.length - 4) + Math.max(0, waitL.length - 3);
   const nWait = waitF.length + oWait.length;
@@ -5180,7 +5185,7 @@ function renderQms() {
   const K = [['すべて', d.findings.length + nY + nO], ['内部監査の是正', d.findings.length], ['定期の計画', nY], ['臨時の計画', nO]];
   h += '<div class="qp-fbar"><div class="qp-chips">' + K.map(k => '<button type="button" data-qk="' + k[0] + '" aria-pressed="' + (f.kind === k[0]) + '">' + k[0] + '<b>' + k[1] + '</b></button>').join('') + '</div>' +
     '<label>部署 <select id="qpDept"><option value="">すべて</option>' + d.depts.map(x => '<option value="' + esc(x.code) + '"' + (f.dept === x.code ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label>' +
-    '<label>担当 <select id="qpWho"><option value="">すべて</option>' + qpWhoList().map(x => '<option' + (f.who === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label>' +
+    '<label>担当 <select id="qpWho"><option value="">すべて</option>' + (wl => { const o = x => '<option' + (f.who === x ? ' selected' : '') + '>' + esc(x) + '</option>'; return (wl.people.length ? '<optgroup label="人">' + wl.people.map(o).join('') + '</optgroup>' : '') + (wl.depts.length ? '<optgroup label="部署">' + wl.depts.map(o).join('') + '</optgroup>' : ''); })(qpWhoList()) + '</select></label>' +
     '<label><input type="checkbox" id="qpOpen"' + (f.open ? ' checked' : '') + '> 終わっていないものだけ</label></div>';
   if (f.view === 'gantt') h += qpGantt(rows, occ, d, showZ, showY, showO);
   else {
