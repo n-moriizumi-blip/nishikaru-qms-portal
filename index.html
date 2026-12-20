@@ -1114,7 +1114,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.43.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.43.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -6140,7 +6140,7 @@ function renderKaigiEdit() {
       kgIn('トップ指示', 'トップマネジメント指示事項', 'area', { rows: 3, cls: 'top' }) + '</div></section>' +
     '<section class="kg-es"><div class="eh"><span class="n">⑤</span><b>トップ指示のフォロー</b><small>終わっていない指示は「この回をコピー」で次の回へ引き継ぎます</small></div><div class="eb"><p class="kg-hint">会議中は上から順に「状況」と「経過」を直していくだけです。技術検討会で決まったことは「経過」に1行。今回の会議で出た指示は「＋ 指示を足す」で。</p><div id="kgTopBox">' + kgEditTop() + '</div></div></section>' +
     '<section class="kg-es"><div class="eh"><span class="n">⑥</span><b>次回</b></div><div class="eb kg-g4">' +
-      kgIn('次回開催日', '次回の開催日', 'date', { need: 1 }) + kgIn('次回開催時刻', '時刻', 'time') + kgIn('次回開催場所', '場所') + kgIn('技術検討会開催日', '技術検討会の開催日（前回の品質会議から今回まで）', 'date') + '<small class="kg-muted kg-note">技術検討会の開催日を入れておくと、この議事録が承認されたときに QMS計画表の「技術検討会」のその月が自動で「済」になります。開かなかった月は空欄のまま。</small>' + '<span class="kg-muted kg-note">QMS計画表の品質会議に開催予定として出ます</span></div></section>' +
+      kgIn('次回開催日', '次回の開催日', 'date', { need: 1 }) + kgIn('次回開催時刻', '時刻', 'time') + kgIn('次回開催場所', '場所') + '<span class="kg-muted kg-note">QMS計画表の品質会議に開催予定として出ます</span></div></section>' +
     '</form><aside class="kg-side" id="kgSide">' + kgSideHtml() + '</aside></div>' +
     '<p class="kg-callout">・文章の欄は、書いたぶんだけ高さが広がります。<br>・30秒ごとに、ほかの作成担当が直した内容を取り込みます（入力中の欄はそのまま）。</p>';
   kgWireBack(k.back);
@@ -6243,7 +6243,7 @@ function kgTopView(d) {
   const rows = top.map(t => '<tr' + (t.state === '完了' ? ' class="done"' : '') + '><td>' + esc(t.text) + (t.carried ? '<span class="kg-carry">引き継ぎ</span>' : '<span class="kg-new">この回</span>') + '<div class="kg-from">' + esc(t.from) + '</div></td>' +
     '<td>' + esc(t.who || '―') + '</td><td class="kg-c">' + kgTopDue(t) + '</td><td><span class="kg-ts ' + (KG_TOP_CLS[t.state] || 'todo') + '">' + (t.state === '完了' ? '✔ 完了' : esc(t.state)) + '</span></td>' +
     '<td class="kg-prog">' + (t.note ? '<div><span class="d">' + esc(md) + '</span>' + kgText(t.note) + '</div>' : '') + (t.hist || []).slice(0, 3).map(h => '<div class="old"><span class="d">' + esc(kgSlash(h.date)) + '</span>' + kgText(h.note) + '</div>').join('') + '</td></tr>').join('');
-  return '<div class="kg-sec kg-tf"><div class="kg-sh"><h2>トップ指示のフォロー</h2><small>終わっていない指示は次の回へ引き継ぎます' + (d.f['技術検討会開催日'] ? '　・技術検討会 ' + esc(kgSlash(d.f['技術検討会開催日'])) + ' 開催' : '') + '</small></div>' +
+  return '<div class="kg-sec kg-tf"><div class="kg-sh"><h2>トップ指示のフォロー</h2><small>終わっていない指示は次の回へ引き継ぎます</small></div>' +
     '<div class="kg-tfsum">' + sum.map(x => '<div class="' + x[2].trim() + '"><b>' + x[0] + '</b><small>' + x[1] + '</small></div>').join('') + '</div>' +
     '<div class="kg-scroll"><table class="kg-t kg-tft"><thead><tr><th style="width:32%">指示</th><th>担当</th><th class="kg-c">期限</th><th>状況</th><th style="width:30%">経過</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
 }
@@ -6251,6 +6251,7 @@ function kgEditTop() {
   const k = S.kge, rows = k.d.top || [], ro = !k.d.editable, R = ro ? ' readonly' : '', sts = k.d.topStates || Object.keys(KG_TOP_CLS);
   return '<div class="kg-scroll"><table class="kg-t kg-et kg-tfe"><thead><tr><th>指示</th><th style="width:20%">担当</th><th style="width:150px">期限</th><th style="width:180px">状況</th><th style="width:36px"></th></tr></thead><tbody>' +
     (rows.length ? rows.map(t => '<tr data-top="' + esc(t.id) + '"><td>' + (t.carried ? '<div class="kg-pre">' + esc(t.text) + '</div><div class="kg-from">' + esc(t.from) + 'から引き継ぎ</div>'
+        : /^TIA-/.test(t.tid || '') ? '<div class="kg-pre">' + esc(t.text) + '</div><div class="kg-from">「トップマネジメント指示事項」から自動（文はそちらで直します）</div>'
         : '<textarea data-t="text" rows="2" placeholder="指示の内容"' + R + '>' + esc(t.text) + '</textarea><div class="kg-from">' + esc(t.from) + 'で追加</div>') + '</td>' +
       '<td><input data-t="who" list="kgPeople" value="' + esc(t.who) + '" placeholder="名前（「、」で何人でも）" aria-label="担当"' + R + '></td>' +
       '<td><input data-t="due" type="date" value="' + esc(t.due) + '" aria-label="期限"' + R + '></td>' +
@@ -6325,6 +6326,7 @@ async function kgSaveOne_(force) {
   try { r = await api('saveKaigiFields', { id: k.d.id, changes: changes }, S.asEmail); }
   catch (e) { keys.forEach(key => { k.dirty[key] = 1; }); kgStatus('保存できませんでした（' + ((e && e.message) || e) + '）', true); return; }
   changes.forEach(c => { if (r.saved[c.key] !== undefined) { k.saved[c.key] = c.value; k.d.f[c.key] = c.value; } });
+  if (r.autoTop !== undefined) kgApplyAutoTop_(r.autoTop);
   if (r.conflicts.length) {
     for (const c of r.conflicts) {
       const label = c.key;
@@ -6337,6 +6339,20 @@ async function kgSaveOne_(force) {
   }
   kgStatus('保存しました（' + new Date().toTimeString().slice(0, 5) + '）');
   kgSideRefresh_();
+}
+// 指示事項の欄から自動で作った指示を⑤に反映（ほかの指示の打ちかけは消さない）
+function kgApplyAutoTop_(t) {
+  const k = S.kge; if (!k || t === null) return;
+  let top = (k.d.top || []).filter(x => !/^TIA-/.test(x.tid || '') || x.id !== t.id);
+  if (!t.deleted) { const old = (k.d.top || []).find(x => x.id === t.id); top = [Object.assign({ carried: false, hist: [] }, old || {}, { id: t.id, tid: t.tid, from: t.from, text: t.text }, old ? {} : { who: t.who, due: t.due, state: t.state, note: t.note, order: t.order })].concat(top); }
+  k.d.top = top.sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  kgRerenderTopSoon_();
+}
+// ⑤に打ちかけ（まだ保存していない入力）があるときは、保存が済んでから描き直す
+function kgRerenderTopSoon_() {
+  const k = S.kge; if (!k) return;
+  if (Object.keys(k.topQ || {}).length) { setTimeout(kgRerenderTopSoon_, 1000); return; }
+  kgSerial_(async () => { if (S.kge === k) kgRerenderTop_(); });
 }
 function kgSideRefresh_() { const s = $('#kgSide'); if (s && S.kge) { s.innerHTML = kgSideHtml(); const b = $('#kgSaveNow'); if (b) b.onclick = () => kgSaveNow_(); kgWireSubmit_(); } }
 function kgWireSubmit_() {
