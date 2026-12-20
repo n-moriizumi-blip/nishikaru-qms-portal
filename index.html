@@ -1114,7 +1114,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.40.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.40.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -5788,8 +5788,8 @@ function kgKpis(d) {
 }
 function kgRowsTable(rows) {
   if (!rows.length) return '<p class="kg-none">なし</p>';
-  return '<table class="kg-t fx"><colgroup><col class="c-name"><col><col class="c-num"><col class="c-num"><col class="c-pdf"></colgroup><thead><tr><th>社名</th><th>不具合内容</th><th class="num">NG個数</th><th class="num">金額</th><th>詳細</th></tr></thead><tbody>' +
-    rows.map(r => '<tr><td>' + esc(r['社名']) + '</td><td>' + esc(r['内容']) + '</td><td class="num">' + (r['NG個数'] !== '' || r['検査数'] !== '' ? kgComma(r['NG個数']) + (r['検査数'] !== '' ? '/' + kgComma(r['検査数']) : '') + '個' : '') + '</td><td class="num">' + (r['金額'] !== '' ? kgComma(r['金額']) + '円' : '') + '</td><td>' +
+  return '<table class="kg-t fx"><colgroup><col class="c-name"><col><col class="c-num"><col class="c-num"><col class="c-pdf"></colgroup><thead><tr><th>社名</th><th>不具合内容</th><th class="kg-n">NG個数</th><th class="kg-n">金額</th><th>詳細</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td>' + esc(r['社名']) + '</td><td>' + esc(r['内容']) + '</td><td class="kg-n">' + (r['NG個数'] !== '' || r['検査数'] !== '' ? kgComma(r['NG個数']) + (r['検査数'] !== '' ? '/' + kgComma(r['検査数']) : '') + '個' : '') + '</td><td class="kg-n">' + (r['金額'] !== '' ? kgComma(r['金額']) + '円' : '') + '</td><td>' +
       (r['詳細PDF'] ? '<a class="kg-lnk" href="' + esc(r['詳細PDF']) + '" target="_blank" rel="noopener">📄 詳細PDF</a>' : '') + '</td></tr>').join('') + '</tbody></table>';
 }
 function kgKizuStrip(f) {
@@ -5809,11 +5809,11 @@ function renderKaigi() {
     kgWireBack(v.back); const b = $('#kgToEdit'); if (b) b.onclick = () => openKaigiEdit('', 'kaigi'); return;
   }
   const f = d.f, i = d.list.findIndex(x => x.id === d.id), older = d.list[i + 1], newer = d.list[i - 1];
-  const stateTag = d.state === '承認済み' ? '<span class="kg-state ok">承認済み</span>' : '<span class="kg-state w">' + (d.state === '記入中' ? '書きかけ' : esc(d.state)) + '</span>';
+  const stateTag = d.state === '承認済み' ? '<span class="kg-state ok">承認済み</span>' : '<span class="kg-state w">' + (d.state === '記入中' ? '作成中' : esc(d.state)) + '</span>';
   const g = d.goals || { depts: [] };
   el.innerHTML = '<div class="kg-top">' + kgBackBtn(v.back) + '</div>' +
     '<div class="kg-nav"><button class="btn sm" id="kgOlder"' + (older ? '' : ' disabled') + '>◀ ' + (older ? '第' + older.no + '回' : '前の回') + '</button>' +
-    '<select id="kgPick" aria-label="回を選ぶ">' + d.list.map(x => '<option value="' + esc(x.id) + '"' + (x.id === d.id ? ' selected' : '') + '>第' + x.no + '回（' + kgYm(x.ym) + '分）' + (x.state !== '承認済み' ? '・書きかけ' : '') + '</option>').join('') + '</select>' +
+    '<select id="kgPick" aria-label="回を選ぶ">' + d.list.map(x => '<option value="' + esc(x.id) + '"' + (x.id === d.id ? ' selected' : '') + '>第' + x.no + '回（' + kgYm(x.ym) + '分）' + (x.state !== '承認済み' ? '・作成中' : '') + '</option>').join('') + '</select>' +
     '<button class="btn sm" id="kgNewer"' + (newer ? '' : ' disabled') + '>' + (newer ? '第' + newer.no + '回' : '次の回') + ' ▶</button>' +
     '<button class="btn sm kg-right" id="kgTrend">品質目標の推移</button></div>' +
     '<div class="kg-mh"><div><div class="eyebrow">品質会議 ・ 毎月　' + esc(d.code) + '</div><h1 class="kg-h1">第' + esc(f['回数']) + '回 品質会議議事録 ' + stateTag + '</h1>' +
@@ -5821,8 +5821,8 @@ function renderKaigi() {
     kgStampsHtml(d.stamps || []) + '</div>' +
     kgKpis(d) +
     '<div class="kg-sec"><div class="kg-sh"><h2>部署別 品質目標</h2>' + (g.fy ? '<small>' + g.fy + '年度</small>' : '') + '</div>' +
-    (g.depts.length ? '<table class="kg-t"><thead><tr><th>部署</th><th>重点目標項目</th><th>目標値</th><th class="num">実績</th><th>状況</th></tr></thead><tbody>' +
-      g.depts.map(r => '<tr><td>' + esc(r.dept) + '</td><td>' + esc(r.item) + '</td><td>' + esc(r.target) + '</td><td class="num">' + kgVal(r) + '</td><td>' + kgJudge(r.ok) + '</td></tr>').join('') + '</tbody></table>' : '<p class="kg-none">この年度の目標が帳票マスタ「品質目標」にありません</p>') + '</div>' +
+    (g.depts.length ? '<table class="kg-t"><thead><tr><th>部署</th><th>重点目標項目</th><th>目標値</th><th class="kg-n">実績</th><th>状況</th></tr></thead><tbody>' +
+      g.depts.map(r => '<tr><td>' + esc(r.dept) + '</td><td>' + esc(r.item) + '</td><td>' + esc(r.target) + '</td><td class="kg-n">' + kgVal(r) + '</td><td>' + kgJudge(r.ok) + '</td></tr>').join('') + '</tbody></table>' : '<p class="kg-none">この年度の目標が帳票マスタ「品質目標」にありません</p>') + '</div>' +
     '<div class="kg-sec"><div class="kg-sh"><h2>客先クレーム内容</h2></div>' + kgRowsTable(d.claims) + '</div>' +
     '<div class="kg-sec"><div class="kg-sh"><h2>社内不具合内容</h2><small>（不良率10%以上）</small></div>' + kgRowsTable(d.defects) + kgKizuStrip(f) +
       (f['メモ'] ? '<p class="kg-memo">' + esc(f['メモ']) + '</p>' : '') + '</div>' +
@@ -5954,7 +5954,7 @@ function kgIn(key, label, type, o) {
 }
 function kgEditRows(kind) {
   const k = S.kge, rows = kind === 'CC' ? k.d.claims : k.d.defects, ro = !k.d.editable;
-  return '<table class="kg-t kg-et"><thead><tr><th>' + (kind === 'CC' ? '社名' : '社名・工程') + '</th><th>' + (kind === 'CC' ? '不具合内容' : '内容') + '</th><th class="num">NG</th><th class="num">検査数</th><th class="num">単価</th><th class="num">金額</th><th>詳細PDF</th><th></th></tr></thead><tbody>' +
+  return '<table class="kg-t kg-et"><thead><tr><th>' + (kind === 'CC' ? '社名' : '社名・工程') + '</th><th>' + (kind === 'CC' ? '不具合内容' : '内容') + '</th><th class="kg-n">NG</th><th class="kg-n">検査数</th><th class="kg-n">単価</th><th class="kg-n">金額</th><th>詳細PDF</th><th></th></tr></thead><tbody>' +
     (rows.length ? rows.map(r => '<tr data-rid="' + esc(r.id) + '">' + ['社名', '内容'].map(c => '<td><input data-c="' + c + '" value="' + esc(r[c]) + '"' + (ro ? ' readonly' : '') + '></td>').join('') +
       ['NG個数', '検査数', '単価', '金額'].map(c => '<td><input data-c="' + c + '" class="r mono" inputmode="numeric" value="' + esc(r[c]) + '"' + (ro ? ' readonly' : '') + '></td>').join('') +
       '<td class="kg-pdfc">' + (r['詳細PDF'] ? '<a class="kg-lnk" href="' + esc(r['詳細PDF']) + '" target="_blank" rel="noopener">PDF</a>' : '<span class="kg-muted">なし</span>') + (ro ? '' : ' <button type="button" class="btn sm" data-pick="' + kind + '">' + (r['詳細PDF'] ? '変える' : '選ぶ') + '</button>') + '</td>' +
@@ -5964,12 +5964,12 @@ function kgEditRows(kind) {
 function kgDeptTable() {
   const k = S.kge, g = k.d.goals || { depts: [] }, rows = (g.all ? [g.all] : []).concat(g.depts);
   if (!rows.length) return '<p class="kg-none">この年度の目標が帳票マスタ「品質目標」にありません</p>';
-  return '<table class="kg-t"><thead><tr><th>部署</th><th>目標</th><th class="num">実績</th><th>入れた人</th></tr></thead><tbody>' + rows.map(r => {
+  return '<table class="kg-t"><thead><tr><th>部署</th><th>目標</th><th class="kg-n">実績</th><th>入れた人</th></tr></thead><tbody>' + rows.map(r => {
     const miss = r.value === '' && !r.auto;
-    return '<tr' + (miss ? ' class="miss"' : '') + '><td>' + esc(r.dept) + '</td><td>' + esc(r.target) + '</td><td class="num">' +
-      (r.auto ? (r.value === '' ? '－' : esc(String(r.value))) : miss && k.d.canFill ? '<input class="r mono kg-fill" data-fill="' + esc(r.dept) + '" placeholder="まだ" aria-label="' + esc(r.dept) + 'の実績（代わりに入れる）">' : r.value === '' ? '－' : esc(String(r.value))) + '</td><td>' +
+    return '<tr' + (miss ? ' class="miss"' : '') + '><td>' + esc(r.dept) + '</td><td>' + esc(r.target) + '</td><td class="kg-n">' +
+      (r.auto ? (r.value === '' ? '－' : esc(String(r.value))) : k.d.canFill ? '<input class="r mono kg-fill" inputmode="decimal" data-fill="' + esc(r.dept) + '" data-old="' + esc(String(r.value)) + '" value="' + esc(String(r.value)) + '" placeholder="まだ" aria-label="' + esc(r.dept) + 'の実績">' : r.value === '' ? '－' : esc(String(r.value))) + '</td><td>' +
       (r.auto ? '<span class="kg-muted">品質保証と同じ（自動）</span>' : miss ? '<b class="kg-shu">まだ</b>　' + esc(r.staff.join('・')) + ' さん' : esc(r.by) + '（' + esc(String(r.at).slice(5, 10).replace('-', '/')) + '）') + '</td></tr>';
-  }).join('') + '</tbody></table>' + (k.d.canFill ? '<div class="kg-fillbar"><small class="kg-muted">森泉さんは、まだの部署の実績をここで代わりに入れられます。</small><button class="btn sm" type="button" id="kgFillSave">代わりに入れた実績を保存</button></div>' : '');
+  }).join('') + '</tbody></table>' + (k.d.canFill ? '<div class="kg-fillbar"><small class="kg-muted">森泉さんは、どの部署の実績もここで代わりに入れたり直したりできます。</small><button class="btn sm" type="button" id="kgFillSave">実績を保存</button></div>' : '');
 }
 function kgChecks() {
   const k = S.kge, f = k.d.f, g = k.d.goals || { depts: [] };
@@ -5996,12 +5996,12 @@ function renderKaigiEdit() {
     kgWireBack(k.back); $('#kgBlank').onclick = () => kgCreate('blank'); return;
   }
   const f = d.f, ro = !d.editable;
-  const stateTag = d.state === '承認済み' ? '<span class="kg-state ok">承認済み</span>' : '<span class="kg-state w">書きかけ</span>';
+  const stateTag = d.state === '承認済み' ? '<span class="kg-state ok">承認済み</span>' : '<span class="kg-state w">作成中</span>';
   const kz = KG_KIZU.map(([key, l]) => kgIn(key, l.replace('キズ', ''), 'text', { num: 1 })).join('');
   el.innerHTML = '<div class="kg-top">' + kgBackBtn(k.back) + '</div><div class="eyebrow">品質会議 ・ 作成担当（森泉・上原・山浦・矢花）だけ</div>' +
-    '<div class="kg-nav"><select id="kgEPick" aria-label="編集する回を選ぶ">' + d.list.map(x => '<option value="' + esc(x.id) + '"' + (x.id === d.id ? ' selected' : '') + '>第' + x.no + '回（' + kgYm(x.ym) + '分）' + (x.state === '承認済み' ? '・承認済み' : '・書きかけ') + '</option>').join('') + '</select>' +
+    '<div class="kg-nav"><select id="kgEPick" aria-label="編集する回を選ぶ">' + d.list.map(x => '<option value="' + esc(x.id) + '"' + (x.id === d.id ? ' selected' : '') + '>第' + x.no + '回（' + kgYm(x.ym) + '分）' + (x.state === '承認済み' ? '・承認済み' : '・作成中') + '</option>').join('') + '</select>' +
     '<button class="btn sm primary" type="button" id="kgCopy">この回をコピーして次回を作る</button><button class="btn sm" type="button" id="kgBlank">＋ 空の回を作る</button>' +
-    (d.editable ? '<button class="btn sm kg-right kg-danger" type="button" id="kgDel">この書きかけを消す</button>' : '') + '</div>' +
+    (d.editable ? '<button class="btn sm kg-right kg-danger" type="button" id="kgDel">作成中のこの回を消す</button>' : '') + '</div>' +
     '<p class="kg-hint">「この回をコピーして次回を作る」：回数＋1・対象の月＋1・<b>開催日はこの回の「次回の開催日」</b>。場所・時刻・司会・出席・数字・文章の欄・明細の行はそのまま写し、詳細PDFと次回の開催日だけ空にします（今までのアプリと同じ）。</p>' +
     '<h1 class="kg-h1">第' + esc(f['回数'] || '') + '回 品質会議議事録の作成・編集 ' + stateTag + '</h1>' +
     (ro ? '<p class="kg-ro">承認済みの回は編集できません（見るだけ）。直すときは、次の段階で入る「差し戻し」を使います。</p>' : '') +
@@ -6027,11 +6027,14 @@ function renderKaigiEdit() {
     '<section class="kg-es"><div class="eh"><span class="n">⑤</span><b>次回</b></div><div class="eb kg-g4">' +
       kgIn('次回開催日', '次回の開催日', 'date', { need: 1 }) + kgIn('次回開催時刻', '時刻', 'time') + kgIn('次回開催場所', '場所') + '<span class="kg-muted kg-note">QMS計画表に予定として出ます（次の段階）</span></div></section>' +
     '</form><aside class="kg-side" id="kgSide">' + kgSideHtml() + '</aside></div>' +
-    '<p class="kg-callout">・文章の欄は、書いたぶんだけ高さが広がります。<br>・30秒ごとに、ほかの作成担当が直した内容を取り込みます（書きかけの欄はそのまま）。</p>';
+    '<p class="kg-callout">・文章の欄は、書いたぶんだけ高さが広がります。<br>・30秒ごとに、ほかの作成担当が直した内容を取り込みます（入力中の欄はそのまま）。</p>';
   kgWireBack(k.back);
   kgWireEdit();
 }
-function kgFitTa(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+function kgFitTa(t) {
+  if (!t.offsetParent) { requestAnimationFrame(() => { if (t.offsetParent) kgFitTa(t); }); return; } // 画面が隠れている間は高さを測れないので、出てから合わせる
+  t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px';
+}
 function kgWireEdit() {
   const k = S.kge, d = k.d, el = $('#v-kaigi');
   $('#kgEPick').onchange = e => { kgFlush_(); openKaigiEdit(e.target.value, k.back); };
@@ -6039,9 +6042,9 @@ function kgWireEdit() {
   $('#kgBlank').onclick = () => kgCreate('blank');
   const del = $('#kgDel');
   if (del) del.onclick = async () => {
-    if (!await ask('第' + (d.f['回数'] || '') + '回の書きかけを消します。よろしいですか？', 'この書きかけを消す', 'もどる')) return;
+    if (!await ask('第' + (d.f['回数'] || '') + '回（作成中）を消します。よろしいですか？', 'この回を消す', 'もどる')) return;
     try { await run('deleteKaigi', d.id, S.asEmail); } catch (e) { return; }
-    toast('書きかけを消しました'); openKaigiEdit('', k.back);
+    toast('作成中の回を消しました'); openKaigiEdit('', k.back);
   };
   el.querySelectorAll('textarea[data-k]').forEach(t => { kgFitTa(t); t.addEventListener('input', () => kgFitTa(t)); });
   if (!d.editable) return;
@@ -6069,8 +6072,8 @@ function kgWireFill_() {
   const fs = $('#kgFillSave');
   if (fs) fs.onclick = async () => {
     const values = {};
-    el.querySelectorAll('[data-fill]').forEach(i => { if (i.value.trim() !== '') values[i.dataset.fill] = i.value.trim(); });
-    if (!Object.keys(values).length) { toast('入れた実績がありません', true); return; }
+    el.querySelectorAll('[data-fill]').forEach(i => { if (i.value.trim() !== i.dataset.old) values[i.dataset.fill] = i.value.trim(); });
+    if (!Object.keys(values).length) { toast('変えた実績がありません', true); return; }
     try { await run('saveKaigiActuals', { ym: d.f['対象年月'], values: values }, S.asEmail); } catch (e) { return; }
     toast('実績を保存しました'); kgPoll_(true);
   };
@@ -6268,11 +6271,11 @@ async function kgPoll_(force) {
 table.kg-t{width:100%;border-collapse:collapse;background:var(--surface);font-size:14px}
 table.kg-t th{background:var(--ai);color:#fff;font-size:12px;font-weight:700;text-align:left;padding:7px 10px}
 table.kg-t td{border-bottom:1px solid var(--line);padding:7px 10px;vertical-align:top}
-table.kg-t td.num,table.kg-t th.num{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+table.kg-t td.kg-n,table.kg-t th.kg-n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 table.kg-t.fx{table-layout:fixed}
 table.kg-t.fx th,table.kg-t.fx td{padding-left:14px;padding-right:14px}
 table.kg-t.fx col.c-name{width:22%}table.kg-t.fx col.c-num{width:9.5rem}table.kg-t.fx col.c-pdf{width:8.5rem}
-table.kg-t.fx td.num,table.kg-t.fx th.num{padding-right:28px}
+table.kg-t.fx td.kg-n,table.kg-t.fx th.kg-n{padding-right:28px}
 table.kg-t tr.miss td{background:var(--shu-soft)}
 .judge{display:inline-block;font-size:12px;font-weight:700;padding:0 8px;border-radius:2px}
 .judge.ok{background:var(--ok-soft);color:var(--ok)}.judge.ng{background:var(--shu-soft);color:var(--shu)}
@@ -6343,7 +6346,7 @@ table.kg-t tr.miss td{background:var(--shu-soft)}
 .kg-ed input:focus,.kg-ed textarea:focus{outline:2px solid #9FB6CF;border-color:var(--ai)}
 .kg-ed input[readonly],.kg-ed textarea[readonly]{background:var(--paper)}
 .kg-ed input[data-need]{border:1.5px solid var(--shu);background:var(--shu-soft)}
-.kg-ed textarea{resize:vertical;line-height:1.6;overflow:hidden;font-family:var(--f-body)}
+.kg-ed textarea{min-height:4.8em;resize:vertical;line-height:1.6;overflow:hidden;font-family:var(--f-body)}
 .kg-ta{margin-bottom:12px}.kg-ta small{font-weight:400}
 .kg-ta.top{color:var(--shu)}.kg-ta.top textarea{border:2px solid var(--shu)}
 .kg-auto{display:flex;align-items:center;gap:14px;background:var(--ai-soft);border:1px solid #BFD0E1;padding:10px 14px}
@@ -6353,6 +6356,7 @@ table.kg-t tr.miss td{background:var(--shu-soft)}
 .kg-kz>span{font-weight:700;font-size:13px;color:var(--ai);margin-right:4px;align-self:center}
 .kg-kz label{width:5.5rem}
 .kg-sub{display:flex;gap:10px;align-items:baseline;font-weight:700;margin:16px 0 6px;font-size:14px}
+table.kg-t input.kg-fill{width:7em;padding:5px 8px;font-size:15px;border:1px solid #AEB8C2;border-radius:3px;text-align:right}
 table.kg-et td{padding:4px 6px}table.kg-et input{width:100%;padding:4px 6px;font-size:14px;border:1px solid #AEB8C2;border-radius:3px}
 table.kg-et td.kg-pdfc{white-space:nowrap}
 .kg-x{border:0;background:none;color:var(--shu);font-size:18px;cursor:pointer;min-width:32px;min-height:32px}
