@@ -834,7 +834,7 @@ table.bkc{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px}
 .mt-hb button.rest{border-style:dashed}
 .bkc td.d .r{background:#E3EAF2;color:var(--ai)}
 /* 確認の窓（画面の中央、v0.20.1） */
-.ask-bg{position:fixed;inset:0;z-index:40;background:rgba(23,33,42,.45);display:grid;place-items:center;padding:16px}
+.ask-bg{position:fixed;inset:0;z-index:150;background:rgba(23,33,42,.45);display:grid;place-items:center;padding:16px}
 .ask{background:var(--surface);border-top:6px solid var(--ai);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:24px 26px 20px;width:min(460px,100%)}
 .ask p{margin:0 0 20px;font-size:16px;line-height:1.75;white-space:pre-line;font-weight:700}
 .ask-btns{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
@@ -1124,7 +1124,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.45.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.45.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -2963,6 +2963,7 @@ function dayDetailHtml(date) {
 }
 async function openDetail(recordId, back) {
   if (/^CAR-/.test(String(recordId))) { openZesei(recordId, back || 'records'); return; }
+  if (/^PMPLAN-\d{4}$/.test(String(recordId))) { openPmPlan(Number(String(recordId).slice(7))); return; } // 12ヶ月点検の予定表（v0.45.1）
   if (/^QM-/.test(String(recordId))) { openKaigi(recordId, back || 'records'); return; } // 品質会議議事録（v0.40.0） // 是正・対策要求書は専用の画面（v0.27.0）
   S.back = back || 'records';
   let rec, sheet = null;
