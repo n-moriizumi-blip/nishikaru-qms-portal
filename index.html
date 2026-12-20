@@ -1114,7 +1114,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.44.3" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.44.4" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -2803,7 +2803,7 @@ async function openApprovals() {
   $('#v-approve').innerHTML = '<div class="eyebrow">確認・承認</div><h1>確認・承認待ちの記録</h1>' +
     (S.boot.todos.filter(t => /^bulk/.test(t.kind)).map(t => '<div class="todo-row bulk-entry"><span class="stripe"></span><div><strong>' + esc(t.title) + '</strong><small>' + esc(t.sub) + '</small></div><button class="btn primary" data-bulk="' + (t.kind === 'bulkConfirm' ? 'confirm' : 'approve') + '" data-form="' + t.formNo + '">' + (t.kind === 'bulkConfirm' ? 'まとめて確認へ' : 'まとめて承認へ') + '</button></div>').join('')) +
     '<div class="chips" id="apScope" role="group" aria-label="表示する範囲" style="margin-top:16px"></div>' +
-    '<div class="filters"><label for="aForm">帳票<select id="aForm"><option value="">すべて</option>' + webs.map(f => '<option value="' + f.no + '"' + (String(f.no) === S.ap.formNo ? ' selected' : '') + '>' + esc(f.name) + '</option>').join('') + '</select></label>' +
+    '<div class="filters"><label for="aForm">帳票<select id="aForm"><option value="">すべて</option>' + webs.map(f => '<option value="' + f.no + '"' + (String(f.no) === S.ap.formNo ? ' selected' : '') + '>' + esc(f.name) + '</option>').join('') + (webs.some(f => f.no === 1) ? '' : '<option value="1"' + (S.ap.formNo === '1' ? ' selected' : '') + '>是正・対策要求書</option>') + '<option value="qms"' + (S.ap.formNo === 'qms' ? ' selected' : '') + '>QMS計画表</option></select></label>' +
     '<label for="aYm">月<input id="aYm" type="month" value="' + esc(S.ap.ym) + '"></label>' +
     '<label for="aStage">段階<select id="aStage"><option value="">すべて</option><option' + (S.ap.stage === '確認待ち' ? ' selected' : '') + '>確認待ち</option><option' + (S.ap.stage === '承認待ち' ? ' selected' : '') + '>承認待ち</option></select></label>' +
     '<button class="btn primary" id="aGo">探す</button></div>' +
@@ -2826,13 +2826,14 @@ async function loadApprovals() {
     '<tr class="' + (p.mine ? 'mine' : '') + '"><td>' + esc(p.formName) + '</td><td>' + esc(p.target) + '</td><td class="mono">' + esc(p.period) + '</td>' +
     '<td><span class="st wait">' + esc(p.stage) + '</span>' + (p.note ? ' <small>' + esc(p.note) + '</small>' : '') + '</td>' +
     '<td>' + esc(p.waitingFor) + (p.mine ? ' <b class="you">あなた</b>' : '') + '</td><td>' + esc(p.maker) + '</td>' +
-    '<td><button class="btn' + (p.mine ? ' primary' : '') + '" data-open="' + esc(p.recordId) + '">開く</button></td></tr>').join('')
+    '<td><button class="btn' + (p.mine ? ' primary' : '') + '" ' + (p.kind === 'qms' ? 'data-qms="' + esc(p.planId) + '" data-key="' + esc(p.key) + '"' : 'data-open="' + esc(p.recordId) + '"') + '>開く</button></td></tr>').join('')
     : '<tr><td colspan="7" class="empty">' + (S.ap.scope === 'mine' ? 'あなたの確認・承認を待っている記録はありません。' : '確認・承認を待っている記録はありません。') + '</td></tr>';
   $('#apRecent').innerHTML = r.recent.length ? r.recent.map(x =>
     '<tr><td class="mono">' + esc(x.at.slice(0, 16)) + '</td><td>' + esc(x.action.replace(/（.*$/, '')) + '</td><td>' + esc(x.formName) + '</td><td>' + esc(x.target) + '</td><td class="mono">' + esc(x.period) + '</td>' +
     '<td><button class="linkbtn" data-open="' + esc(x.recordId) + '">開く</button></td></tr>').join('')
     : '<tr><td colspan="6" class="empty">まだありません</td></tr>';
   $('#v-approve').querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDetail(b.dataset.open, 'approve')));
+  $('#v-approve').querySelectorAll('[data-qms]').forEach(b => b.addEventListener('click', () => openQms(false, { planId: b.dataset.qms, key: b.dataset.key })));
 }
 function pressHanko(btn, kind) {
   const div = document.createElement('div');
@@ -4508,7 +4509,7 @@ function renderZesei() {
   const keep = zsKeepTyping_();
   const v = S.zs, h = v.head, F = k => (v.fields[k] || { v: '' });
   const st = v.stage;
-  const back = S.zsBack === 'zslist' ? '← 是正・対策要求書の一覧へ' : S.zsBack === 'records' ? '← 記録を探すへもどる' : S.zsBack === 'entry' ? '← マイタスクへもどる' : S.zsBack === 'qms' ? '← QMS計画表へもどる' : '← ホームへもどる';
+  const back = S.zsBack === 'zslist' ? '← 是正・対策要求書の一覧へ' : S.zsBack === 'records' ? '← 記録を探すへもどる' : S.zsBack === 'entry' ? '← マイタスクへもどる' : S.zsBack === 'qms' ? '← QMS計画表へもどる' : S.zsBack === 'approve' ? '← 確認・承認へもどる' : '← ホームへもどる';
   const people = [['', '（選ぶ）']].concat(v.people.map(p => [p.name, p.name + (p.dept ? '（' + p.dept + '）' : '')]));
   let html = '<div id="zsRoot" data-rid="' + esc(v.recordId) + '"><button class="linkbtn" id="zsBack">' + back + '</button>' +
     '<div class="eyebrow">内部監査・是正　No.01　' + esc(h['監査'] || '') + '</div><h1>是正・対策要求書　' + esc(h['No']) + '</h1>' +
@@ -4595,7 +4596,7 @@ function zsActRow_(a, ed, own) {
 
 function zsWire() {
   const root = $('#zsRoot'), v = S.zs;
-  $('#zsBack').onclick = () => { clearInterval(S.zsTimer); if (S.zsBack === 'zslist') openZeseiList(); else if (S.zsBack === 'records') openRecords(); else if (S.zsBack === 'entry') openMine(); else if (S.zsBack === 'qms') openQms(true); else { boot(true); renderHome(); go('home'); } };
+  $('#zsBack').onclick = () => { clearInterval(S.zsTimer); if (S.zsBack === 'zslist') openZeseiList(); else if (S.zsBack === 'records') openRecords(); else if (S.zsBack === 'entry') openMine(); else if (S.zsBack === 'qms') openQms(true); else if (S.zsBack === 'approve') openApprovals(); else { boot(true); renderHome(); go('home'); } };
   // 文字の欄は、入っている文字が全部見える高さに自動で広げる（v0.27.5、手で広げることもできる）
   const grow = el => { el.style.height = 'auto'; el.style.height = (el.scrollHeight + 3) + 'px'; };
   const tas = root.querySelectorAll('textarea');
