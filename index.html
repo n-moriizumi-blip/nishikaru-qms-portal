@@ -1114,7 +1114,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.41.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.42.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4205,6 +4205,7 @@ function renderMine() {
     else if (x.daily && x.nApprove) openBulk('approve', x.formNo);
     else if (x.pm || x.pmPlan) openPmPlan(d.fy);
     else if (x.ijou) openIjouYear();
+    else if (x.kaigi && !(x.nConfirm + x.nApprove)) openKaigi('', 'mine'); // 品質会議議事録（v0.42.0）：待ちが無ければ議事録を見る
     else openApprovals();
   });
 }
@@ -5737,12 +5738,12 @@ function kgGo(what, back) {
   if (what === 'edit') openKaigiEdit('', back || 'forms');
 }
 function kgBackBtn(back) {
-  const lbl = { home: 'ホーム', forms: '帳票一覧', records: '記録を探す', kaigi: '議事録' }[back] || '帳票一覧';
+  const lbl = { home: 'ホーム', forms: '帳票一覧', records: '記録を探す', kaigi: '議事録', mine: 'マイタスク', approve: '確認・承認' }[back] || '帳票一覧';
   return '<button class="linkbtn" id="kgBack">← ' + lbl + 'へもどる</button>';
 }
 function kgWireBack(back) {
   const b = $('#kgBack'); if (!b) return;
-  b.addEventListener('click', () => { if (back === 'home') { renderHome(); go('home'); } else if (back === 'records') openRecords(); else if (back === 'kaigi') openKaigi(S.kgLastId || '', 'forms'); else openForms(); });
+  b.addEventListener('click', () => { if (back === 'home') { renderHome(); go('home'); } else if (back === 'records') openRecords(); else if (back === 'mine') openMine(); else if (back === 'approve') openApprovals(); else if (back === 'kaigi') openKaigi(S.kgLastId || '', 'forms'); else openForms(); });
 }
 function kgYm(ym) { return ym ? String(ym).slice(0, 4) + '年' + Number(String(ym).slice(5, 7)) + '月' : ''; }
 function kgMd(d) { return d ? Number(d.slice(5, 7)) + '月' + Number(d.slice(8, 10)) + '日' : ''; }
@@ -5901,7 +5902,7 @@ function renderKaigiTrend() {
   const yi = d.years.indexOf(d.fy), prev = d.years[yi - 1], next = d.years[yi + 1];
   const lastIdx = g => { const a = g.cum ? g.cumul : g.monthly; for (let i = a.length - 1; i >= 0; i--) if (a[i] !== '') return i; return -1; };
   el.innerHTML = '<div class="kg-top">' + kgBackBtn(v.back) + '</div><div class="eyebrow">品質会議</div><h1 class="kg-h1">' + d.fy + '年度 品質目標の推移</h1>' +
-    '<div class="kg-nav"><button class="btn sm" id="kgPrevY"' + (prev ? '' : ' disabled') + '>◀ ' + (prev ? prev + '年度' : '前の年度') + '</button><button class="btn sm" id="kgNextY"' + (next ? '' : ' disabled') + '>' + (next ? next + '年度' : '次の年度') + ' ▶</button><button class="btn sm kg-right" id="kgTrendPdf">PDFを作る（A4横）</button></div>' +
+    '<div class="kg-nav"><button class="btn sm" id="kgPrevY"' + (prev ? '' : ' disabled') + '>◀ ' + (prev ? prev + '年度' : '前の年度') + '</button><button class="btn sm" id="kgNextY"' + (next ? '' : ' disabled') + '>' + (next ? next + '年度' : '次の年度') + ' ▶</button><span class="kg-right">' + (d.pdfUrl ? '<a class="btn sm" href="' + esc(d.pdfUrl) + '" target="_blank" rel="noopener">PDFを開く ↗</a> ' : '') + (d.canPdf ? '<button class="btn sm" id="kgTrendPdf">' + (d.pdfUrl ? 'PDFを作り直す（A4横）' : 'PDFを作る（A4横）') + '</button>' : '') + '</span></div>' +
     '<div class="kg-legend"><span><i></i>実績（「年○件以下」の目標は6月からの累計）</span><span><b class="kg-bar"></b>その月の件数（累計の目標だけ）</span><span><i class="tgt"></i>目標</span><span>点に指を当てると数字が出ます</span></div>' +
     '<div class="kg-gcards">' + d.goals.map(g => {
       const li = lastIdx(g), arr = g.cum ? g.cumul : g.monthly, last = li >= 0 ? arr[li] : '';
@@ -5913,10 +5914,12 @@ function renderKaigiTrend() {
   kgWireBack(v.back);
   if (prev) $('#kgPrevY').onclick = () => openKaigiTrend(prev, v.back);
   if (next) $('#kgNextY').onclick = () => openKaigiTrend(next, v.back);
-  $('#kgTrendPdf').onclick = async () => {
+  const tp = $('#kgTrendPdf');
+  if (tp) tp.onclick = async () => {
     toast('PDFを作っています…');
     let r; try { r = await run('makeKaigiTrendPdf', d.fy, S.asEmail); } catch (x) { return; }
     toast('PDFができました　<a href="' + esc(r.url) + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">開く ↗</a>');
+    openKaigiTrend(d.fy, v.back);
   };
   el.querySelectorAll('[data-tip]').forEach(c => {
     const box = c.closest('.chart'), tip = box.querySelector('.kg-tip');
