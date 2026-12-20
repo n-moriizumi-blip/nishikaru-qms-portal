@@ -1114,7 +1114,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.44.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.44.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -5651,6 +5651,8 @@ function qpOpenOcc(planId, key) {
     if (o.text && o.state !== '差し戻し') body.push('<div><b>' + esc(o.reporter) + '</b> さんの報告（' + esc(String(o.reportAt).slice(0, 16)) + '）<br>' + esc(o.text).replace(/\n/g, '<br>') + '</div>');
     if (o.files && o.files.length && o.state !== '差し戻し') body.push('<div class="zs-fl qp-fl" data-qview="' + esc(o.key) + '">' + qpThumbs_(o.files, false) + '</div>');
     if (o.sh !== '紙で実施済み') body.push('<div class="qp-steps">' + stampBox(o.stamps.report, o.reportAt, '完了の報告') + stampBox(o.stamps.confirm, o.confirmAt, '確認（' + esc(qpShortName(p.checker)) + '）') + stampBox(o.stamps.approve, o.approveAt, '承認（社長）') + '</div>');
+    if (o.techAuto && !/^(完了|紙)/.test(o.state)) body.push('<p class="qp-note">議事録（' + esc(o.techAuto) + '）の「トップマネジメントの指示のフォロー」に技術検討会の指示があるので、議事録が社長に承認されると自動で「済」になります（ここで報告する必要はありません）。</p>');
+    else if (o.tech && o.canReport) body.push('<p class="qp-note">今月は、品質会議議事録の「トップマネジメントの指示のフォロー」に技術検討会の指示がありません。開いたら、ここで報告してください。</p>');
     if (o.kaigi && !/^(完了|紙)/.test(o.state)) body.push('<p class="qp-note">品質会議は、品質会議議事録が社長に承認されると自動で「済」になります（ここで報告する必要はありません）' + (o.meet ? '。開催予定 ' + esc(o.meet) : '') + '</p>');
     if (o.canReport) body.push('<textarea id="qpTx_' + esc(o.key) + '" placeholder="何をしたか、ひとこと（例：12/18 に実施。議事録 No.4 に記録）"></textarea>' +
       '<div class="zs-fl qp-fl" id="qpFl_' + esc(o.key) + '" data-qfl="' + esc(o.key) + '"></div><div class="qp-acts"><button class="btn primary" type="button" data-qrep="' + esc(o.key) + '">完了を報告する</button></div>');
@@ -6138,7 +6140,7 @@ function renderKaigiEdit() {
       kgIn('製造工程不良分析', '製造工程不良分析', 'area', { rows: 4, extra: (d.links.mfg || []).map(x => ' <a class="kg-lnk" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.kind) + ' ↗</a>').join('') }) +
       kgIn('議題内容', '議題内容', 'area', { rows: 6, help: 'URLを書くと、議事録では押せる札になります。行頭の字下げもそのまま出ます。' }) +
       kgIn('トップ指示', 'トップマネジメント指示事項', 'area', { rows: 3, cls: 'top' }) + '<div id="kgTopNow" class="kg-topnow">' + kgEditTop('now') + '</div></div></section>' +
-    '<section class="kg-es"><div class="eh"><span class="n">⑤</span><b>トップマネジメントの指示のフォロー</b><small>前の回までに出た指示。終わっていない指示は「この回をコピー」で次の回へ引き継ぎます</small></div><div class="eb"><p class="kg-hint">会議中は上から順に「状況」と「経過」を直していくだけです。技術検討会で決まったことは「経過」に1行。資料は指示ごとに「＋ 添付」で付けられます。この回に出た指示は④の「トップマネジメント指示事項」の下で担当・期限を決めます。</p><div id="kgTopBox">' + kgEditTop('carried') + '</div></div></section>' +
+    '<section class="kg-es"><div class="eh"><span class="n">⑤</span><b>トップマネジメントの指示のフォロー</b><small>前の回までに出た指示。終わっていない指示は「この回をコピー」で次の回へ引き継ぎます</small></div><div class="eb"><p class="kg-hint">会議中は上から順に「状況」と「経過」を直していくだけです。技術検討会で決まったことは「経過」に1行。資料は指示ごとに「＋ 添付」で付けられます。この回に出た指示は④の「トップマネジメント指示事項」の下で担当・期限を決めます。</p>' + kgTechReportHtml_(k.d.techReport) + '<div id="kgTopBox">' + kgEditTop('carried') + '</div></div></section>' +
     '<section class="kg-es"><div class="eh"><span class="n">⑥</span><b>次回</b></div><div class="eb kg-g4">' +
       kgIn('次回開催日', '次回の開催日', 'date', { need: 1 }) + kgIn('次回開催時刻', '時刻', 'time') + kgIn('次回開催場所', '場所') + '<span class="kg-muted kg-note">QMS計画表の品質会議に開催予定として出ます</span></div></section>' +
     '</form><aside class="kg-side" id="kgSide">' + kgSideHtml() + '</aside></div>' +
@@ -6249,6 +6251,12 @@ function kgTopFilesHtml(t, canEdit) {
       '<span class="src">' + esc(f.from || '') + '</span>' +
       (canEdit ? '<button type="button" class="x" data-kfdel="' + esc(f.id) + '" aria-label="' + esc(f.name) + 'を外す">×</button>' : '') + '<small>' + esc(f.name) + '</small></div>';
   }).join('') + (canEdit ? '<button type="button" class="zs-fadd" data-tfadd="' + esc(t.tid) + '"><b>＋</b>添付</button><span class="zs-fhint">置いても足せます</span>' : '') + '</div>';
+}
+// その月の技術検討会を社長が先にQMS計画表で報告していたら、⑤の上に見せる（経過を書くときの参考）（v0.44.1）
+function kgTechReportHtml_(r) {
+  if (!r) return '';
+  return '<div class="kg-techrep"><b>' + r.month + '月の技術検討会の報告（' + esc(r.who) + '・' + esc(r.at) + '、QMS計画表）</b><div class="kg-pre">' + kgText(r.text) + '</div>' +
+    kgTopFilesHtml({ tid: 'TECH-REPORT', files: r.files }, false) + '<small class="kg-muted">QMS計画表ですでに報告されているので、この月の技術検討会はそのままです。経過を書くときの参考にしてください。</small></div>';
 }
 function kgTopFileCount_(fs) {
   const n = { img: 0, pdf: 0, xls: 0, doc: 0 }; (fs || []).forEach(f => { n[zsFileKind_(f)]++; });
@@ -6648,6 +6656,7 @@ table.kg-tfe textarea{min-height:36px;overflow:hidden}table.kg-tfe tr[data-top]:
 .kg-tfadd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .kg-topbox{border:2px solid var(--shu);background:var(--surface);padding:12px 16px}
 .kg-tnowv{display:grid;gap:4px;margin-top:8px;padding-top:8px;border-top:1px dashed #E4B9AE;font-size:13px}.kg-tnowv div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.kg-topnow{grid-column:1/-1;margin-top:6px}.kg-tfnow th{background:var(--shu)}.kg-tfl{margin-top:6px}.kg-tfl .zs-th,.kg-tfl .zs-fadd{width:72px;height:72px}
+.kg-techrep{border:1px solid var(--line);border-left:4px solid var(--ai);background:var(--surface);padding:10px 12px;margin-bottom:10px;display:grid;gap:6px;font-size:13px}
 .kg-topbox .lb{color:var(--shu);font-weight:900;font-size:13px;letter-spacing:.06em}
 .kg-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:3px solid var(--ai);padding-top:10px;font-size:13px;color:var(--muted)}
 .kg-foot b{color:var(--ink)}
