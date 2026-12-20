@@ -1114,7 +1114,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.40.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.41.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -5378,8 +5378,8 @@ function qpChip(o, today) {
   if (sh === '確認待ち' || sh === '承認待ち') return { c: 'wait', t: sh };
   if (sh === '差し戻し') return { c: 'back', t: '差し戻し' };
   if (sh === '遅れ') return { c: 'late', t: '遅れ' };
-  if (o.due.slice(0, 7) === today.slice(0, 7)) return { c: 'this', t: '今月' };
-  return { c: 'plan', t: o.p.count > 1 ? o.idx + '回目' : qpMd(o.due) };
+  if (o.due.slice(0, 7) === today.slice(0, 7)) return { c: 'this', t: o.meet ? qpMd(o.meet) + ' 開催' : '今月' };
+  return { c: 'plan', t: o.meet ? qpMd(o.meet) + ' 開催' : o.p.count > 1 ? o.idx + '回目' : qpMd(o.due) };
 }
 const QP_FILL_RANK = ['late', 'back', 'this', 'wait', 'plan', 'done', 'paper', 'rest'];
 function qpFillOf(os, today) { const cs = os.map(o => qpChip(o, today).c); return QP_FILL_RANK.find(c => cs.indexOf(c) >= 0) || 'plan'; }
@@ -5578,6 +5578,7 @@ function qpOpenOcc(planId, key) {
     if (o.text && o.state !== '差し戻し') body.push('<div><b>' + esc(o.reporter) + '</b> さんの報告（' + esc(String(o.reportAt).slice(0, 16)) + '）<br>' + esc(o.text).replace(/\n/g, '<br>') + '</div>');
     if (o.files && o.files.length && o.state !== '差し戻し') body.push('<div class="qp-files">' + o.files.map(x => '<a href="https://drive.google.com/file/d/' + esc(x.id) + '/view" target="_blank" rel="noopener">📎 ' + esc(x.name) + '</a>').join('') + '</div>');
     if (o.sh !== '紙で実施済み') body.push('<div class="qp-steps">' + stampBox(o.stamps.report, o.reportAt, '完了の報告') + stampBox(o.stamps.confirm, o.confirmAt, '確認（' + esc(qpShortName(p.checker)) + '）') + stampBox(o.stamps.approve, o.approveAt, '承認（社長）') + '</div>');
+    if (o.kaigi && !/^(完了|紙)/.test(o.state)) body.push('<p class="qp-note">品質会議は、品質会議議事録が社長に承認されると自動で「済」になります（ここで報告する必要はありません）' + (o.meet ? '。開催予定 ' + esc(o.meet) : '') + '</p>');
     if (o.canReport) body.push('<textarea id="qpTx_' + esc(o.key) + '" placeholder="何をしたか、ひとこと（例：12/18 に実施。議事録 No.4 に記録）"></textarea>' +
       '<div class="qp-files" id="qpFl_' + esc(o.key) + '"></div><div class="qp-acts"><label class="btn" style="cursor:pointer">写真・ファイルを付ける<input type="file" multiple hidden data-qfile="' + esc(o.key) + '"></label><button class="btn primary" type="button" data-qrep="' + esc(o.key) + '">完了を報告する</button></div>');
     else if (o.sh === '休止中') body.push('<div class="qp-note">この計画は休止中です。再開するときは帳票マスタ「QMSの計画」の休止中の欄を空にします。</div>');
@@ -5802,6 +5803,9 @@ function kgStampsHtml(st) {
   return '<div class="kg-stamps" aria-label="承認の印">' + st.map(s => '<div class="kg-st"><div class="h">' + s.role + '</div><div class="b' + (s.name ? '' : ' wait') + '">' +
     (s.name ? (s.info ? dateStamp(s.info, String(s.date || '').replace(/-/g, '.'), 66) : esc(s.name)) : (s.note === 'Excel' ? '<small>Excelの<br>時代の回</small>' : '')) + '</div></div>').join('') + '</div>';
 }
+// 状態の言い方（記入中→作成中、確認待ち→照査待ち）
+const KG_STATE_L = { '記入中': '作成中', '確認待ち': '照査待ち', '承認待ち': '承認待ち', '差し戻し': '差し戻し', '承認済み': '承認済み' };
+function kgStateTag(s) { return '<span class="kg-state ' + (s === '承認済み' ? 'ok' : s === '差し戻し' ? 'bk' : 'w') + '">' + esc(KG_STATE_L[s] || s) + '</span>'; }
 function renderKaigi() {
   const v = S.kgv, d = v.d, el = $('#v-kaigi');
   if (!d.list || !d.list.length) {
@@ -5809,16 +5813,19 @@ function renderKaigi() {
     kgWireBack(v.back); const b = $('#kgToEdit'); if (b) b.onclick = () => openKaigiEdit('', 'kaigi'); return;
   }
   const f = d.f, i = d.list.findIndex(x => x.id === d.id), older = d.list[i + 1], newer = d.list[i - 1];
-  const stateTag = d.state === '承認済み' ? '<span class="kg-state ok">承認済み</span>' : '<span class="kg-state w">' + (d.state === '記入中' ? '作成中' : esc(d.state)) + '</span>';
+  const stateTag = kgStateTag(d.state), can = d.can || {};
   const g = d.goals || { depts: [] };
   el.innerHTML = '<div class="kg-top">' + kgBackBtn(v.back) + '</div>' +
     '<div class="kg-nav"><button class="btn sm" id="kgOlder"' + (older ? '' : ' disabled') + '>◀ ' + (older ? '第' + older.no + '回' : '前の回') + '</button>' +
-    '<select id="kgPick" aria-label="回を選ぶ">' + d.list.map(x => '<option value="' + esc(x.id) + '"' + (x.id === d.id ? ' selected' : '') + '>第' + x.no + '回（' + kgYm(x.ym) + '分）' + (x.state !== '承認済み' ? '・作成中' : '') + '</option>').join('') + '</select>' +
+    '<select id="kgPick" aria-label="回を選ぶ">' + d.list.map(x => '<option value="' + esc(x.id) + '"' + (x.id === d.id ? ' selected' : '') + '>第' + x.no + '回（' + kgYm(x.ym) + '分）' + (x.state !== '承認済み' ? '・' + (KG_STATE_L[x.state] || x.state) : '') + '</option>').join('') + '</select>' +
     '<button class="btn sm" id="kgNewer"' + (newer ? '' : ' disabled') + '>' + (newer ? '第' + newer.no + '回' : '次の回') + ' ▶</button>' +
     '<button class="btn sm kg-right" id="kgTrend">品質目標の推移</button></div>' +
     '<div class="kg-mh"><div><div class="eyebrow">品質会議 ・ 毎月　' + esc(d.code) + '</div><h1 class="kg-h1">第' + esc(f['回数']) + '回 品質会議議事録 ' + stateTag + '</h1>' +
     '<div class="kg-meta"><span>対象 <b>' + kgYm(f['対象年月']) + '</b></span><span>開催 <b>' + esc(f['開催日'] || '') + ' ' + esc(f['開催時刻'] || '') + '</b></span><span>場所 <b>' + esc(f['開催場所'] || '') + '</b></span><span>司会 <b>' + esc(f['司会'] || '') + '</b></span><span>出席 <b>' + esc(f['出席者'] || '') + '</b></span><span>欠席 <b>' + esc(f['欠席者'] || 'なし') + '</b></span></div></div>' +
     kgStampsHtml(d.stamps || []) + '</div>' +
+    (d.returnComment ? '<p class="kg-back"><b>差し戻されました：</b>' + esc(d.returnComment) + '</p>' : '') +
+    (can.check || can.approve ? '<div class="kg-act"><div><b>' + (can.check ? '照査をお願いします' : '承認をお願いします') + '</b><small>中身を確かめてから押してください。' + (can.approve ? '承認すると全員に公開され、PDFができます。' : '照査すると社長の承認に進みます。') + '</small></div>' +
+      '<button class="btn primary" type="button" id="kgStamp">' + (can.check ? '照査して押印する' : '承認して押印する') + '</button><button class="btn" type="button" id="kgReturn">差し戻す</button></div>' : '') +
     kgKpis(d) +
     '<div class="kg-sec"><div class="kg-sh"><h2>部署別 品質目標</h2>' + (g.fy ? '<small>' + g.fy + '年度</small>' : '') + '</div>' +
     (g.depts.length ? '<table class="kg-t"><thead><tr><th>部署</th><th>重点目標項目</th><th>目標値</th><th class="kg-n">実績</th><th>状況</th></tr></thead><tbody>' +
@@ -5831,13 +5838,31 @@ function renderKaigi() {
     '<div class="kg-sec"><div class="kg-sh"><h2>議題内容</h2></div><div class="kg-txt">' + (kgText(f['議題内容']) || '<span class="kg-muted">（なし）</span>') + '</div></div>' +
     '<div class="kg-sec kg-topbox"><div class="lb">トップマネジメント指示事項</div><div class="kg-pre">' + (kgText(f['トップ指示']) || '<span class="kg-muted">（なし）</span>') + '</div></div>' +
     '<div class="kg-foot"><span><b>次回開催：' + (f['次回開催日'] ? esc(f['次回開催日']) + ' ' + esc(f['次回開催時刻'] || '') + (f['次回開催場所'] ? '・' + esc(f['次回開催場所']) : '') : '未定') + '</b></span><span>保管期間：15年　' + esc(d.code) + '</span></div>' +
-    '<div class="kg-toolbar">' + (d.canWrite ? '<button class="btn" id="kgEdit">議事録を編集</button><small class="kg-muted">「議事録を編集」は作成担当の人にだけ出ます</small>' : '') + '</div>';
+    '<div class="kg-toolbar">' + (d.pdfUrl ? '<a class="btn" href="' + esc(d.pdfUrl) + '" target="_blank" rel="noopener">PDFを開く ↗</a>' : '') + (can.pdf ? '<button class="btn sm" type="button" id="kgPdf">' + (d.pdfUrl ? 'PDFを作り直す' : 'PDFを作る') + '</button>' : '') + (d.canWrite ? '<button class="btn" id="kgEdit">議事録を編集</button><small class="kg-muted">「議事録を編集」は作成担当の人にだけ出ます</small>' : '') + '</div>';
   kgWireBack(v.back);
   $('#kgPick').onchange = e => openKaigi(e.target.value, v.back);
   if (older) $('#kgOlder').onclick = () => openKaigi(older.id, v.back);
   if (newer) $('#kgNewer').onclick = () => openKaigi(newer.id, v.back);
   $('#kgTrend').onclick = () => openKaigiTrend(0, 'kaigi');
   const e = $('#kgEdit'); if (e) e.onclick = () => openKaigiEdit(d.id, 'kaigi');
+  const sb = $('#kgStamp');
+  if (sb) sb.onclick = async () => {
+    const act = can.check ? 'check' : 'approve';
+    if (!await ask('第' + f['回数'] + '回の議事録を' + (act === 'check' ? '照査して押印します。' : '承認して押印します。\n承認すると全員に公開され、PDFを作ります。') + 'よろしいですか？', act === 'check' ? '照査して押印する' : '承認して押印する', 'もどる')) return;
+    let r; try { r = await run('stampKaigi', { id: d.id, act: act }, S.asEmail); } catch (x) { return; }
+    toast(r.state === '承認済み' ? '承認しました' + (r.qms ? '（' + r.qms + '）' : '') : '照査しました');
+    if (r.makePdf) makePdfInBackground(d.id);
+    openKaigi(d.id, v.back);
+  };
+  const rb = $('#kgReturn');
+  if (rb) rb.onclick = async () => {
+    const c = await zsPrompt('差し戻す理由を書いてください（作成担当に届きます）');
+    if (c === null || c === undefined) return;
+    try { await run('returnKaigi', { id: d.id, comment: c }, S.asEmail); } catch (x) { return; }
+    toast('差し戻しました'); openKaigi(d.id, v.back);
+  };
+  const pb = $('#kgPdf');
+  if (pb) pb.onclick = () => { toast('PDFを作っています…'); makePdfInBackground(d.id); };
 }
 
 /* ---------- ③ 品質目標の推移 ---------- */
@@ -5876,7 +5901,7 @@ function renderKaigiTrend() {
   const yi = d.years.indexOf(d.fy), prev = d.years[yi - 1], next = d.years[yi + 1];
   const lastIdx = g => { const a = g.cum ? g.cumul : g.monthly; for (let i = a.length - 1; i >= 0; i--) if (a[i] !== '') return i; return -1; };
   el.innerHTML = '<div class="kg-top">' + kgBackBtn(v.back) + '</div><div class="eyebrow">品質会議</div><h1 class="kg-h1">' + d.fy + '年度 品質目標の推移</h1>' +
-    '<div class="kg-nav"><button class="btn sm" id="kgPrevY"' + (prev ? '' : ' disabled') + '>◀ ' + (prev ? prev + '年度' : '前の年度') + '</button><button class="btn sm" id="kgNextY"' + (next ? '' : ' disabled') + '>' + (next ? next + '年度' : '次の年度') + ' ▶</button></div>' +
+    '<div class="kg-nav"><button class="btn sm" id="kgPrevY"' + (prev ? '' : ' disabled') + '>◀ ' + (prev ? prev + '年度' : '前の年度') + '</button><button class="btn sm" id="kgNextY"' + (next ? '' : ' disabled') + '>' + (next ? next + '年度' : '次の年度') + ' ▶</button><button class="btn sm kg-right" id="kgTrendPdf">PDFを作る（A4横）</button></div>' +
     '<div class="kg-legend"><span><i></i>実績（「年○件以下」の目標は6月からの累計）</span><span><b class="kg-bar"></b>その月の件数（累計の目標だけ）</span><span><i class="tgt"></i>目標</span><span>点に指を当てると数字が出ます</span></div>' +
     '<div class="kg-gcards">' + d.goals.map(g => {
       const li = lastIdx(g), arr = g.cum ? g.cumul : g.monthly, last = li >= 0 ? arr[li] : '';
@@ -5888,6 +5913,11 @@ function renderKaigiTrend() {
   kgWireBack(v.back);
   if (prev) $('#kgPrevY').onclick = () => openKaigiTrend(prev, v.back);
   if (next) $('#kgNextY').onclick = () => openKaigiTrend(next, v.back);
+  $('#kgTrendPdf').onclick = async () => {
+    toast('PDFを作っています…');
+    let r; try { r = await run('makeKaigiTrendPdf', d.fy, S.asEmail); } catch (x) { return; }
+    toast('PDFができました　<a href="' + esc(r.url) + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">開く ↗</a>');
+  };
   el.querySelectorAll('[data-tip]').forEach(c => {
     const box = c.closest('.chart'), tip = box.querySelector('.kg-tip');
     const on = () => { const r = c.getBoundingClientRect(), b = box.getBoundingClientRect(); tip.textContent = c.dataset.tip; tip.style.left = (r.left + r.width / 2 - b.left) + 'px'; tip.style.top = (r.top - b.top + 6) + 'px'; tip.hidden = false; };
@@ -5987,7 +6017,7 @@ function kgSideHtml() {
   return '<div class="kg-box"><div class="sv"><span id="kgSaved">' + esc(k.status || (k.d.editable ? '自動で保存します' : '')) + '</span>' + (k.d.editable ? '<button class="btn sm" type="button" id="kgSaveNow">途中保存</button>' : '') + '</div><small>作成担当4人のだれが続きを書いても大丈夫です。同じ欄を同時に直したときは確認が出ます。</small></div>' +
     '<div class="kg-box"><h2>提出の前に</h2><ul class="kg-chk">' + c.map(x => '<li class="' + (x[1] ? 'ok' : 'no') + '">' + (x[1] ? '✔ ' : '！ ') + esc(x[0]) + '</li>').join('') + '</ul></div>' +
     '<div class="kg-box"><h2>提出したあとの流れ</h2><ol class="kg-flow"><li><b>作成の印</b><small>提出すると作成者の日付印</small></li><li><b>照査</b><small>山浦 由紀 さん</small></li><li><b>承認</b><small>上原 大輔 さん</small></li><li><b>全員に公開・PDF</b><small>QMS計画表のその月の品質会議が「済」に</small></li></ol></div>' +
-    '<div class="kg-box"><button class="btn primary big" type="button" disabled>提出する（作成の印を押す）</button><small>' + (left ? 'まだの項目が ' + left + 'つあります。' : '') + '提出・照査・承認は次の段階で入ります（いまは試験中）。</small></div>';
+    (k.d.editable ? '<div class="kg-box"><button class="btn primary big" type="button" id="kgSubmit"' + (left ? ' disabled' : '') + '>提出する（作成の印を押す）</button><small>' + (left ? 'まだの項目が ' + left + 'つあります。' : '提出すると、照査・承認が済むまで編集できません。') + '</small></div>' : '');
 }
 function renderKaigiEdit() {
   const k = S.kge, d = k.d, el = $('#v-kaigi');
@@ -5996,15 +6026,16 @@ function renderKaigiEdit() {
     kgWireBack(k.back); $('#kgBlank').onclick = () => kgCreate('blank'); return;
   }
   const f = d.f, ro = !d.editable;
-  const stateTag = d.state === '承認済み' ? '<span class="kg-state ok">承認済み</span>' : '<span class="kg-state w">作成中</span>';
+  const stateTag = kgStateTag(d.state);
   const kz = KG_KIZU.map(([key, l]) => kgIn(key, l.replace('キズ', ''), 'text', { num: 1 })).join('');
   el.innerHTML = '<div class="kg-top">' + kgBackBtn(k.back) + '</div><div class="eyebrow">品質会議 ・ 作成担当（森泉・上原・山浦・矢花）だけ</div>' +
-    '<div class="kg-nav"><select id="kgEPick" aria-label="編集する回を選ぶ">' + d.list.map(x => '<option value="' + esc(x.id) + '"' + (x.id === d.id ? ' selected' : '') + '>第' + x.no + '回（' + kgYm(x.ym) + '分）' + (x.state === '承認済み' ? '・承認済み' : '・作成中') + '</option>').join('') + '</select>' +
+    '<div class="kg-nav"><select id="kgEPick" aria-label="編集する回を選ぶ">' + d.list.map(x => '<option value="' + esc(x.id) + '"' + (x.id === d.id ? ' selected' : '') + '>第' + x.no + '回（' + kgYm(x.ym) + '分）' + '・' + (KG_STATE_L[x.state] || x.state) + '</option>').join('') + '</select>' +
     '<button class="btn sm primary" type="button" id="kgCopy">この回をコピーして次回を作る</button><button class="btn sm" type="button" id="kgBlank">＋ 空の回を作る</button>' +
     (d.editable ? '<button class="btn sm kg-right kg-danger" type="button" id="kgDel">作成中のこの回を消す</button>' : '') + '</div>' +
     '<p class="kg-hint">「この回をコピーして次回を作る」：回数＋1・対象の月＋1・<b>開催日はこの回の「次回の開催日」</b>。場所・時刻・司会・出席・数字・文章の欄・明細の行はそのまま写し、詳細PDFと次回の開催日だけ空にします（今までのアプリと同じ）。</p>' +
     '<h1 class="kg-h1">第' + esc(f['回数'] || '') + '回 品質会議議事録の作成・編集 ' + stateTag + '</h1>' +
-    (ro ? '<p class="kg-ro">承認済みの回は編集できません（見るだけ）。直すときは、次の段階で入る「差し戻し」を使います。</p>' : '') +
+    (ro ? '<p class="kg-ro">' + (d.state === '承認済み' ? '承認済みの回は編集できません（見るだけ）。' : '提出した回は、照査・承認の人に差し戻されるまで編集できません（見るだけ）。') + '</p>' : '') +
+    (d.returnComment ? '<p class="kg-back"><b>差し戻されました：</b>' + esc(d.returnComment) + '<br><small>直してから、もう一度「提出する」を押してください。</small></p>' : '') +
     '<div class="kg-edgrid"><form class="kg-ed" onsubmit="return false"><datalist id="kgPeople">' + (d.people || []).map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
     '<section class="kg-es"><div class="eh"><span class="n">①</span><b>開催</b></div><div class="eb kg-g4">' +
       kgIn('回数', '回数', 'text', { num: 1 }) + kgIn('対象年月', '対象の月', 'month') + kgIn('開催日', '開催日', 'date', { need: 1 }) + kgIn('開催時刻', '時刻', 'time') +
@@ -6025,7 +6056,7 @@ function renderKaigiEdit() {
       kgIn('議題内容', '議題内容', 'area', { rows: 6, help: 'URLを書くと、議事録では押せる札になります。行頭の字下げもそのまま出ます。' }) +
       kgIn('トップ指示', 'トップマネジメント指示事項', 'area', { rows: 3, cls: 'top' }) + '</div></section>' +
     '<section class="kg-es"><div class="eh"><span class="n">⑤</span><b>次回</b></div><div class="eb kg-g4">' +
-      kgIn('次回開催日', '次回の開催日', 'date', { need: 1 }) + kgIn('次回開催時刻', '時刻', 'time') + kgIn('次回開催場所', '場所') + '<span class="kg-muted kg-note">QMS計画表に予定として出ます（次の段階）</span></div></section>' +
+      kgIn('次回開催日', '次回の開催日', 'date', { need: 1 }) + kgIn('次回開催時刻', '時刻', 'time') + kgIn('次回開催場所', '場所') + '<span class="kg-muted kg-note">QMS計画表の品質会議に開催予定として出ます</span></div></section>' +
     '</form><aside class="kg-side" id="kgSide">' + kgSideHtml() + '</aside></div>' +
     '<p class="kg-callout">・文章の欄は、書いたぶんだけ高さが広がります。<br>・30秒ごとに、ほかの作成担当が直した内容を取り込みます（入力中の欄はそのまま）。</p>';
   kgWireBack(k.back);
@@ -6053,7 +6084,8 @@ function kgWireEdit() {
     i.addEventListener(ev, () => { k.dirty[i.dataset.k] = 1; kgStatus('入力中…'); kgQueue_(); });
     if (ev === 'input') i.addEventListener('change', () => { k.dirty[i.dataset.k] = 1; kgQueue_(true); });
   });
-  $('#kgSaveNow').onclick = () => kgSaveNow_();
+  const sn = $('#kgSaveNow'); if (sn) sn.onclick = () => kgSaveNow_();
+  kgWireSubmit_();
   const au = $('#kgAuto');
   if (au) au.onclick = async () => {
     const hasRows = d.claims.length || d.defects.length;
@@ -6140,7 +6172,20 @@ async function kgSaveOne_(force) {
   kgStatus('保存しました（' + new Date().toTimeString().slice(0, 5) + '）');
   kgSideRefresh_();
 }
-function kgSideRefresh_() { const s = $('#kgSide'); if (s && S.kge) { s.innerHTML = kgSideHtml(); const b = $('#kgSaveNow'); if (b) b.onclick = () => kgSaveNow_(); } }
+function kgSideRefresh_() { const s = $('#kgSide'); if (s && S.kge) { s.innerHTML = kgSideHtml(); const b = $('#kgSaveNow'); if (b) b.onclick = () => kgSaveNow_(); kgWireSubmit_(); } }
+function kgWireSubmit_() {
+  const b = $('#kgSubmit'), k = S.kge;
+  if (!b || !k) return;
+  b.onclick = async () => {
+    const no = k.d.f['回数'] || '';
+    if (!await ask('第' + no + '回の議事録を提出します（作成の印）。\n提出すると、照査・承認が済むまで編集できません。よろしいですか？', '提出する', 'もどる')) return;
+    await kgFlush_();
+    let r; try { r = await run('stampKaigi', { id: k.d.id, act: 'submit' }, S.asEmail); } catch (x) { return; }
+    toast(r.state === '承認済み' ? '提出して承認まで済みました' : r.state === '承認待ち' ? '提出して照査まで済みました。社長の承認を待っています' : '提出しました。照査を待っています');
+    if (r.makePdf) makePdfInBackground(k.d.id);
+    openKaigi(k.d.id, k.back);
+  };
+}
 // 明細の行：入力が止まって1.5秒たったら、その行を1つずつ順番に保存
 function kgRowQueue_(rid) {
   const k = S.kge; clearTimeout(k.rowQ[rid]);
@@ -6248,7 +6293,9 @@ async function kgPoll_(force) {
 .kg-meta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted)}
 .kg-meta b{color:var(--ink)}
 .kg-state{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:2px;margin-left:8px;vertical-align:middle;font-family:var(--f-body)}
-.kg-state.ok{background:var(--ok-soft);color:var(--ok)}.kg-state.w{background:var(--warn-soft);color:var(--warn)}
+.kg-state.ok{background:var(--ok-soft);color:var(--ok)}.kg-state.bk{background:var(--shu-soft);color:var(--shu)}
+.kg-back{background:var(--shu-soft);border-left:4px solid var(--shu);padding:10px 14px;font-size:14px;margin:12px 0}
+.kg-act{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#E8EEF5;border-left:5px solid var(--ai);padding:12px 16px;margin:14px 0}.kg-act div{flex:1;min-width:220px}.kg-act small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.kg-state.w{background:var(--warn-soft);color:var(--warn)}
 .kg-stamps{display:flex;gap:4px}
 .kg-st{text-align:center;width:78px}
 .kg-st .h{background:var(--ai);color:#fff;font-size:11px;font-weight:700;padding:2px 0}
