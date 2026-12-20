@@ -1114,7 +1114,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.44.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.44.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -2844,12 +2844,10 @@ function pressHanko(btn, kind) {
 /* ================= 記録を探す ================= */
 function openRecords() {
   const webs = S.boot.forms.filter(f => f.web || f.kaigi); // 品質会議議事録も（v0.41.1）
-  const ym = S.boot.today.slice(0, 7);
-  const from = (() => { const d = new Date(S.boot.today + 'T00:00:00'); d.setMonth(d.getMonth() - 3); return d.toISOString().slice(0, 7); })();
   $('#v-records').innerHTML = '<div class="eyebrow">記録を探す</div><h1>記入済みの記録</h1>' +
     '<div class="filters"><label for="fForm">帳票<select id="fForm"><option value="">すべて</option>' + webs.map(f => '<option value="' + f.no + '">' + esc(f.name) + '</option>').join('') + '</select></label>' +
-    '<label for="fFrom">期間（から）<input id="fFrom" type="month" value="' + from + '"></label>' +
-    '<label for="fTo">期間（まで）<input id="fTo" type="month" value="' + ym + '"></label>' +
+    '<label for="fFrom">期間（から）<input id="fFrom" type="month"></label>' +
+    '<label for="fTo">期間（まで）<input id="fTo" type="month"></label>' +
     '<label for="fState">状態<select id="fState"><option value="">すべて</option><option value="done">承認済み</option><option value="wait">記入中・確認待ち・承認待ち</option><option value="back">差し戻し</option></select></label>' +
     '<label for="fTarget">対象<select id="fTarget"><option value="">すべて</option></select></label>' +
     '<label for="fMaker">作成者<select id="fMaker"><option value="">すべて</option></select></label>' +
@@ -2877,12 +2875,14 @@ async function searchNow() {
   const filter = { formNo: $('#fForm').value, from: $('#fFrom').value, to: $('#fTo').value, state: $('#fState').value, target: $('#fTarget').value, maker: $('#fMaker').value, text: $('#fText').value };
   let res;
   try { res = await run('searchRecords', filter, S.asEmail); } catch (e) { return; }
-  const list = res.list;
+  const all = res.list, REC_MAX = 100; // 期間は空で始めるので、新しい順に最初の100件だけ（v0.44.3）
+  const list = all.slice(0, REC_MAX);
   const first = !S.recOpts;
   S.recOpts = { targets: res.targets, makers: res.makers };
   if (first) fillRecOptions();
   $('#recBody').innerHTML = list.length ? list.map(r => '<tr><td>' + esc(r.formName) + '</td><td>' + esc(r.target) + '</td><td class="mono">' + esc(r.period) + '</td><td>' + esc(r.maker) + '</td><td><span class="st ' + r.stateKind + '">' + esc(r.state) + '</span></td><td><button class="linkbtn" data-open="' + esc(r.recordId) + '">開く</button>' + (r.pdfId ? '　<a class="linkbtn" href="https://drive.google.com/file/d/' + encodeURIComponent(r.pdfId) + '/view" target="_blank" rel="noopener">PDF ↗</a>' : '') + '</td></tr>').join('')
     : '<tr><td colspan="6" class="empty">条件に合う記録はありません</td></tr>';
+  if (all.length > REC_MAX) $('#recBody').insertAdjacentHTML('beforeend', '<tr><td colspan="6" class="empty">ほか ' + (all.length - REC_MAX) + '件。期間や帳票で絞ってください</td></tr>');
   $('#recBody').querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDetail(b.dataset.open, 'records')));
 }
 
