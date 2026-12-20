@@ -1114,7 +1114,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.41.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.41.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -2796,7 +2796,7 @@ async function submitGeneric() {
 /* ================= 承認 ================= */
 S.ap = { scope: 'mine', formNo: '', ym: '', stage: '' };
 async function openApprovals() {
-  const webs = S.boot.forms.filter(f => f.web);
+  const webs = S.boot.forms.filter(f => f.web || f.kaigi); // 品質会議議事録も（v0.41.1）
   $('#v-approve').innerHTML = '<div class="eyebrow">確認・承認</div><h1>確認・承認待ちの記録</h1>' +
     (S.boot.todos.filter(t => /^bulk/.test(t.kind)).map(t => '<div class="todo-row bulk-entry"><span class="stripe"></span><div><strong>' + esc(t.title) + '</strong><small>' + esc(t.sub) + '</small></div><button class="btn primary" data-bulk="' + (t.kind === 'bulkConfirm' ? 'confirm' : 'approve') + '" data-form="' + t.formNo + '">' + (t.kind === 'bulkConfirm' ? 'まとめて確認へ' : 'まとめて承認へ') + '</button></div>').join('')) +
     '<div class="chips" id="apScope" role="group" aria-label="表示する範囲" style="margin-top:16px"></div>' +
@@ -2840,7 +2840,7 @@ function pressHanko(btn, kind) {
 
 /* ================= 記録を探す ================= */
 function openRecords() {
-  const webs = S.boot.forms.filter(f => f.web);
+  const webs = S.boot.forms.filter(f => f.web || f.kaigi); // 品質会議議事録も（v0.41.1）
   const ym = S.boot.today.slice(0, 7);
   const from = (() => { const d = new Date(S.boot.today + 'T00:00:00'); d.setMonth(d.getMonth() - 3); return d.toISOString().slice(0, 7); })();
   $('#v-records').innerHTML = '<div class="eyebrow">記録を探す</div><h1>記入済みの記録</h1>' +
