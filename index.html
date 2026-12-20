@@ -1046,6 +1046,8 @@ table.bkc{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px}
 a.lnk{display:inline-flex;align-items:center;gap:2px;padding:1px 8px;margin:1px 2px;border:1px solid var(--ai);border-radius:3px;color:var(--ai);background:#fff;font-size:.92em;font-weight:700;text-decoration:none;white-space:nowrap;line-height:1.6;vertical-align:baseline}
 a.lnk:hover{background:var(--ai);color:#fff}
 a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
+/* 12ヶ月点検の予定表：予定の機械が無い月（v0.45.2） */
+.pm-none{color:var(--muted);font-size:11px}
 /* フォルダのリンクを付ける窓（v0.45.0） */
 .zs-dirask{width:min(560px,92vw)}
 .zs-dirl{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
@@ -1124,7 +1126,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.45.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.45.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4070,7 +4072,7 @@ function renderPmPlan() {
     PM_MONTHS.map(mo => cell(r, mo)).join('') +
     (ed ? '<td colspan="2" class="res"><label class="pm-paper"><input type="checkbox" data-paper="' + i + '"' + (r.paper ? ' checked' : '') + '>紙で実施済み</label><input type="date" class="pm-pd" data-pd="' + i + '" value="' + esc(r.paperDate || '') + '"' + (r.paper ? '' : ' hidden') + ' aria-label="紙の実施日"></td><td><input class="pm-nt" data-nt="' + i + '" value="' + esc(r.note || '') + '" placeholder="備考" aria-label="備考"><button type="button" class="linkbtn" data-del="' + i + '">外す</button></td>'
       : res(r) + '<td class="res nt">' + esc(r.note || '') + '</td>') + '</tr>').join('');
-  const ap = d.monthAp.map(a => '<td>' + (a.stamp ? dateStamp(a.stamp.info, a.stamp.date, 40) : a.can ? '<button type="button" class="hanko me sm" data-map="' + a.ym + '" aria-label="' + (+a.ym.slice(5)) + '月を承認">承認</button>' : '') + '</td>').join('');
+  const ap = d.monthAp.map(a => '<td>' + (a.stamp ? dateStamp(a.stamp.info, a.stamp.date, 40) : a.can ? '<button type="button" class="hanko me sm" data-map="' + a.ym + '" aria-label="' + (+a.ym.slice(5)) + '月を承認">承認</button>' : a.none ? '<small class="pm-none">予定なし</small>' : '') + '</td>').join('');
   const yap = (label, s, can, kind, note) => '<div class="ij-ap"><span>' + label + '</span>' + (s ? dateStamp(s.info, s.date, 60) : can ? '<button class="hanko me" data-yap="' + kind + '">承認<br>押印</button>' : '<div class="hanko"></div>') + '<small>' + esc(note || '') + '</small></div>';
   $('#v-entry').innerHTML =
     '<div class="doc-head"><div><div class="eyebrow">設備点検 ・ 年度ごと</div><h1>' + esc(d.form.name) + '</h1>' +
@@ -4084,7 +4086,7 @@ function renderPmPlan() {
       : '<div class="legend pm-legend"><span><i class="s-plan"></i>予定</span><span><i class="s-wait"></i>判定・承認待ち</span><span><i class="s-done"></i>合格</span><span><i class="s-ng"></i>不合格（修理待ち）</span><span><i class="s-late"></i>遅れ</span><span><i class="s-paper"></i>紙で実施</span><span>行を押すと点検記録</span></div>') +
     '<div class="tblw"><table class="pm-pl"><thead><tr><th>機種・機番</th><th>担当者</th>' + PM_MONTHS.map(mo => { const ym = (mo >= 6 ? d.fy : d.fy + 1) + '-' + String(mo).padStart(2, '0'); return '<th class="' + (ym === curYm ? 'now' : '') + '">' + mo + '月</th>'; }).join('') + '<th>実施日</th><th>確認・合否</th><th>備考</th></tr></thead><tbody>' + body + '</tbody>' +
     (ed ? '' : '<tfoot><tr><td colspan="2" class="ap-l">社長 月の承認</td>' + ap + '<td colspan="3"></td></tr></tfoot>') + '</table></div>' +
-    (ed ? '' : '<section class="ij-aps"><h2>年度の承認（社長）</h2><div class="ij-ap-row">' + yap('年度末承認', d.yearEnd, d.canYearEnd, '年度末', d.yearEnd ? fmtAt(d.yearEnd.at) : '5月の最後の出勤日から') +
+    (ed ? '' : '<section class="ij-aps"><h2>年度の承認（社長）</h2><div class="ij-ap-row">' + yap('年度末承認', d.yearEnd, d.canYearEnd, '年度末', d.yearEnd ? fmtAt(d.yearEnd.at) : '全部の機械の点検が終わったら') +
       yap('最終承認', d.final, d.canFinal, '最終', d.final ? fmtAt(d.final.at) : d.finalNeeded ? '否の機械の再判定のあと' : d.yearEnd ? '該当なし' : '「否」の機械があるときだけ') + '</div>' + (d.why ? '<p class="waiting">' + esc(d.why) + '</p>' : '') + '</section>');
   const v = $('#v-entry');
   $('#pmFy').onchange = e => openPmPlan(+e.target.value);
