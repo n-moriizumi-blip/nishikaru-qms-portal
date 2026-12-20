@@ -1114,7 +1114,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.43.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.43.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -5569,6 +5569,71 @@ function qpGantt(rows, occ, d, showZ, showY, showO) {
 }
 /* ---------- 1回ごとの窓：完了の報告・確認・承認・差し戻し ---------- */
 function qpCloseOcc() { const a = $('#qpScrim'), b = $('#qpDrawer'); if (a) a.remove(); if (b) b.remove(); }
+// 完了の報告の添付（v0.43.1、是正・対策要求書・教育訓練報告書と同じ形）
+function qpFileList_(arr) {
+  return (arr || []).map(x => ({ fileId: x.id, id: x.id, name: x.name, src: x.src || 'PC',
+    mime: x.mime || (/\.pdf$/i.test(x.name) ? 'application/pdf' : /\.(jpe?g|png|gif|webp|heic)$/i.test(x.name) ? 'image/jpeg' : /\.xlsx?$/i.test(x.name) ? 'application/vnd.ms-excel' : '') }));
+}
+function qpThumbs_(arr, canDel) {
+  const fs = qpFileList_(arr);
+  return '<span class="lbl">添付資料（' + fs.length + '）</span>' + fs.map((f, i) => {
+    const k = zsFileKind_(f);
+    return '<div class="zs-th" role="button" tabindex="0" data-qopen="' + i + '" title="' + esc(f.name) + '" aria-label="' + esc(f.name) + 'を大きく見る">' +
+      (k === 'img' ? '<img alt="" loading="lazy" src="' + zsThumbUrl_(f.fileId) + '" onerror="this.outerHTML=\'<span class=&quot;ic&quot;>写真</span>\'">' : '<span class="ic ' + k + '">' + ZS_FILE_IC[k] + '</span>') +
+      (canDel ? '<button type="button" class="x" data-qdel="' + i + '" aria-label="' + esc(f.name) + 'を外す">×</button>' : '') + '<small>' + esc(f.name) + '</small></div>';
+  }).join('');
+}
+function qpRenderFiles_(k) {
+  const box = document.getElementById('qpFl_' + k); if (!box) return;
+  const arr = S.qpFiles[k] = S.qpFiles[k] || [];
+  box.innerHTML = qpThumbs_(arr, true) + '<button type="button" class="zs-fadd" data-qadd><b>＋</b>添付</button><span class="zs-fhint">ここにファイルを置いても足せます（写真・PDF・Excel・Word、1つ20MBまで）</span>';
+  box.querySelectorAll('[data-qopen]').forEach(el => {
+    const open = e => { if (e && e.target.closest && e.target.closest('[data-qdel]')) return; zsLightbox_(null, +el.dataset.qopen, qpFileList_(arr)); };
+    el.onclick = open; el.onkeydown = e => { if (e.key === 'Enter') open(); };
+  });
+  box.querySelectorAll('[data-qdel]').forEach(b => b.onclick = e => { e.stopPropagation(); arr.splice(+b.dataset.qdel, 1); qpRenderFiles_(k); });
+  const add = box.querySelector('[data-qadd]');
+  add.onclick = e => {
+    e.stopPropagation();
+    const old = document.querySelector('.zs-fmenu'); if (old) old.remove();
+    let input = document.getElementById('qpFileIn');
+    if (!input) { input = document.createElement('input'); input.type = 'file'; input.id = 'qpFileIn'; input.multiple = true; input.accept = ZS_FILE_ACCEPT; input.hidden = true; document.body.appendChild(input); }
+    const m = document.createElement('div'); m.className = 'zs-fmenu';
+    m.innerHTML = '<button type="button" data-fpc>このパソコンから<small>写真・PDF・Excel・Word（何個でも）</small></button><button type="button" data-fdrive>Googleドライブから<small>ドライブのファイルを選ぶ</small></button>';
+    const close = () => m.remove();
+    m.querySelector('[data-fpc]').onclick = ev => { ev.stopPropagation(); close(); input.onchange = () => { const fl = Array.prototype.slice.call(input.files); input.value = ''; qpUpload_(k, fl, 'PC'); }; input.click(); };
+    m.querySelector('[data-fdrive]').onclick = ev => { ev.stopPropagation(); close(); zsDrivePick_(null, fl => qpUpload_(k, fl, 'ドライブ')); };
+    document.body.appendChild(m);
+    const br = add.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth;
+    const below = br.bottom + 4 + mh <= window.innerHeight - 8;
+    m.style.top = Math.max(8, below ? br.bottom + 4 : br.top - 4 - mh) + 'px';
+    m.style.left = Math.max(8, Math.min(br.left, window.innerWidth - mw - 8)) + 'px';
+    const onScroll = () => { close(); window.removeEventListener('scroll', onScroll, true); };
+    window.addEventListener('scroll', onScroll, true);
+    setTimeout(() => document.addEventListener('click', close, { once: true }), 0);
+  };
+  if (!box.dataset.drop) {
+    box.dataset.drop = '1';
+    box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('drag'); });
+    box.addEventListener('dragleave', () => box.classList.remove('drag'));
+    box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('drag'); qpUpload_(k, e.dataTransfer.files, 'PC'); });
+  }
+}
+async function qpUpload_(k, files, src) {
+  files = Array.prototype.slice.call(files || []);
+  const arr = S.qpFiles[k] = S.qpFiles[k] || [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    if (!ZS_OK_TYPE.test(f.type || '')) { toast('付けられるのは写真・PDF・Excel・Word です（' + esc(f.name) + '）', true); continue; }
+    if (f.size > 20 * 1024 * 1024) { toast('1つ20MBまでです（' + esc(f.name) + '）', true); continue; }
+    toast('添付しています…' + (files.length > 1 ? '（' + (i + 1) + '/' + files.length + '）' : '') + esc(f.name));
+    let p; try { p = await zsReadFile_(f); } catch (e) { toast(e.message, true); continue; }
+    let r; try { r = await api('qmsUpload', { name: p.name, mimeType: p.mimeType, data: p.data, src: src || 'PC' }, S.asEmail); } catch (e) { toast((e && e.message) || String(e), true); continue; }
+    arr.push({ id: r.id, name: r.name, mime: p.mimeType, src: src || 'PC' });
+    qpRenderFiles_(k);
+  }
+  if (files.length) toast('添付しました');
+}
 function qpOpenOcc(planId, key) {
   const d = S.qp.d, p = qpPlan(planId);
   if (!p) return;
@@ -5584,11 +5649,11 @@ function qpOpenOcc(planId, key) {
     if (o.sh === '紙で実施済み') body.push('<div class="qp-note">QMSポータルを使い始める前の回なので、紙で実施済みとしています。</div>');
     if (o.state === '差し戻し' && o.returnReason) body.push('<div class="qp-ret">差し戻されました：' + esc(o.returnReason) + '</div>');
     if (o.text && o.state !== '差し戻し') body.push('<div><b>' + esc(o.reporter) + '</b> さんの報告（' + esc(String(o.reportAt).slice(0, 16)) + '）<br>' + esc(o.text).replace(/\n/g, '<br>') + '</div>');
-    if (o.files && o.files.length && o.state !== '差し戻し') body.push('<div class="qp-files">' + o.files.map(x => '<a href="https://drive.google.com/file/d/' + esc(x.id) + '/view" target="_blank" rel="noopener">📎 ' + esc(x.name) + '</a>').join('') + '</div>');
+    if (o.files && o.files.length && o.state !== '差し戻し') body.push('<div class="zs-fl qp-fl" data-qview="' + esc(o.key) + '">' + qpThumbs_(o.files, false) + '</div>');
     if (o.sh !== '紙で実施済み') body.push('<div class="qp-steps">' + stampBox(o.stamps.report, o.reportAt, '完了の報告') + stampBox(o.stamps.confirm, o.confirmAt, '確認（' + esc(qpShortName(p.checker)) + '）') + stampBox(o.stamps.approve, o.approveAt, '承認（社長）') + '</div>');
     if (o.kaigi && !/^(完了|紙)/.test(o.state)) body.push('<p class="qp-note">品質会議は、品質会議議事録が社長に承認されると自動で「済」になります（ここで報告する必要はありません）' + (o.meet ? '。開催予定 ' + esc(o.meet) : '') + '</p>');
     if (o.canReport) body.push('<textarea id="qpTx_' + esc(o.key) + '" placeholder="何をしたか、ひとこと（例：12/18 に実施。議事録 No.4 に記録）"></textarea>' +
-      '<div class="qp-files" id="qpFl_' + esc(o.key) + '"></div><div class="qp-acts"><label class="btn" style="cursor:pointer">写真・ファイルを付ける<input type="file" multiple hidden data-qfile="' + esc(o.key) + '"></label><button class="btn primary" type="button" data-qrep="' + esc(o.key) + '">完了を報告する</button></div>');
+      '<div class="zs-fl qp-fl" id="qpFl_' + esc(o.key) + '" data-qfl="' + esc(o.key) + '"></div><div class="qp-acts"><button class="btn primary" type="button" data-qrep="' + esc(o.key) + '">完了を報告する</button></div>');
     else if (o.sh === '休止中') body.push('<div class="qp-note">この計画は休止中です。再開するときは帳票マスタ「QMSの計画」の休止中の欄を空にします。</div>');
     const acts = [];
     if (o.canReturn) acts.push('<button class="btn" type="button" data-qret="' + esc(o.key) + '">差し戻す</button>');
@@ -5608,15 +5673,13 @@ function qpOpenOcc(planId, key) {
   $('#qpDx').onclick = qpCloseOcc; $('#qpDx').focus();
   $('#qpEd').onclick = () => qpEditPlan(planId);
   S.qpFiles = {};
-  dr.querySelectorAll('[data-qfile]').forEach(inp => inp.onchange = async () => {
-    const k = inp.dataset.qfile; S.qpFiles[k] = S.qpFiles[k] || [];
-    for (const file of Array.from(inp.files)) {
-      if (file.size > 20 * 1024 * 1024) { toast('20MBより大きいファイルは付けられません：' + esc(file.name), true); continue; }
-      try { const r = await run('qmsUpload', { name: file.name, mimeType: file.type, data: await readFileB64(file) }, S.asEmail); S.qpFiles[k].push(r); } catch (e) { /* run が知らせる */ }
-    }
-    const box = document.getElementById('qpFl_' + k);
-    if (box) box.innerHTML = S.qpFiles[k].map(x => '<span>📎 ' + esc(x.name) + '</span>').join('');
-    inp.value = '';
+  dr.querySelectorAll('[data-qfl]').forEach(box => qpRenderFiles_(box.dataset.qfl));
+  dr.querySelectorAll('[data-qview]').forEach(box => {
+    const o = list.find(x => x.key === box.dataset.qview);
+    box.querySelectorAll('[data-qopen]').forEach(el => {
+      const open = () => zsLightbox_(null, +el.dataset.qopen, qpFileList_(o.files));
+      el.onclick = open; el.onkeydown = e => { if (e.key === 'Enter') open(); };
+    });
   });
   const after = async (fn, msg) => { let r; try { r = await fn(); } catch (e) { return; } await qpSetData(r); toast(msg); renderQms(); boot(true); qpOpenOcc(planId, key); };
   dr.querySelectorAll('[data-qrep]').forEach(b => b.onclick = () => {
@@ -5628,7 +5691,7 @@ function qpOpenOcc(planId, key) {
   dr.querySelectorAll('[data-qap]').forEach(b => b.onclick = async () => { if (!(await ask('承認の印を押します。', '印を押す'))) return; after(() => run('qmsApprove', planId, b.dataset.qap, S.asEmail), '承認しました'); });
   dr.querySelectorAll('[data-qret]').forEach(b => b.onclick = async () => { const c = await zsPrompt('差し戻す理由を書いてください（報告した人に届きます）'); if (!c) return; after(() => run('qmsReturn', planId, b.dataset.qret, c, S.asEmail), '差し戻しました'); });
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#qpDrawer')) qpCloseOcc(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#qpDrawer') && !document.querySelector('.zs-lb')) qpCloseOcc(); });
 function qpWire() {
   const root = $('#v-qms'), f = S.qp.f;
   root.querySelectorAll('[data-kg]').forEach(el => { el.onclick = () => openKaigi(el.dataset.kg, 'qms'); }); // トップ指示（v0.43.0）
@@ -6021,8 +6084,16 @@ function kgChecks() {
     ['数字と明細', kgN(f['不良金額']) !== null && kgN(f['社内不良件数']) !== null],
     ['部署の実績' + (missDept.length ? '（まだ ' + missDept.join('・') + '）' : ''), !missDept.length],
     ['会議の内容', !!(f['進捗確認'] || f['議題内容'])],
+    kgTopCheck_(k.d.top || []),
     ['次回の開催日', !!f['次回開催日']]
   ];
+}
+// トップ指示のフォロー：指示と担当が入っていること、前の回から引き継いだ終わっていない指示は、この回の経過を書いたこと（v0.43.1）
+function kgTopCheck_(top) {
+  const noText = top.filter(t => !String(t.text || '').trim()).length, noWho = top.filter(t => !String(t.who || '').trim()).length;
+  const noNote = top.filter(t => t.carried && t.state !== '完了' && !String(t.note || '').trim()).length;
+  const miss = [noText ? '指示の文 ' + noText + '件' : '', noWho ? '担当 ' + noWho + '件' : '', noNote ? 'この回の経過 ' + noNote + '件' : ''].filter(Boolean);
+  return ['トップ指示のフォロー' + (miss.length ? '（まだ ' + miss.join('・') + '）' : top.length ? '' : '（指示なし）'), !miss.length];
 }
 function kgSideHtml() {
   const k = S.kge, c = kgChecks(), left = c.filter(x => !x[1]).length;
@@ -6190,7 +6261,7 @@ function kgEditTop() {
       : '<tr><td colspan="5" class="kg-muted">指示がありません</td></tr>') + '</tbody></table></div>' +
     (ro ? '' : '<div class="kg-tfadd"><button class="btn sm" type="button" id="kgTopAdd">＋ 指示を足す</button><small class="kg-muted">前の回から引き継いだ指示の文は直せません。間違いは × で外せます（外した指示は次の回へ引き継がれません）。</small></div>');
 }
-function kgRerenderTop_() { const b = $('#kgTopBox'); if (b) { b.innerHTML = kgEditTop(); kgWireTop_(); } }
+function kgRerenderTop_() { const b = $("#kgTopBox"); if (b) { b.innerHTML = kgEditTop(); kgWireTop_(); } kgSideRefresh_(); }
 function kgWireTop_() {
   const k = S.kge, el = $('#v-kaigi');
   el.querySelectorAll('tr[data-top] textarea').forEach(t => { kgFitTa(t); t.addEventListener('input', () => kgFitTa(t)); });
@@ -6230,6 +6301,7 @@ function kgSaveTop_(id) {
     try { await api('saveKaigiTop', { id: k.d.id, row: row }, S.asEmail); }
     catch (e) { kgStatus('保存できませんでした（' + ((e && e.message) || e) + '）', true); return; }
     (k.d.top || []).forEach(t => { if (t.id === id) Object.assign(t, row); });
+    kgSideRefresh_();
     kgStatus('保存しました（' + new Date().toTimeString().slice(0, 5) + '）');
   });
 }
