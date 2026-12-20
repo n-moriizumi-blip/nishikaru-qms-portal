@@ -1126,7 +1126,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.45.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.45.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -2872,7 +2872,7 @@ function pressHanko(btn, kind) {
 function openRecords() {
   const webs = S.boot.forms.filter(f => f.web || f.kaigi); // 品質会議議事録も（v0.41.1）
   $('#v-records').innerHTML = '<div class="eyebrow">記録を探す</div><h1>記入済みの記録</h1>' +
-    '<div class="filters"><label for="fForm">帳票<select id="fForm"><option value="">すべて</option>' + webs.map(f => '<option value="' + f.no + '">' + esc(f.name) + '</option>').join('') + '</select></label>' +
+    '<div class="filters"><label for="fForm">帳票<select id="fForm"><option value="">すべて</option>' + webs.map(f => '<option value="' + f.no + '">' + esc(f.name) + '</option>').join('') + '<option value="qms">QMS計画表</option></select></label>' +
     '<label for="fFrom">期間（から）<input id="fFrom" type="month"></label>' +
     '<label for="fTo">期間（まで）<input id="fTo" type="month"></label>' +
     '<label for="fState">状態<select id="fState"><option value="">すべて</option><option value="done">承認済み</option><option value="wait">記入中・確認待ち・承認待ち</option><option value="back">差し戻し</option></select></label>' +
@@ -2966,6 +2966,9 @@ function dayDetailHtml(date) {
 async function openDetail(recordId, back) {
   if (/^CAR-/.test(String(recordId))) { openZesei(recordId, back || 'records'); return; }
   if (/^PMPLAN-\d{4}$/.test(String(recordId))) { openPmPlan(Number(String(recordId).slice(7))); return; } // 12ヶ月点検の予定表（v0.45.1）
+  if (recordId === 'LEDGER') { openLedger(); return; } // 設備台帳（v0.45.3）
+  if (/^IJYEAR-\d{4}$/.test(String(recordId))) { openIjouYear(Number(String(recordId).slice(7))); return; } // 設備異常記録台帳の年度の台帳
+  if (/^QMS:/.test(String(recordId))) { const k = String(recordId).slice(4), i = k.indexOf('|'); openQms(false, { planId: k.slice(0, i), key: k.slice(i + 1) }); return; } // QMS計画表の回
   if (/^QM-/.test(String(recordId))) { openKaigi(recordId, back || 'records'); return; } // 品質会議議事録（v0.40.0） // 是正・対策要求書は専用の画面（v0.27.0）
   S.back = back || 'records';
   let rec, sheet = null;
