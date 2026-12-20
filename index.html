@@ -1114,7 +1114,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.43.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.43.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1411,7 +1411,7 @@ function renderHome() {
   const todos = b.todos;
   // 列の振り分け：記入（記入・改善計画書・差し戻し）／確認（日ごとの確認・記録の確認・参加者の押印）／承認
   const colOf = t => /^(entry|entryMulti|kaizen|ijou|returned|zesei|qms|draft|kgInput|kgTop)$/.test(t.kind) ? 'entry' : /^(confirm|bulkConfirm|participate|detail|zeseiC|qmsC)$/.test(t.kind) ? 'check' : 'approve';
-  const TAG = { kgTop: ['b', 'トップ指示'], kgInput: ['e', '記入'], draft: ['e', '書きかけ'], entryMulti: ['e', '記入'], entry: ['e', '記入'], kaizen: ['e', '記入'], ijou: ['e', '記入'], zesei: ['e', '記入'], qms: ['e', '報告'], qmsC: ['c', '確認'], qmsA: ['c', '承認'], detail: ['c', '記入'], ijouYear: ['c', '承認'], pmPlan: ['c', '承認'], returned: ['b', '差し戻し'], confirm: ['c', '確認'], zeseiC: ['c', '確認'], bulkConfirm: ['c', '確認'], participate: ['c', '押印'], approve: ['c', '承認'], zeseiA: ['c', '承認'], bulkApprove: ['c', '承認'] };
+  const TAG = { kgTop: ['b', 'トップマネジメントの指示'], kgInput: ['e', '記入'], draft: ['e', '書きかけ'], entryMulti: ['e', '記入'], entry: ['e', '記入'], kaizen: ['e', '記入'], ijou: ['e', '記入'], zesei: ['e', '記入'], qms: ['e', '報告'], qmsC: ['c', '確認'], qmsA: ['c', '承認'], detail: ['c', '記入'], ijouYear: ['c', '承認'], pmPlan: ['c', '承認'], returned: ['b', '差し戻し'], confirm: ['c', '確認'], zeseiC: ['c', '確認'], bulkConfirm: ['c', '確認'], participate: ['c', '押印'], approve: ['c', '承認'], zeseiA: ['c', '承認'], bulkApprove: ['c', '承認'] };
   const BTN = { kgTop: '開く', kgInput: '入れる', draft: '続きを書く', entryMulti: 'まとめて記入', entry: '記入する', kaizen: '記入する', ijou: '記入する', zesei: '開く', qms: '報告へ', qmsC: '確認へ', qmsA: '承認へ', detail: '入れる', ijouYear: '台帳を見る', pmPlan: '予定表へ', returned: '直す', confirm: '確認へ', zeseiC: '確認へ', bulkConfirm: 'まとめて確認へ', participate: '押印へ', approve: '承認へ', zeseiA: '承認へ', bulkApprove: 'まとめて承認へ' };
   const list = { entry: [], check: [], approve: [] };
   todos.forEach((t, i) => list[colOf(t)].push(i));
@@ -5163,7 +5163,7 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-pill.休止中{color:#8A949B;box-shadow:inset 0 0 0 1px var(--line)}
 /* 1回ごとの窓（右から出る） */
 .qp-scrim{position:fixed;inset:0;background:rgba(8,12,16,.42);z-index:60}
-.qp-drawer{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--paper);z-index:61;overflow-y:auto;display:grid;align-content:start;gap:16px;padding:20px 22px 30px;box-shadow:-18px 0 40px rgba(0,0,0,.18)}
+.qp-drawer{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--paper);z-index:61;overflow-y:auto;display:grid;align-content:start;grid-auto-rows:max-content;gap:16px;padding:20px 22px 30px;box-shadow:-18px 0 40px rgba(0,0,0,.18)}
 .qp-dt{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .qp-dt h2{font-size:20px;font-weight:900;line-height:1.4;margin:4px 0 0}
 .qp-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;font-size:13px}
@@ -5216,7 +5216,7 @@ async function qpSetData(r) {
   S.qp.d = r;
 }
 // トップ指示の行（v0.43.0）
-function qpKgLine(x, cls, t) { return '<button class="qp-w ' + cls + '" type="button" data-kg="' + esc(x.recId) + '" title="' + esc(x.from + '　' + x.text) + '"><em>' + t + '</em><span class="no">トップ指示</span><span class="tx">' + esc(x.text) + '（' + esc(x.from) + '・' + esc(x.state) + '）</span><span class="who">' + esc(x.who || '担当未定') + '</span></button>'; }
+function qpKgLine(x, cls, t) { return '<button class="qp-w ' + cls + '" type="button" data-kg="' + esc(x.recId) + '" title="' + esc(x.from + '　' + x.text) + '"><em>' + t + '</em><span class="no">トップマネジメントの指示</span><span class="tx">' + esc(x.text) + '（' + esc(x.from) + '・' + esc(x.state) + '）</span><span class="who">' + esc(x.who || '担当未定') + '</span></button>'; }
 async function openQms(keep, focus) {
   const prev = keep && S.qp ? S.qp.f : null;
   let d; try { d = await run('getQmsPlan', S.asEmail, prev && prev.fy ? prev.fy : ''); } catch (e) { return; }
@@ -6093,7 +6093,7 @@ function kgTopCheck_(top) {
   const noText = top.filter(t => !String(t.text || '').trim()).length, noWho = top.filter(t => !String(t.who || '').trim()).length;
   const noNote = top.filter(t => t.carried && t.state !== '完了' && !String(t.note || '').trim()).length;
   const miss = [noText ? '指示の文 ' + noText + '件' : '', noWho ? '担当 ' + noWho + '件' : '', noNote ? 'この回の経過 ' + noNote + '件' : ''].filter(Boolean);
-  return ['トップ指示のフォロー' + (miss.length ? '（まだ ' + miss.join('・') + '）' : top.length ? '' : '（指示なし）'), !miss.length];
+  return ['トップマネジメントの指示のフォロー' + (miss.length ? '（まだ ' + miss.join('・') + '）' : top.length ? '' : '（指示なし）'), !miss.length];
 }
 function kgSideHtml() {
   const k = S.kge, c = kgChecks(), left = c.filter(x => !x[1]).length;
@@ -6138,7 +6138,7 @@ function renderKaigiEdit() {
       kgIn('製造工程不良分析', '製造工程不良分析', 'area', { rows: 4, extra: (d.links.mfg || []).map(x => ' <a class="kg-lnk" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.kind) + ' ↗</a>').join('') }) +
       kgIn('議題内容', '議題内容', 'area', { rows: 6, help: 'URLを書くと、議事録では押せる札になります。行頭の字下げもそのまま出ます。' }) +
       kgIn('トップ指示', 'トップマネジメント指示事項', 'area', { rows: 3, cls: 'top' }) + '</div></section>' +
-    '<section class="kg-es"><div class="eh"><span class="n">⑤</span><b>トップ指示のフォロー</b><small>終わっていない指示は「この回をコピー」で次の回へ引き継ぎます</small></div><div class="eb"><p class="kg-hint">会議中は上から順に「状況」と「経過」を直していくだけです。技術検討会で決まったことは「経過」に1行。今回の会議で出た指示は「＋ 指示を足す」で。</p><div id="kgTopBox">' + kgEditTop() + '</div></div></section>' +
+    '<section class="kg-es"><div class="eh"><span class="n">⑤</span><b>トップマネジメントの指示のフォロー</b><small>終わっていない指示は「この回をコピー」で次の回へ引き継ぎます</small></div><div class="eb"><p class="kg-hint">会議中は上から順に「状況」と「経過」を直していくだけです。技術検討会で決まったことは「経過」に1行。今回の会議で出た指示は「＋ 指示を足す」で。</p><div id="kgTopBox">' + kgEditTop() + '</div></div></section>' +
     '<section class="kg-es"><div class="eh"><span class="n">⑥</span><b>次回</b></div><div class="eb kg-g4">' +
       kgIn('次回開催日', '次回の開催日', 'date', { need: 1 }) + kgIn('次回開催時刻', '時刻', 'time') + kgIn('次回開催場所', '場所') + '<span class="kg-muted kg-note">QMS計画表の品質会議に開催予定として出ます</span></div></section>' +
     '</form><aside class="kg-side" id="kgSide">' + kgSideHtml() + '</aside></div>' +
@@ -6243,7 +6243,7 @@ function kgTopView(d) {
   const rows = top.map(t => '<tr' + (t.state === '完了' ? ' class="done"' : '') + '><td>' + esc(t.text) + (t.carried ? '<span class="kg-carry">引き継ぎ</span>' : '<span class="kg-new">この回</span>') + '<div class="kg-from">' + esc(t.from) + '</div></td>' +
     '<td>' + esc(t.who || '―') + '</td><td class="kg-c">' + kgTopDue(t) + '</td><td><span class="kg-ts ' + (KG_TOP_CLS[t.state] || 'todo') + '">' + (t.state === '完了' ? '✔ 完了' : esc(t.state)) + '</span></td>' +
     '<td class="kg-prog">' + (t.note ? '<div><span class="d">' + esc(md) + '</span>' + kgText(t.note) + '</div>' : '') + (t.hist || []).slice(0, 3).map(h => '<div class="old"><span class="d">' + esc(kgSlash(h.date)) + '</span>' + kgText(h.note) + '</div>').join('') + '</td></tr>').join('');
-  return '<div class="kg-sec kg-tf"><div class="kg-sh"><h2>トップ指示のフォロー</h2><small>終わっていない指示は次の回へ引き継ぎます</small></div>' +
+  return '<div class="kg-sec kg-tf"><div class="kg-sh"><h2>トップマネジメントの指示のフォロー</h2><small>終わっていない指示は次の回へ引き継ぎます</small></div>' +
     '<div class="kg-tfsum">' + sum.map(x => '<div class="' + x[2].trim() + '"><b>' + x[0] + '</b><small>' + x[1] + '</small></div>').join('') + '</div>' +
     '<div class="kg-scroll"><table class="kg-t kg-tft"><thead><tr><th style="width:32%">指示</th><th>担当</th><th class="kg-c">期限</th><th>状況</th><th style="width:30%">経過</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
 }
