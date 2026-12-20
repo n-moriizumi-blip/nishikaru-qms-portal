@@ -1105,6 +1105,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
     <section id="v-ledger" hidden></section>
     <section id="v-bulk" hidden></section>
     <section id="v-qms" hidden></section>
+    <section id="v-kaigi" hidden></section>
 
     <footer class="ver" id="verLabel"></footer>
   </main>
@@ -1113,7 +1114,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.39.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.40.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1341,7 +1342,8 @@ function go(v) {
   S.view = v;
   document.querySelectorAll('main>section').forEach(s => { s.hidden = s.id !== 'v-' + v; });
   if (v !== 'detail') clearInterval(S.zsTimer); // 是正・対策要求書の読み直しを止める
-  const navKey = v === 'detail' ? (S.back === 'bulk' ? 'approve' : S.back) : v === 'bulk' ? 'approve' : v === 'ledger' ? 'forms' : v;
+  if (v !== 'kaigi') { clearInterval(S.kgTimer); if (window.kgFlush_) kgFlush_(); } // 品質会議議事録の読み直しを止める
+  const navKey = v === 'detail' ? (S.back === 'bulk' ? 'approve' : S.back) : v === 'bulk' ? 'approve' : v === 'ledger' || v === 'kaigi' ? 'forms' : v;
   document.querySelectorAll('.nav').forEach(n => n.dataset.go === navKey ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'));
   window.scrollTo(0, 0);
 }
@@ -1406,9 +1408,9 @@ function renderHome() {
   const b = S.boot; if (!b) return;
   const todos = b.todos;
   // 列の振り分け：記入（記入・改善計画書・差し戻し）／確認（日ごとの確認・記録の確認・参加者の押印）／承認
-  const colOf = t => /^(entry|entryMulti|kaizen|ijou|returned|zesei|qms|draft)$/.test(t.kind) ? 'entry' : /^(confirm|bulkConfirm|participate|detail|zeseiC|qmsC)$/.test(t.kind) ? 'check' : 'approve';
-  const TAG = { draft: ['e', '書きかけ'], entryMulti: ['e', '記入'], entry: ['e', '記入'], kaizen: ['e', '記入'], ijou: ['e', '記入'], zesei: ['e', '記入'], qms: ['e', '報告'], qmsC: ['c', '確認'], qmsA: ['c', '承認'], detail: ['c', '記入'], ijouYear: ['c', '承認'], pmPlan: ['c', '承認'], returned: ['b', '差し戻し'], confirm: ['c', '確認'], zeseiC: ['c', '確認'], bulkConfirm: ['c', '確認'], participate: ['c', '押印'], approve: ['c', '承認'], zeseiA: ['c', '承認'], bulkApprove: ['c', '承認'] };
-  const BTN = { draft: '続きを書く', entryMulti: 'まとめて記入', entry: '記入する', kaizen: '記入する', ijou: '記入する', zesei: '開く', qms: '報告へ', qmsC: '確認へ', qmsA: '承認へ', detail: '入れる', ijouYear: '台帳を見る', pmPlan: '予定表へ', returned: '直す', confirm: '確認へ', zeseiC: '確認へ', bulkConfirm: 'まとめて確認へ', participate: '押印へ', approve: '承認へ', zeseiA: '承認へ', bulkApprove: 'まとめて承認へ' };
+  const colOf = t => /^(entry|entryMulti|kaizen|ijou|returned|zesei|qms|draft|kgInput)$/.test(t.kind) ? 'entry' : /^(confirm|bulkConfirm|participate|detail|zeseiC|qmsC)$/.test(t.kind) ? 'check' : 'approve';
+  const TAG = { kgInput: ['e', '記入'], draft: ['e', '書きかけ'], entryMulti: ['e', '記入'], entry: ['e', '記入'], kaizen: ['e', '記入'], ijou: ['e', '記入'], zesei: ['e', '記入'], qms: ['e', '報告'], qmsC: ['c', '確認'], qmsA: ['c', '承認'], detail: ['c', '記入'], ijouYear: ['c', '承認'], pmPlan: ['c', '承認'], returned: ['b', '差し戻し'], confirm: ['c', '確認'], zeseiC: ['c', '確認'], bulkConfirm: ['c', '確認'], participate: ['c', '押印'], approve: ['c', '承認'], zeseiA: ['c', '承認'], bulkApprove: ['c', '承認'] };
+  const BTN = { kgInput: '入れる', draft: '続きを書く', entryMulti: 'まとめて記入', entry: '記入する', kaizen: '記入する', ijou: '記入する', zesei: '開く', qms: '報告へ', qmsC: '確認へ', qmsA: '承認へ', detail: '入れる', ijouYear: '台帳を見る', pmPlan: '予定表へ', returned: '直す', confirm: '確認へ', zeseiC: '確認へ', bulkConfirm: 'まとめて確認へ', participate: '押印へ', approve: '承認へ', zeseiA: '承認へ', bulkApprove: 'まとめて承認へ' };
   const list = { entry: [], check: [], approve: [] };
   todos.forEach((t, i) => list[colOf(t)].push(i));
   const nBack = todos.filter(t => t.kind === 'returned').length;
@@ -1489,6 +1491,7 @@ function renderHome() {
     if (t.kind === 'entry') openEntry(t.formNo, { machineNo: t.machineNo, date: t.date, ym: t.ym });
     else if (t.kind === 'entryMulti') openMulti(t.formNo);
     else if (t.kind === 'draft') openGeneric(t.formNo, t.recordId);
+    else if (t.kind === 'kgInput') openKaigiInput(t.ym, 'home'); // 品質目標の実績（v0.40.0）
     else if (t.kind === 'kaizen') openKaizen(t.formNo, t.recordId);
     else if (t.kind === 'ijou') openIjou(t.formNo, { recordId: t.recordId });
     else if (t.kind === 'ijouYear') openIjouYear(t.fy);
@@ -1532,7 +1535,7 @@ function renderFormList() {
     return '<div class="group"><div class="group-title"><h2>' + esc(g) + '</h2><span>' + rows.length + '種類</span></div>' + '<div class="form-row form-head" aria-hidden="true"><span class="no">No.</span><span>帳票名・管理番号</span><span class="kind">記入のしかた</span><span class="freq">頻度</span><span class="act">使い方</span></div>' + rows.map(f => {
       const off = f.status && f.status !== '運用中';
       const kind = off ? '<span class="tag off">' + esc(f.status) + '</span>' : f.web ? '<span class="tag web">' + esc(f.app) + '</span>' : f.ext ? '<span class="tag ext">' + esc(f.app.replace('別アプリ：', '')) + '</span>' : '<span class="tag paper">紙で運用中</span>';
-      const act = off ? '' : f.web ? (f.no === 10 ? '<button class="btn" data-ledger="1">台帳を見る</button> ' : '') + (f.no === 10 && !S.boot.canLedger ? '' : '<button class="btn primary" data-form="' + f.no + '">記入する</button>')
+      const act = off ? '' : f.kaigi ? kgFormActs() : f.web ? (f.no === 10 ? '<button class="btn" data-ledger="1">台帳を見る</button> ' : '') + (f.no === 10 && !S.boot.canLedger ? '' : '<button class="btn primary" data-form="' + f.no + '">記入する</button>')
         : f.ext && f.extUrl ? '<a class="linkbtn" href="' + esc(f.extUrl) + '" target="_blank" rel="noopener">アプリを開く ↗</a>'
         : '<span class="code">' + (f.ext ? '別アプリで記入' : '紙の様式を使用') + '</span>';
       return '<div class="form-row"><span class="no">' + String(f.no).padStart(2, '0') + '</span><div class="nm"><div class="name">' + esc(f.name) + '</div><div class="code mono">' + esc(f.code) + ' ' + revBtn(f.no) + '</div></div><span class="kind">' + kind + '</span><span class="freq">' + esc(f.freq) + '</span><span class="act">' + act + '</span></div>';
@@ -1540,6 +1543,7 @@ function renderFormList() {
   }).join('');
   $('#formList').querySelectorAll('[data-form]').forEach(b => b.addEventListener('click', () => openEntry(+b.dataset.form)));
   $('#formList').querySelectorAll('[data-ledger]').forEach(b => b.addEventListener('click', () => openLedger()));
+  $('#formList').querySelectorAll('[data-kg]').forEach(b => b.addEventListener('click', () => kgGo(b.dataset.kg)));
 }
 
 /* ================= 設備台帳を見る ================= */
@@ -2930,7 +2934,8 @@ function dayDetailHtml(date) {
     '<div class="dnote"><b>備考</b>　' + (day.note ? esc(day.note) : 'なし') + '</div></div>';
 }
 async function openDetail(recordId, back) {
-  if (/^CAR-/.test(String(recordId))) { openZesei(recordId, back || 'records'); return; } // 是正・対策要求書は専用の画面（v0.27.0）
+  if (/^CAR-/.test(String(recordId))) { openZesei(recordId, back || 'records'); return; }
+  if (/^QM-/.test(String(recordId))) { openKaigi(recordId, back || 'records'); return; } // 品質会議議事録（v0.40.0） // 是正・対策要求書は専用の画面（v0.27.0）
   S.back = back || 'records';
   let rec, sheet = null;
   try {
@@ -5712,6 +5717,670 @@ function qpEditPlan(planId) {
   };
 }
 </script>
+
+<script>
+/* ================= No.4 品質会議議事録（段階① v0.40.0） =================
+   見本 https://claude.ai/artifact/PTxFmr7jevY4cX3S8WW4xv の ②議事録 ③品質目標の推移 ④実績の入力 ⑥作成・編集 */
+const KG_KIZU = [['キズ_チャック', 'チャックキズ'], ['キズ_回収時', '回収時キズ'], ['キズ_その他', 'その他キズ'], ['キズ_流動', '流動キズ'], ['キズ_加工', '加工キズ'], ['キズ_落下', '落下キズ']];
+const KG_MONTHS = ['6月', '7月', '8月', '9月', '10月', '11月', '12月', '1月', '2月', '3月', '4月', '5月'];
+
+function kgFormActs() {
+  const k = S.boot.kaigi || {};
+  return '<span class="kg-acts"><button class="btn primary" data-kg="view">議事録を見る</button><button class="btn" data-kg="trend">品質目標の推移</button>' +
+    (k.input ? '<button class="btn" data-kg="input">実績を入れる</button>' : '') + (k.write ? '<button class="btn" data-kg="edit">議事録の作成・編集</button>' : '') + '</span>';
+}
+function kgGo(what, back) {
+  if (what === 'view') openKaigi('', back || 'forms');
+  if (what === 'trend') openKaigiTrend(0, back || 'forms');
+  if (what === 'input') openKaigiInput('', back || 'forms');
+  if (what === 'edit') openKaigiEdit('', back || 'forms');
+}
+function kgBackBtn(back) {
+  const lbl = { home: 'ホーム', forms: '帳票一覧', records: '記録を探す', kaigi: '議事録' }[back] || '帳票一覧';
+  return '<button class="linkbtn" id="kgBack">← ' + lbl + 'へもどる</button>';
+}
+function kgWireBack(back) {
+  const b = $('#kgBack'); if (!b) return;
+  b.addEventListener('click', () => { if (back === 'home') { renderHome(); go('home'); } else if (back === 'records') openRecords(); else if (back === 'kaigi') openKaigi(S.kgLastId || '', 'forms'); else openForms(); });
+}
+function kgYm(ym) { return ym ? String(ym).slice(0, 4) + '年' + Number(String(ym).slice(5, 7)) + '月' : ''; }
+function kgMd(d) { return d ? Number(d.slice(5, 7)) + '月' + Number(d.slice(8, 10)) + '日' : ''; }
+function kgN(v) { const n = Number(String(v == null ? '' : v).replace(/[,，]/g, '')); return String(v == null ? '' : v).trim() === '' || !isFinite(n) ? null : n; }
+function kgComma(v) { const n = kgN(v); return n === null ? esc(v || '') : n.toLocaleString('ja-JP'); }
+// 文章：URLを押せる札に、行頭の字下げはそのまま（white-space:pre-wrap）
+function kgText(s) {
+  return esc(s || '').replace(/https?:\/\/[^\s<>「」（）()、。]+/g, u => {
+    const raw = u.replace(/&amp;/g, '&');
+    const lbl = /drive\/folders|drive\/u\/\d\/folders/.test(raw) ? 'ドライブのフォルダ' : /docs\.google\.com\/document/.test(raw) ? 'ドキュメント' : /docs\.google\.com\/spreadsheets/.test(raw) ? 'スプレッドシート' : /drive\.google\.com/.test(raw) ? 'ファイル' : 'リンク';
+    return '<a class="kg-lnk" href="' + esc(raw) + '" target="_blank" rel="noopener">' + lbl + ' ↗</a>';
+  });
+}
+function kgJudge(ok) { return ok === null || ok === undefined ? '' : '<span class="judge ' + (ok ? 'ok' : 'ng') + '">' + (ok ? '達成' : '未達') + '</span>'; }
+function kgVal(r) { return r.shown === '' ? '<span class="kg-muted">（まだ）</span>' : esc(String(r.shown)) + esc(r.unit) + (r.cum ? '<small class="kg-muted">（累計）</small>' : ''); }
+
+/* ---------- ② 議事録を見る ---------- */
+async function openKaigi(id, back) {
+  let d;
+  try { d = await run('getKaigi', id || '', S.asEmail); } catch (e) { return; }
+  S.kgv = { d: d, back: back || S.kgv && S.kgv.back || 'forms' };
+  S.kgLastId = d.id || '';
+  renderKaigi();
+  go('kaigi');
+}
+function kgDelta(cur, prev, unit) {
+  const c = kgN(cur), p = kgN(prev);
+  if (c === null) return '';
+  if (p === null) return '';
+  const d = p === 0 ? null : (c - p) / p * 100;
+  const tag = d === null ? '' : '<span class="kg-delta ' + (c > p ? 'bad' : 'good') + '">' + (c > p ? '↑ +' : '↓ ') + d.toFixed(1) + '%</span>';
+  return tag;
+}
+function kgKpis(d) {
+  const f = d.f, a = d.goals && d.goals.all;
+  const card = (label, val, unit, delta, prev) => '<div class="kg-kpi"><div class="l">' + label + '</div><div class="n">' + val + '<small>' + unit + '</small>' + delta + '</div>' + (prev !== undefined ? '<div class="d">前月 ' + prev + '</div>' : '') + '</div>';
+  const allCard = a ? card('全社目標｜' + esc(a.item) + '（' + esc(a.target) + '）', a.shown === '' ? '―' : esc(String(a.shown)), a.shown === '' ? '' : esc(a.unit),
+    a.ok === null ? '' : '<span class="kg-delta ' + (a.ok ? 'good' : 'bad') + '">' + (a.ok ? '↓ 目標達成' : '↑ 目標超過') + '</span>') : card('全社目標', '―', '', '');
+  const has = k => kgN(f[k]) !== null;
+  return '<div class="kg-kpis">' + allCard +
+    card('不良件数', has('社内不良件数') ? kgComma(f['社内不良件数']) : '―', has('社内不良件数') ? '件' : '', kgDelta(f['社内不良件数'], f['前月社内不良件数']), has('前月社内不良件数') ? kgComma(f['前月社内不良件数']) + '件' : '―') +
+    card('不良個数', has('不良個数') ? kgComma(f['不良個数']) : '―', has('不良個数') ? '個' : '', kgDelta(f['不良個数'], f['前月不良個数']), has('前月不良個数') ? kgComma(f['前月不良個数']) + '個' : '―') +
+    card('不良金額', has('不良金額') ? kgComma(f['不良金額']) : '―', has('不良金額') ? '円' : '', kgDelta(f['不良金額'], f['前月不良金額']), has('前月不良金額') ? kgComma(f['前月不良金額']) + '円' : '―') + '</div>';
+}
+function kgRowsTable(rows) {
+  if (!rows.length) return '<p class="kg-none">なし</p>';
+  return '<table class="kg-t fx"><colgroup><col class="c-name"><col><col class="c-num"><col class="c-num"><col class="c-pdf"></colgroup><thead><tr><th>社名</th><th>不具合内容</th><th class="num">NG個数</th><th class="num">金額</th><th>詳細</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td>' + esc(r['社名']) + '</td><td>' + esc(r['内容']) + '</td><td class="num">' + (r['NG個数'] !== '' || r['検査数'] !== '' ? kgComma(r['NG個数']) + (r['検査数'] !== '' ? '/' + kgComma(r['検査数']) : '') + '個' : '') + '</td><td class="num">' + (r['金額'] !== '' ? kgComma(r['金額']) + '円' : '') + '</td><td>' +
+      (r['詳細PDF'] ? '<a class="kg-lnk" href="' + esc(r['詳細PDF']) + '" target="_blank" rel="noopener">📄 詳細PDF</a>' : '') + '</td></tr>').join('') + '</tbody></table>';
+}
+function kgKizuStrip(f) {
+  const vals = KG_KIZU.filter(([k]) => k !== 'キズ_落下' || f[k] !== undefined).map(([k, l]) => [l, kgN(f[k])]);
+  const sum = vals.reduce((s, v) => s + (v[1] || 0), 0);
+  return '<div class="kg-kizu" aria-label="キズ内訳"><div class="kh">キズ内訳<small>計' + sum + '件</small></div>' +
+    vals.map(([l, v]) => '<div class="kc' + (v ? '' : ' z') + '"><span>' + l + '</span><b>' + (v === null ? '―' : v + '件') + '</b></div>').join('') + '</div>';
+}
+function kgStampsHtml(st) {
+  return '<div class="kg-stamps" aria-label="承認の印">' + st.map(s => '<div class="kg-st"><div class="h">' + s.role + '</div><div class="b' + (s.name ? '' : ' wait') + '">' +
+    (s.name ? (s.info ? dateStamp(s.info, String(s.date || '').replace(/-/g, '.'), 66) : esc(s.name)) : (s.note === 'Excel' ? '<small>Excelの<br>時代の回</small>' : '')) + '</div></div>').join('') + '</div>';
+}
+function renderKaigi() {
+  const v = S.kgv, d = v.d, el = $('#v-kaigi');
+  if (!d.list || !d.list.length) {
+    el.innerHTML = kgBackBtn(v.back) + '<h1 class="kg-h1">品質会議議事録</h1><p class="empty">まだ議事録がありません。</p>' + (d.canWrite ? '<button class="btn primary" id="kgToEdit">議事録の作成・編集へ</button>' : '');
+    kgWireBack(v.back); const b = $('#kgToEdit'); if (b) b.onclick = () => openKaigiEdit('', 'kaigi'); return;
+  }
+  const f = d.f, i = d.list.findIndex(x => x.id === d.id), older = d.list[i + 1], newer = d.list[i - 1];
+  const stateTag = d.state === '承認済み' ? '<span class="kg-state ok">承認済み</span>' : '<span class="kg-state w">' + (d.state === '記入中' ? '書きかけ' : esc(d.state)) + '</span>';
+  const g = d.goals || { depts: [] };
+  el.innerHTML = '<div class="kg-top">' + kgBackBtn(v.back) + '</div>' +
+    '<div class="kg-nav"><button class="btn sm" id="kgOlder"' + (older ? '' : ' disabled') + '>◀ ' + (older ? '第' + older.no + '回' : '前の回') + '</button>' +
+    '<select id="kgPick" aria-label="回を選ぶ">' + d.list.map(x => '<option value="' + esc(x.id) + '"' + (x.id === d.id ? ' selected' : '') + '>第' + x.no + '回（' + kgYm(x.ym) + '分）' + (x.state !== '承認済み' ? '・書きかけ' : '') + '</option>').join('') + '</select>' +
+    '<button class="btn sm" id="kgNewer"' + (newer ? '' : ' disabled') + '>' + (newer ? '第' + newer.no + '回' : '次の回') + ' ▶</button>' +
+    '<button class="btn sm kg-right" id="kgTrend">品質目標の推移</button></div>' +
+    '<div class="kg-mh"><div><div class="eyebrow">品質会議 ・ 毎月　' + esc(d.code) + '</div><h1 class="kg-h1">第' + esc(f['回数']) + '回 品質会議議事録 ' + stateTag + '</h1>' +
+    '<div class="kg-meta"><span>対象 <b>' + kgYm(f['対象年月']) + '</b></span><span>開催 <b>' + esc(f['開催日'] || '') + ' ' + esc(f['開催時刻'] || '') + '</b></span><span>場所 <b>' + esc(f['開催場所'] || '') + '</b></span><span>司会 <b>' + esc(f['司会'] || '') + '</b></span><span>出席 <b>' + esc(f['出席者'] || '') + '</b></span><span>欠席 <b>' + esc(f['欠席者'] || 'なし') + '</b></span></div></div>' +
+    kgStampsHtml(d.stamps || []) + '</div>' +
+    kgKpis(d) +
+    '<div class="kg-sec"><div class="kg-sh"><h2>部署別 品質目標</h2>' + (g.fy ? '<small>' + g.fy + '年度</small>' : '') + '</div>' +
+    (g.depts.length ? '<table class="kg-t"><thead><tr><th>部署</th><th>重点目標項目</th><th>目標値</th><th class="num">実績</th><th>状況</th></tr></thead><tbody>' +
+      g.depts.map(r => '<tr><td>' + esc(r.dept) + '</td><td>' + esc(r.item) + '</td><td>' + esc(r.target) + '</td><td class="num">' + kgVal(r) + '</td><td>' + kgJudge(r.ok) + '</td></tr>').join('') + '</tbody></table>' : '<p class="kg-none">この年度の目標が帳票マスタ「品質目標」にありません</p>') + '</div>' +
+    '<div class="kg-sec"><div class="kg-sh"><h2>客先クレーム内容</h2></div>' + kgRowsTable(d.claims) + '</div>' +
+    '<div class="kg-sec"><div class="kg-sh"><h2>社内不具合内容</h2><small>（不良率10%以上）</small></div>' + kgRowsTable(d.defects) + kgKizuStrip(f) +
+      (f['メモ'] ? '<p class="kg-memo">' + esc(f['メモ']) + '</p>' : '') + '</div>' +
+    '<div class="kg-sec"><div class="kg-sh"><h2>進捗確認</h2></div><div class="kg-txt big">' + (kgText(f['進捗確認']) || '<span class="kg-muted">（なし）</span>') + '</div></div>' +
+    '<div class="kg-sec"><div class="kg-sh"><h2>製造工程不良分析</h2><span class="kg-links">' + (d.links.mfg || []).map(x => '<a class="kg-lnk" href="' + esc(x.url) + '" target="_blank" rel="noopener">📄 ' + esc(x.kind) + '</a>').join('') + '</span></div><div class="kg-txt">' + (kgText(f['製造工程不良分析']) || '<span class="kg-muted">（なし）</span>') + '</div></div>' +
+    '<div class="kg-sec"><div class="kg-sh"><h2>議題内容</h2></div><div class="kg-txt">' + (kgText(f['議題内容']) || '<span class="kg-muted">（なし）</span>') + '</div></div>' +
+    '<div class="kg-sec kg-topbox"><div class="lb">トップマネジメント指示事項</div><div class="kg-pre">' + (kgText(f['トップ指示']) || '<span class="kg-muted">（なし）</span>') + '</div></div>' +
+    '<div class="kg-foot"><span><b>次回開催：' + (f['次回開催日'] ? esc(f['次回開催日']) + ' ' + esc(f['次回開催時刻'] || '') + (f['次回開催場所'] ? '・' + esc(f['次回開催場所']) : '') : '未定') + '</b></span><span>保管期間：15年　' + esc(d.code) + '</span></div>' +
+    '<div class="kg-toolbar">' + (d.canWrite ? '<button class="btn" id="kgEdit">議事録を編集</button><small class="kg-muted">「議事録を編集」は作成担当の人にだけ出ます</small>' : '') + '</div>';
+  kgWireBack(v.back);
+  $('#kgPick').onchange = e => openKaigi(e.target.value, v.back);
+  if (older) $('#kgOlder').onclick = () => openKaigi(older.id, v.back);
+  if (newer) $('#kgNewer').onclick = () => openKaigi(newer.id, v.back);
+  $('#kgTrend').onclick = () => openKaigiTrend(0, 'kaigi');
+  const e = $('#kgEdit'); if (e) e.onclick = () => openKaigiEdit(d.id, 'kaigi');
+}
+
+/* ---------- ③ 品質目標の推移 ---------- */
+async function openKaigiTrend(fy, back) {
+  let d;
+  try { d = await run('getKaigiTrend', fy || 0, S.asEmail); } catch (e) { return; }
+  S.kgt = { d: d, back: back || 'forms' };
+  renderKaigiTrend();
+  go('kaigi');
+}
+function kgChart(g, months) {
+  const W = 640, H = 170, L = 38, R = 12, T = 14, B = 26;
+  const vals = g.cum ? g.cumul : g.monthly;
+  const nums = vals.filter(v => v !== '').map(Number), tnum = g.tnum === '' ? null : Number(g.tnum);
+  const isPct = g.unit === '%';
+  const top = Math.max(tnum || 0, ...(nums.length ? nums : [0]), isPct ? 0.5 : 1);
+  let step;
+  if (isPct) { const raw = top * 1.2 / 4; const p = Math.pow(10, Math.floor(Math.log10(raw))); step = [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= raw); }
+  else step = Math.max(1, Math.ceil(top * 1.2 / 4)); // 件数は整数の目盛りだけ
+  const mx = step * Math.ceil(top * 1.2 / step);
+  const x = i => L + i * (W - L - R) / 11, y = v => T + (H - T - B) * (1 - v / mx);
+  const ticks = []; for (let v = 0; v <= mx + 1e-9; v += step) ticks.push(Math.round(v * 1000) / 1000);
+  const pts = vals.map((v, i) => v === '' ? null : [x(i), y(Number(v)), v, i]).filter(Boolean);
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + esc(g.dept) + 'の推移">' +
+    ticks.map(v => '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#E4E8E5"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="10" fill="#56626C">' + v + '</text>').join('') +
+    KG_MONTHS.map((m, i) => '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10" fill="#56626C">' + m + '</text>').join('');
+  if (tnum !== null) svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(tnum) + '" y2="' + y(tnum) + '" stroke="#BE3A22" stroke-width="2" stroke-dasharray="6 4"/><text x="' + (W - R) + '" y="' + (y(tnum) - 5) + '" text-anchor="end" font-size="10" fill="#BE3A22" font-weight="700">目標 ' + tnum + '</text>';
+  if (g.cum) svg += g.monthly.map((v, i) => v !== '' && Number(v) > 0 ? '<rect x="' + (x(i) - 9) + '" y="' + y(Number(v)) + '" width="18" height="' + (y(0) - y(Number(v))) + '" rx="3" fill="#C9D3DD"/>' : '').join('');
+  if (pts.length > 1) svg += '<polyline points="' + pts.map(p => p[0] + ',' + p[1]).join(' ') + '" fill="none" stroke="#1C3D60" stroke-width="2"/>';
+  svg += pts.map(p => { const over = tnum !== null && Number(p[2]) > tnum; const tip = months[p[3]] ? KG_MONTHS[p[3]] + '：' + (g.cum ? 'その月 ' + g.monthly[p[3]] + g.unit + '・累計 ' + p[2] + g.unit : p[2] + g.unit) + (over ? '（目標を超えた）' : '') : '';
+    return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4.5" fill="' + (over ? '#BE3A22' : '#1C3D60') + '" stroke="#fff" stroke-width="2"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="14" fill="transparent" data-tip="' + esc(tip) + '" tabindex="0"/>'; }).join('');
+  return svg + '</svg>';
+}
+function renderKaigiTrend() {
+  const v = S.kgt, d = v.d, el = $('#v-kaigi');
+  const yi = d.years.indexOf(d.fy), prev = d.years[yi - 1], next = d.years[yi + 1];
+  const lastIdx = g => { const a = g.cum ? g.cumul : g.monthly; for (let i = a.length - 1; i >= 0; i--) if (a[i] !== '') return i; return -1; };
+  el.innerHTML = '<div class="kg-top">' + kgBackBtn(v.back) + '</div><div class="eyebrow">品質会議</div><h1 class="kg-h1">' + d.fy + '年度 品質目標の推移</h1>' +
+    '<div class="kg-nav"><button class="btn sm" id="kgPrevY"' + (prev ? '' : ' disabled') + '>◀ ' + (prev ? prev + '年度' : '前の年度') + '</button><button class="btn sm" id="kgNextY"' + (next ? '' : ' disabled') + '>' + (next ? next + '年度' : '次の年度') + ' ▶</button></div>' +
+    '<div class="kg-legend"><span><i></i>実績（「年○件以下」の目標は6月からの累計）</span><span><b class="kg-bar"></b>その月の件数（累計の目標だけ）</span><span><i class="tgt"></i>目標</span><span>点に指を当てると数字が出ます</span></div>' +
+    '<div class="kg-gcards">' + d.goals.map(g => {
+      const li = lastIdx(g), arr = g.cum ? g.cumul : g.monthly, last = li >= 0 ? arr[li] : '';
+      const ok = last === '' || g.tnum === '' ? null : Number(last) <= Number(g.tnum);
+      return '<div class="kg-gc"><div class="info"><div class="dp">' + esc(g.dept) + '</div><div class="it">' + esc(g.item) + '</div><div class="tg">目標 <b>' + esc(g.target) + '</b>' + (g.cum ? '（累計）' : '') + '</div>' +
+        '<div class="now">' + (last === '' ? '―' : esc(String(last)) + '<small>' + esc(g.unit) + '</small>') + ' ' + kgJudge(ok) + '</div><div class="it">' + (li >= 0 ? KG_MONTHS[li] + (g.cum ? 'までの累計' : '') : 'まだ実績がありません') + '</div></div>' +
+        '<div class="chart">' + kgChart(g, d.months) + '<div class="kg-tip"></div></div></div>';
+    }).join('') + '</div>';
+  kgWireBack(v.back);
+  if (prev) $('#kgPrevY').onclick = () => openKaigiTrend(prev, v.back);
+  if (next) $('#kgNextY').onclick = () => openKaigiTrend(next, v.back);
+  el.querySelectorAll('[data-tip]').forEach(c => {
+    const box = c.closest('.chart'), tip = box.querySelector('.kg-tip');
+    const on = () => { const r = c.getBoundingClientRect(), b = box.getBoundingClientRect(); tip.textContent = c.dataset.tip; tip.style.left = (r.left + r.width / 2 - b.left) + 'px'; tip.style.top = (r.top - b.top + 6) + 'px'; tip.hidden = false; };
+    const off = () => { tip.hidden = true; };
+    c.addEventListener('mouseenter', on); c.addEventListener('focus', on); c.addEventListener('mouseleave', off); c.addEventListener('blur', off); c.addEventListener('click', on);
+  });
+}
+
+/* ---------- ④ 品質目標の実績を入れる（各部署の担当者） ---------- */
+async function openKaigiInput(ym, back) {
+  let d;
+  try { d = await run('getKaigiInput', ym || '', S.asEmail); } catch (e) { return; }
+  S.kgi = { d: d, back: back || (S.kgi && S.kgi.back) || 'forms' };
+  renderKaigiInput();
+  go('kaigi');
+}
+function kgYmAdd(ym, n) { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function renderKaigiInput() {
+  const v = S.kgi, d = v.d, el = $('#v-kaigi'), mo = Number(d.ym.slice(5, 7));
+  const def = kgYmAdd(S.boot.today.slice(0, 7), -1);
+  const ro = d.locked;
+  el.innerHTML = '<div class="kg-top">' + kgBackBtn(v.back) + '</div><div class="eyebrow">品質会議</div><h1 class="kg-h1">品質目標の実績を入れる</h1>' +
+    '<div class="kg-nav"><button class="btn sm" id="kgPrevM">◀ ' + Number(kgYmAdd(d.ym, -1).slice(5)) + '月分</button><b class="kg-navym">' + kgYm(d.ym) + '分</b>' +
+    '<button class="btn sm" id="kgNextM"' + (d.ym >= def ? ' disabled' : '') + '>' + Number(kgYmAdd(d.ym, 1).slice(5)) + '月分 ▶</button></div>' +
+    (d.deadline ? '<p class="kg-due">' + kgMd(d.meetingDate) + 'の品質会議の3日前（<b>' + kgMd(d.deadline) + '</b>）までに入れてください。</p>' : '<p class="kg-due">次の品質会議の前までに入れてください。</p>') +
+    '<div class="kg-inbox"><div class="hd"><b>' + mo + '月の品質目標の実績</b><span>' + esc(S.boot.me.name) + '</span></div>' +
+    d.depts.map(x => '<div class="kg-inrow"><div><b>' + esc(x.dept) + '　' + esc(x.item) + '</b><div class="gl">目標 ' + esc(x.target) + (x.cum ? '（6月からの累計で判定）' : '') + '</div>' +
+      '<div class="kg-hist" aria-label="これまでの実績">' + x.hist.map(h => '<span>' + Number(h.ym.slice(5)) + '月 ' + (h.v === '' ? '－' : h.v) + '</span>').join('') + '</div>' +
+      (x.by ? '<div class="gl">入れた人：' + esc(x.by) + '（' + esc(fmtAt(x.at)) + '）</div>' : '') + '</div>' +
+      '<div><input type="number" min="0" step="' + (x.unit === '%' ? '0.001' : '1') + '" inputmode="decimal" data-dept="' + esc(x.dept) + '" aria-label="' + esc(x.dept) + 'の' + mo + '月の実績" value="' + esc(String(x.value)) + '"' + (ro ? ' disabled' : '') + '><div class="u">' + esc(x.unit) + '</div></div></div>').join('') +
+    '<div class="kg-lock">' + (ro ? 'この月の議事録はもう承認されているため、直せません。' : '入れられるのは自分の部署の実績だけです。議事録のほかの欄は見るだけです。') + '</div>' +
+    '<div class="kg-inft"><small class="kg-muted">保存すると議事録の「部署別 品質目標」にすぐ出ます。会議の議事録が承認される前なら、あとから直せます。</small>' + (ro ? '' : '<button class="btn primary" id="kgSaveAct">保存する</button>') + '</div></div>';
+  kgWireBack(v.back);
+  $('#kgPrevM').onclick = () => openKaigiInput(kgYmAdd(d.ym, -1), v.back);
+  if (d.ym < def) $('#kgNextM').onclick = () => openKaigiInput(kgYmAdd(d.ym, 1), v.back);
+  const s = $('#kgSaveAct');
+  if (s) s.onclick = async () => {
+    const values = {}; let bad = '';
+    el.querySelectorAll('input[data-dept]').forEach(i => { const t = i.value.trim(); if (t !== '' && !(Number(t) >= 0)) bad = i.dataset.dept; values[i.dataset.dept] = t; });
+    if (bad) { toast(bad + 'の実績は0以上の数で入れてください', true); return; }
+    try { S.kgi.d = await run('saveKaigiActuals', { ym: d.ym, values: values }, S.asEmail); } catch (e) { return; }
+    toast(mo + '月分の実績を保存しました'); renderKaigiInput(); boot(true);
+  };
+}
+
+/* ---------- ⑥ 議事録の作成・編集（作成担当） ---------- */
+async function openKaigiEdit(id, back) {
+  let d;
+  try { d = await run('getKaigiEdit', id || '', S.asEmail); } catch (e) { return; }
+  S.kge = { d: d, back: back || (S.kge && S.kge.back) || 'forms', saved: Object.assign({}, d.f), dirty: {}, rowQ: {}, q: Promise.resolve(), timer: null, status: '' };
+  renderKaigiEdit();
+  go('kaigi');
+  clearInterval(S.kgTimer);
+  S.kgTimer = setInterval(kgPoll_, 30000);
+}
+const KG_TEXTS = [['進捗確認', 7], ['製造工程不良分析', 4], ['議題内容', 6], ['トップ指示', 3]];
+function kgIn(key, label, type, o) {
+  const k = S.kge, val = k.d.f[key] == null ? '' : k.d.f[key];
+  o = o || {};
+  const ro = !k.d.editable;
+  if (type === 'area') return '<label class="kg-ta' + (o.cls ? ' ' + o.cls : '') + '">' + label + (o.extra || '') + '<textarea data-k="' + key + '" rows="' + (o.rows || 4) + '"' + (ro ? ' readonly' : '') + '>' + esc(val) + '</textarea>' + (o.help ? '<small>' + o.help + '</small>' : '') + '</label>';
+  if (type === 'people') return '<label>' + label + '<input data-k="' + key + '" list="kgPeople" value="' + esc(val) + '"' + (ro ? ' readonly' : '') + '></label>';
+  return '<label>' + label + '<input data-k="' + key + '" type="' + (type || 'text') + '"' + (o.num ? ' inputmode="numeric" class="mono r"' : '') + ' value="' + esc(val) + '"' + (o.need && !val ? ' data-need="1"' : '') + (ro ? ' readonly' : '') + '></label>';
+}
+function kgEditRows(kind) {
+  const k = S.kge, rows = kind === 'CC' ? k.d.claims : k.d.defects, ro = !k.d.editable;
+  return '<table class="kg-t kg-et"><thead><tr><th>' + (kind === 'CC' ? '社名' : '社名・工程') + '</th><th>' + (kind === 'CC' ? '不具合内容' : '内容') + '</th><th class="num">NG</th><th class="num">検査数</th><th class="num">単価</th><th class="num">金額</th><th>詳細PDF</th><th></th></tr></thead><tbody>' +
+    (rows.length ? rows.map(r => '<tr data-rid="' + esc(r.id) + '">' + ['社名', '内容'].map(c => '<td><input data-c="' + c + '" value="' + esc(r[c]) + '"' + (ro ? ' readonly' : '') + '></td>').join('') +
+      ['NG個数', '検査数', '単価', '金額'].map(c => '<td><input data-c="' + c + '" class="r mono" inputmode="numeric" value="' + esc(r[c]) + '"' + (ro ? ' readonly' : '') + '></td>').join('') +
+      '<td class="kg-pdfc">' + (r['詳細PDF'] ? '<a class="kg-lnk" href="' + esc(r['詳細PDF']) + '" target="_blank" rel="noopener">PDF</a>' : '<span class="kg-muted">なし</span>') + (ro ? '' : ' <button type="button" class="btn sm" data-pick="' + kind + '">' + (r['詳細PDF'] ? '変える' : '選ぶ') + '</button>') + '</td>' +
+      '<td>' + (ro ? '' : '<button type="button" class="kg-x" data-del aria-label="この行を消す">×</button>') + '</td></tr>').join('') : '<tr><td colspan="8" class="kg-muted">行がありません</td></tr>') +
+    '</tbody></table>' + (ro ? '' : '<button class="btn sm" type="button" data-add="' + kind + '">＋ 行を足す</button>');
+}
+function kgDeptTable() {
+  const k = S.kge, g = k.d.goals || { depts: [] }, rows = (g.all ? [g.all] : []).concat(g.depts);
+  if (!rows.length) return '<p class="kg-none">この年度の目標が帳票マスタ「品質目標」にありません</p>';
+  return '<table class="kg-t"><thead><tr><th>部署</th><th>目標</th><th class="num">実績</th><th>入れた人</th></tr></thead><tbody>' + rows.map(r => {
+    const miss = r.value === '' && !r.auto;
+    return '<tr' + (miss ? ' class="miss"' : '') + '><td>' + esc(r.dept) + '</td><td>' + esc(r.target) + '</td><td class="num">' +
+      (r.auto ? (r.value === '' ? '－' : esc(String(r.value))) : miss && k.d.canFill ? '<input class="r mono kg-fill" data-fill="' + esc(r.dept) + '" placeholder="まだ" aria-label="' + esc(r.dept) + 'の実績（代わりに入れる）">' : r.value === '' ? '－' : esc(String(r.value))) + '</td><td>' +
+      (r.auto ? '<span class="kg-muted">品質保証と同じ（自動）</span>' : miss ? '<b class="kg-shu">まだ</b>　' + esc(r.staff.join('・')) + ' さん' : esc(r.by) + '（' + esc(String(r.at).slice(5, 10).replace('-', '/')) + '）') + '</td></tr>';
+  }).join('') + '</tbody></table>' + (k.d.canFill ? '<div class="kg-fillbar"><small class="kg-muted">森泉さんは、まだの部署の実績をここで代わりに入れられます。</small><button class="btn sm" type="button" id="kgFillSave">代わりに入れた実績を保存</button></div>' : '');
+}
+function kgChecks() {
+  const k = S.kge, f = k.d.f, g = k.d.goals || { depts: [] };
+  const missDept = g.depts.filter(r => r.value === '' && !r.auto).map(r => r.dept);
+  return [
+    ['開催', !!(f['回数'] && f['対象年月'] && f['開催日'])],
+    ['数字と明細', kgN(f['不良金額']) !== null && kgN(f['社内不良件数']) !== null],
+    ['部署の実績' + (missDept.length ? '（まだ ' + missDept.join('・') + '）' : ''), !missDept.length],
+    ['会議の内容', !!(f['進捗確認'] || f['議題内容'])],
+    ['次回の開催日', !!f['次回開催日']]
+  ];
+}
+function kgSideHtml() {
+  const k = S.kge, c = kgChecks(), left = c.filter(x => !x[1]).length;
+  return '<div class="kg-box"><div class="sv"><span id="kgSaved">' + esc(k.status || (k.d.editable ? '自動で保存します' : '')) + '</span>' + (k.d.editable ? '<button class="btn sm" type="button" id="kgSaveNow">途中保存</button>' : '') + '</div><small>作成担当4人のだれが続きを書いても大丈夫です。同じ欄を同時に直したときは確認が出ます。</small></div>' +
+    '<div class="kg-box"><h2>提出の前に</h2><ul class="kg-chk">' + c.map(x => '<li class="' + (x[1] ? 'ok' : 'no') + '">' + (x[1] ? '✔ ' : '！ ') + esc(x[0]) + '</li>').join('') + '</ul></div>' +
+    '<div class="kg-box"><h2>提出したあとの流れ</h2><ol class="kg-flow"><li><b>作成の印</b><small>提出すると作成者の日付印</small></li><li><b>照査</b><small>山浦 由紀 さん</small></li><li><b>承認</b><small>上原 大輔 さん</small></li><li><b>全員に公開・PDF</b><small>QMS計画表のその月の品質会議が「済」に</small></li></ol></div>' +
+    '<div class="kg-box"><button class="btn primary big" type="button" disabled>提出する（作成の印を押す）</button><small>' + (left ? 'まだの項目が ' + left + 'つあります。' : '') + '提出・照査・承認は次の段階で入ります（いまは試験中）。</small></div>';
+}
+function renderKaigiEdit() {
+  const k = S.kge, d = k.d, el = $('#v-kaigi');
+  if (!d.id) {
+    el.innerHTML = '<div class="kg-top">' + kgBackBtn(k.back) + '</div><h1 class="kg-h1">議事録の作成・編集</h1><p class="empty">まだ議事録がありません。</p><button class="btn primary" id="kgBlank">＋ 空の回を作る</button>';
+    kgWireBack(k.back); $('#kgBlank').onclick = () => kgCreate('blank'); return;
+  }
+  const f = d.f, ro = !d.editable;
+  const stateTag = d.state === '承認済み' ? '<span class="kg-state ok">承認済み</span>' : '<span class="kg-state w">書きかけ</span>';
+  const kz = KG_KIZU.map(([key, l]) => kgIn(key, l.replace('キズ', ''), 'text', { num: 1 })).join('');
+  el.innerHTML = '<div class="kg-top">' + kgBackBtn(k.back) + '</div><div class="eyebrow">品質会議 ・ 作成担当（森泉・上原・山浦・矢花）だけ</div>' +
+    '<div class="kg-nav"><select id="kgEPick" aria-label="編集する回を選ぶ">' + d.list.map(x => '<option value="' + esc(x.id) + '"' + (x.id === d.id ? ' selected' : '') + '>第' + x.no + '回（' + kgYm(x.ym) + '分）' + (x.state === '承認済み' ? '・承認済み' : '・書きかけ') + '</option>').join('') + '</select>' +
+    '<button class="btn sm primary" type="button" id="kgCopy">この回をコピーして次回を作る</button><button class="btn sm" type="button" id="kgBlank">＋ 空の回を作る</button>' +
+    (d.editable ? '<button class="btn sm kg-right kg-danger" type="button" id="kgDel">この書きかけを消す</button>' : '') + '</div>' +
+    '<p class="kg-hint">「この回をコピーして次回を作る」：回数＋1・対象の月＋1・<b>開催日はこの回の「次回の開催日」</b>。場所・時刻・司会・出席・数字・文章の欄・明細の行はそのまま写し、詳細PDFと次回の開催日だけ空にします（今までのアプリと同じ）。</p>' +
+    '<h1 class="kg-h1">第' + esc(f['回数'] || '') + '回 品質会議議事録の作成・編集 ' + stateTag + '</h1>' +
+    (ro ? '<p class="kg-ro">承認済みの回は編集できません（見るだけ）。直すときは、次の段階で入る「差し戻し」を使います。</p>' : '') +
+    '<div class="kg-edgrid"><form class="kg-ed" onsubmit="return false"><datalist id="kgPeople">' + (d.people || []).map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
+    '<section class="kg-es"><div class="eh"><span class="n">①</span><b>開催</b></div><div class="eb kg-g4">' +
+      kgIn('回数', '回数', 'text', { num: 1 }) + kgIn('対象年月', '対象の月', 'month') + kgIn('開催日', '開催日', 'date', { need: 1 }) + kgIn('開催時刻', '時刻', 'time') +
+      kgIn('開催場所', '場所') + kgIn('司会', '司会', 'people') + kgIn('出席者', '出席') + kgIn('欠席者', '欠席') + '</div></section>' +
+    '<section class="kg-es"><div class="eh"><span class="n">②</span><b>数字と明細</b><small>自動取得で入ります</small></div><div class="eb">' +
+      (ro ? '' : '<div class="kg-auto"><div><b>CC/KP管理台帳から自動取得</b><small>' + kgYm(f['対象年月']) + 'の 不良金額・不良個数・社内不良件数・キズ内訳・客先クレームと社内不具合の明細。前の月の数字も。' + (f['自動取得日時'] ? '前に取得：' + esc(fmtAt(f['自動取得日時'])) : 'まだ取得していません') + '</small></div><button class="btn primary" type="button" id="kgAuto">自動取得する</button></div>') +
+      '<div class="kg-g4 kg-mt">' + kgIn('不良金額', '不良金額（円）', 'text', { num: 1 }) + kgIn('不良個数', '不良個数', 'text', { num: 1 }) + kgIn('社内不良件数', '社内不良件数', 'text', { num: 1 }) + '<span></span>' +
+      kgIn('前月不良金額', '前の月の不良金額', 'text', { num: 1 }) + kgIn('前月不良個数', '前の月の不良個数', 'text', { num: 1 }) + kgIn('前月社内不良件数', '前の月の社内不良件数', 'text', { num: 1 }) + '</div>' +
+      '<div class="kg-kz"><span>キズ内訳</span>' + kz + '</div>' +
+      '<div class="kg-sub">客先クレーム内容' + (d.links.claimFolder ? ' <a class="kg-lnk" href="' + esc(d.links.claimFolder) + '" target="_blank" rel="noopener">' + Number(String(f['対象年月']).slice(5)) + '月のCCフォルダ ↗</a>' : '') + '</div><div id="kgRowsCC">' + kgEditRows('CC') + '</div>' +
+      '<div class="kg-sub">社内不具合内容（不良率10%以上）' + (d.links.defectFolder ? ' <a class="kg-lnk" href="' + esc(d.links.defectFolder) + '" target="_blank" rel="noopener">' + Number(String(f['対象年月']).slice(5)) + '月のKPフォルダ ↗</a>' : '') + '</div><div id="kgRowsKP">' + kgEditRows('KP') + '</div>' +
+      '<p class="kg-hint">金額は NG×単価 で自動で入ります（直すこともできます）。詳細PDFは「選ぶ」で、その月のフォルダの中から選べます。</p></div></section>' +
+    '<section class="kg-es"><div class="eh"><span class="n">③</span><b>部署別 品質目標（' + Number(String(f['対象年月']).slice(5)) + '月の実績）</b></div><div class="eb" id="kgDept">' + kgDeptTable() +
+      '<p class="kg-hint">実績は各部署の担当者が入れます。ここでは「だれがまだか」を確かめられます。</p></div></section>' +
+    '<section class="kg-es"><div class="eh"><span class="n">④</span><b>会議の内容</b></div><div class="eb">' +
+      kgIn('進捗確認', '進捗確認', 'area', { rows: 7 }) +
+      kgIn('製造工程不良分析', '製造工程不良分析', 'area', { rows: 4, extra: (d.links.mfg || []).map(x => ' <a class="kg-lnk" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.kind) + ' ↗</a>').join('') }) +
+      kgIn('議題内容', '議題内容', 'area', { rows: 6, help: 'URLを書くと、議事録では押せる札になります。行頭の字下げもそのまま出ます。' }) +
+      kgIn('トップ指示', 'トップマネジメント指示事項', 'area', { rows: 3, cls: 'top' }) + '</div></section>' +
+    '<section class="kg-es"><div class="eh"><span class="n">⑤</span><b>次回</b></div><div class="eb kg-g4">' +
+      kgIn('次回開催日', '次回の開催日', 'date', { need: 1 }) + kgIn('次回開催時刻', '時刻', 'time') + kgIn('次回開催場所', '場所') + '<span class="kg-muted kg-note">QMS計画表に予定として出ます（次の段階）</span></div></section>' +
+    '</form><aside class="kg-side" id="kgSide">' + kgSideHtml() + '</aside></div>' +
+    '<p class="kg-callout">・文章の欄は、書いたぶんだけ高さが広がります。<br>・30秒ごとに、ほかの作成担当が直した内容を取り込みます（書きかけの欄はそのまま）。</p>';
+  kgWireBack(k.back);
+  kgWireEdit();
+}
+function kgFitTa(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+function kgWireEdit() {
+  const k = S.kge, d = k.d, el = $('#v-kaigi');
+  $('#kgEPick').onchange = e => { kgFlush_(); openKaigiEdit(e.target.value, k.back); };
+  $('#kgCopy').onclick = () => kgCreate('copy');
+  $('#kgBlank').onclick = () => kgCreate('blank');
+  const del = $('#kgDel');
+  if (del) del.onclick = async () => {
+    if (!await ask('第' + (d.f['回数'] || '') + '回の書きかけを消します。よろしいですか？', 'この書きかけを消す', 'もどる')) return;
+    try { await run('deleteKaigi', d.id, S.asEmail); } catch (e) { return; }
+    toast('書きかけを消しました'); openKaigiEdit('', k.back);
+  };
+  el.querySelectorAll('textarea[data-k]').forEach(t => { kgFitTa(t); t.addEventListener('input', () => kgFitTa(t)); });
+  if (!d.editable) return;
+  el.querySelectorAll('[data-k]').forEach(i => {
+    const ev = i.tagName === 'TEXTAREA' || i.type === 'text' ? 'input' : 'change';
+    i.addEventListener(ev, () => { k.dirty[i.dataset.k] = 1; kgStatus('入力中…'); kgQueue_(); });
+    if (ev === 'input') i.addEventListener('change', () => { k.dirty[i.dataset.k] = 1; kgQueue_(true); });
+  });
+  $('#kgSaveNow').onclick = () => kgSaveNow_();
+  const au = $('#kgAuto');
+  if (au) au.onclick = async () => {
+    const hasRows = d.claims.length || d.defects.length;
+    if (hasRows && !await ask('CC/KP管理台帳から、数字・キズ内訳・明細を入れ直します。\n明細の行は台帳の内容に入れ替わります（同じ社名・内容の行の詳細PDFは残します）。', '自動取得する')) return;
+    await kgFlush_();
+    let r;
+    try { r = await run('autoKaigi', d.id, S.asEmail); } catch (e) { return; }
+    kgApply_(r, true);
+    toast('自動取得しました（客先クレーム ' + r.fetched.cc + '件・社内不具合 ' + r.fetched.kp + '件）' + (r.warnings.length ? '<br>' + r.warnings.map(esc).join('<br>') : ''), r.warnings.length > 0);
+  };
+  kgWireRows_();
+  kgWireFill_();
+}
+function kgWireFill_() {
+  const k = S.kge, d = k.d, el = $('#v-kaigi');
+  const fs = $('#kgFillSave');
+  if (fs) fs.onclick = async () => {
+    const values = {};
+    el.querySelectorAll('[data-fill]').forEach(i => { if (i.value.trim() !== '') values[i.dataset.fill] = i.value.trim(); });
+    if (!Object.keys(values).length) { toast('入れた実績がありません', true); return; }
+    try { await run('saveKaigiActuals', { ym: d.f['対象年月'], values: values }, S.asEmail); } catch (e) { return; }
+    toast('実績を保存しました'); kgPoll_(true);
+  };
+}
+function kgWireRows_() {
+  const k = S.kge, el = $('#v-kaigi');
+  el.querySelectorAll('tr[data-rid] input').forEach(i => {
+    i.addEventListener('input', () => {
+      const tr = i.closest('tr');
+      if (i.dataset.c === 'NG個数' || i.dataset.c === '単価') {
+        const ng = kgN(tr.querySelector('[data-c="NG個数"]').value), tan = kgN(tr.querySelector('[data-c="単価"]').value);
+        if (ng !== null && tan !== null) tr.querySelector('[data-c="金額"]').value = String(Math.round(ng * tan));
+      }
+      kgRowQueue_(tr.dataset.rid);
+    });
+  });
+  el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    const tr = b.closest('tr'), rid = tr.dataset.rid;
+    if (!await ask('この行を消します。よろしいですか？', 'この行を消す', 'もどる')) return;
+    try { await kgSerial_(() => api('saveKaigiRow', { id: k.d.id, row: { id: rid }, del: true }, S.asEmail)); } catch (e) { toast((e && e.message) || e, true); return; }
+    ['claims', 'defects'].forEach(x => { k.d[x] = k.d[x].filter(r => r.id !== rid); });
+    kgRerenderRows_();
+  });
+  el.querySelectorAll('[data-add]').forEach(b => b.onclick = async () => {
+    const kind = b.dataset.add, list = kind === 'CC' ? k.d.claims : k.d.defects;
+    let r;
+    try { r = await kgSerial_(() => api('saveKaigiRow', { id: k.d.id, row: { kind: kind, order: list.length + 1 } }, S.asEmail)); } catch (e) { toast((e && e.message) || e, true); return; }
+    list.push({ id: r.id, kind: kind, order: list.length + 1, '社名': '', '内容': '', 'NG個数': '', '検査数': '', '単価': '', '金額': '', '詳細PDF': '' });
+    kgRerenderRows_();
+    const last = $('#kgRows' + kind + ' tr[data-rid="' + r.id + '"] input'); if (last) last.focus();
+  });
+  el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => kgPickPdf_(b.dataset.pick, b.closest('tr').dataset.rid));
+}
+function kgRerenderRows_() { $('#kgRowsCC').innerHTML = kgEditRows('CC'); $('#kgRowsKP').innerHTML = kgEditRows('KP'); kgWireRows_(); }
+function kgStatus(t, err) { S.kge.status = t; const s = $('#kgSaved'); if (s) { s.textContent = t; s.classList.toggle('err', !!err); } }
+function kgSerial_(fn) { const k = S.kge; const p = k.q.then(fn, fn); k.q = p.catch(() => {}); return p; }
+function kgQueue_(now) { const k = S.kge; clearTimeout(k.timer); k.timer = setTimeout(() => kgSaveNow_(), now ? 300 : 2500); }
+function kgVal_(i) { return i.value; }
+function kgSaveNow_(force) {
+  const k = S.kge; clearTimeout(k.timer);
+  return kgSerial_(() => kgSaveOne_(force));
+}
+async function kgSaveOne_(force) {
+  const k = S.kge, el = $('#v-kaigi');
+  const keys = Object.keys(k.dirty);
+  if (!keys.length) return;
+  const changes = keys.map(key => { const i = el.querySelector('[data-k="' + key + '"]'); return { key: key, value: i ? kgVal_(i) : '', old: k.saved[key] == null ? '' : k.saved[key], force: !!force }; });
+  keys.forEach(key => delete k.dirty[key]);
+  kgStatus('保存中…');
+  let r;
+  try { r = await api('saveKaigiFields', { id: k.d.id, changes: changes }, S.asEmail); }
+  catch (e) { keys.forEach(key => { k.dirty[key] = 1; }); kgStatus('保存できませんでした（' + ((e && e.message) || e) + '）', true); return; }
+  changes.forEach(c => { if (r.saved[c.key] !== undefined) { k.saved[c.key] = c.value; k.d.f[c.key] = c.value; } });
+  if (r.conflicts.length) {
+    for (const c of r.conflicts) {
+      const label = c.key;
+      const ok = await ask('「' + label + '」は ' + (c.by || 'ほかの人') + ' さんが先に直していました。\n\n相手の内容：\n' + (c.cur || '（空）'), '自分の内容で上書きする', '相手の内容にする');
+      const i = el.querySelector('[data-k="' + c.key + '"]');
+      if (ok) { k.saved[c.key] = c.cur; k.dirty[c.key] = 1; }
+      else { k.saved[c.key] = c.cur; k.d.f[c.key] = c.cur; if (i) { i.value = c.cur; if (i.tagName === 'TEXTAREA') kgFitTa(i); } }
+    }
+    if (Object.keys(k.dirty).length) return kgSaveOne_(true);
+  }
+  kgStatus('保存しました（' + new Date().toTimeString().slice(0, 5) + '）');
+  kgSideRefresh_();
+}
+function kgSideRefresh_() { const s = $('#kgSide'); if (s && S.kge) { s.innerHTML = kgSideHtml(); const b = $('#kgSaveNow'); if (b) b.onclick = () => kgSaveNow_(); } }
+// 明細の行：入力が止まって1.5秒たったら、その行を1つずつ順番に保存
+function kgRowQueue_(rid) {
+  const k = S.kge; clearTimeout(k.rowQ[rid]);
+  kgStatus('入力中…');
+  k.rowQ[rid] = setTimeout(() => { delete k.rowQ[rid]; kgSaveRow_(rid); }, 1500);
+}
+function kgSaveRow_(rid) {
+  const k = S.kge;
+  return kgSerial_(async () => {
+    const tr = $('#v-kaigi tr[data-rid="' + rid + '"]');
+    if (!tr) return;
+    const row = { id: rid };
+    tr.querySelectorAll('input[data-c]').forEach(i => { row[i.dataset.c] = i.value; });
+    kgStatus('保存中…');
+    try { await api('saveKaigiRow', { id: k.d.id, row: row }, S.asEmail); }
+    catch (e) { kgStatus('保存できませんでした（' + ((e && e.message) || e) + '）', true); return; }
+    ['claims', 'defects'].forEach(x => k.d[x].forEach(r => { if (r.id === rid) Object.assign(r, row); }));
+    kgStatus('保存しました（' + new Date().toTimeString().slice(0, 5) + '）');
+  });
+}
+async function kgFlush_() {
+  const k = S.kge; if (!k || !k.d || !k.d.editable) return;
+  Object.keys(k.rowQ).forEach(rid => { clearTimeout(k.rowQ[rid]); delete k.rowQ[rid]; kgSaveRow_(rid); });
+  if (Object.keys(k.dirty).length) kgSaveNow_();
+  try { await k.q; } catch (e) { /* 失敗は表示済み */ }
+}
+async function kgPickPdf_(kind, rid) {
+  const k = S.kge;
+  let r;
+  try { r = await run('getKaigiFolderFiles', k.d.id, kind, S.asEmail); } catch (e) { return; }
+  if (!r.files.length) { toast(r.folder ? 'その月のフォルダにファイルがありません' : 'その月の' + (kind === 'CC' ? 'CC' : 'KP') + 'フォルダが見つかりません。URLを貼るときは下の欄に入れてください', true); }
+  const box = document.createElement('div');
+  box.className = 'ask-bg';
+  box.innerHTML = '<div class="ask kg-pickbox" role="dialog" aria-label="詳細PDFを選ぶ"><b>詳細PDFを選ぶ</b>' + (r.folder ? ' <a class="kg-lnk" href="' + esc(r.folder) + '" target="_blank" rel="noopener">フォルダを開く ↗</a>' : '') +
+    '<input class="kg-pickq" placeholder="名前で探す"><ul class="kg-picklist">' + r.files.map((f, i) => '<li><button type="button" data-i="' + i + '">' + esc(f.name) + '</button></li>').join('') + '</ul>' +
+    '<label class="kg-pickurl">URLを貼る<input id="kgPickUrl" placeholder="https://drive.google.com/…"></label>' +
+    '<div class="ask-btns"><button class="btn" type="button" data-x>閉じる</button><button class="btn" type="button" data-clear>詳細PDFを外す</button><button class="btn primary" type="button" data-url>このURLにする</button></div></div>';
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  const setUrl = async url => {
+    close();
+    const row = { id: rid, '詳細PDF': url };
+    try { await kgSerial_(() => api('saveKaigiRow', { id: k.d.id, row: row }, S.asEmail)); } catch (e) { toast((e && e.message) || e, true); return; }
+    ['claims', 'defects'].forEach(x => k.d[x].forEach(rr => { if (rr.id === rid) rr['詳細PDF'] = url; }));
+    kgRerenderRows_(); toast(url ? '詳細PDFを入れました' : '詳細PDFを外しました');
+  };
+  box.querySelector('[data-x]').onclick = close;
+  box.addEventListener('click', e => { if (e.target === box) close(); });
+  box.querySelector('[data-clear]').onclick = () => setUrl('');
+  box.querySelector('[data-url]').onclick = () => { const u = box.querySelector('#kgPickUrl').value.trim(); if (!/^https?:\/\//.test(u)) { toast('https:// で始まるURLを入れてください', true); return; } setUrl(u); };
+  box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => setUrl(r.files[+b.dataset.i].url));
+  box.querySelector('.kg-pickq').addEventListener('input', e => { const q = e.target.value.trim(); box.querySelectorAll('.kg-picklist li').forEach((li, i) => { li.hidden = q && r.files[i].name.indexOf(q) < 0; }); });
+}
+async function kgCreate(mode) {
+  const k = S.kge;
+  if (mode === 'copy' && !(k && k.d && k.d.id)) return;
+  const src = k && k.d && k.d.f;
+  const msg = mode === 'copy' ? '第' + src['回数'] + '回をコピーして、第' + (Number(src['回数']) + 1) + '回を作ります。' : '空の回を作ります。';
+  if (!await ask(msg, mode === 'copy' ? 'コピーして作る' : '空の回を作る', 'もどる')) return;
+  await kgFlush_();
+  let r;
+  try { r = await run('createKaigi', { mode: mode, from: k && k.d ? k.d.id : '' }, S.asEmail); } catch (e) { return; }
+  toast('作りました'); openKaigiEdit(r.id, k ? k.back : 'forms');
+}
+// 取り込み：画面の欄のうち、書きかけでも入力中でもない欄だけ新しい値にする
+function kgApply_(nd, all) {
+  const k = S.kge, el = $('#v-kaigi'), act = document.activeElement;
+  if (all || nd.id !== k.d.id) { k.d = nd; k.saved = Object.assign({}, nd.f); k.dirty = {}; renderKaigiEdit(); return; }
+  Object.keys(nd.f).concat(Object.keys(k.d.f)).forEach(key => {
+    const nv = nd.f[key] == null ? '' : nd.f[key];
+    if ((k.saved[key] == null ? '' : k.saved[key]) === nv) return;
+    const i = el.querySelector('[data-k="' + key + '"]');
+    if (k.dirty[key] || (i && i === act)) return;
+    k.saved[key] = nv; k.d.f[key] = nv;
+    if (i) { i.value = nv; if (i.tagName === 'TEXTAREA') kgFitTa(i); }
+  });
+  k.d.at = nd.at; k.d.goals = nd.goals; k.d.links = nd.links; k.d.list = nd.list;
+  const rowsBusy = Object.keys(k.rowQ).length || (act && act.closest && act.closest('tr[data-rid]'));
+  const sig = x => JSON.stringify(x.claims.concat(x.defects));
+  if (!rowsBusy && sig(nd) !== sig(k.d)) { k.d.claims = nd.claims; k.d.defects = nd.defects; kgRerenderRows_(); }
+  const dept = $('#kgDept');
+  if (dept && !(act && act.closest && act.closest('#kgDept'))) { dept.innerHTML = kgDeptTable() + '<p class="kg-hint">実績は各部署の担当者が入れます。ここでは「だれがまだか」を確かめられます。</p>'; kgWireFill_(); }
+  kgSideRefresh_();
+}
+async function kgPoll_(force) {
+  const k = S.kge;
+  if (S.view !== 'kaigi' || !k || !k.d || !k.d.id || !$('#kgEPick')) { if (!force) return; }
+  let nd;
+  try { nd = await api('getKaigiEdit', k.d.id, S.asEmail); } catch (e) { return; }
+  if (!S.kge || S.kge !== k) return;
+  kgApply_(nd, false);
+  if (force) renderKaigiEdit();
+}
+</script>
+<style>
+/* 品質会議議事録（v0.40.0）。見本 PTxFmr7jevY4cX3S8WW4xv と同じ見た目 */
+.kg-top{margin-bottom:8px}
+.kg-h1{font-family:var(--f-display);font-size:28px;line-height:1.25;margin:2px 0 8px}
+.kg-nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.kg-nav select{font:inherit;font-weight:700;padding:6px 8px;border:1.5px solid var(--ai);border-radius:3px;min-height:40px;color:var(--ai);background:#fff}
+.kg-navym{font-family:var(--f-display);font-size:18px;padding:0 8px}
+.kg-right{margin-left:auto}
+.kg-danger{border-color:var(--shu)!important;color:var(--shu)!important}
+.kg-mh{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:start;border-bottom:3px solid var(--ai);padding-bottom:14px}
+.kg-meta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted)}
+.kg-meta b{color:var(--ink)}
+.kg-state{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:2px;margin-left:8px;vertical-align:middle;font-family:var(--f-body)}
+.kg-state.ok{background:var(--ok-soft);color:var(--ok)}.kg-state.w{background:var(--warn-soft);color:var(--warn)}
+.kg-stamps{display:flex;gap:4px}
+.kg-st{text-align:center;width:78px}
+.kg-st .h{background:var(--ai);color:#fff;font-size:11px;font-weight:700;padding:2px 0}
+.kg-st .b{border:1px solid var(--ai);border-top:0;height:78px;display:grid;place-items:center;font-size:12px;color:var(--shu);font-weight:700}
+.kg-st .b.wait{color:var(--muted);font-weight:400;border-style:dashed;border-color:#9AA6AF;border-top:0;line-height:1.3}
+.kg-kpis{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;margin:18px 0 22px;background:var(--ai);border:1px solid var(--ai)}
+.kg-kpi{padding:14px 16px;border-left:1px solid rgba(255,255,255,.22);color:#fff}
+.kg-kpi:first-child{border-left:0}
+.kg-kpi .l{font-size:12px;font-weight:700;letter-spacing:.04em;opacity:.9}
+.kg-kpi .n{font-family:var(--f-display);font-size:32px;font-weight:900;line-height:1.15;margin-top:4px}
+.kg-kpi .n small{font-size:14px;font-weight:700;margin-left:2px}
+.kg-kpi .d{font-size:12px;margin-top:4px;color:rgba(255,255,255,.8)}
+.kg-delta{display:inline-block;font-family:var(--f-body);font-size:12px;font-weight:700;padding:0 8px;border-radius:2px;margin-left:8px;vertical-align:middle}
+.kg-delta.good{background:var(--ok-soft);color:var(--ok)}.kg-delta.bad{background:var(--shu-soft);color:var(--shu)}
+.kg-sec{margin:0 0 22px}
+.kg-sh{display:flex;align-items:baseline;gap:12px;margin:0 0 8px}
+.kg-sh h2{font-family:var(--f-display);font-size:19px;margin:0;border-left:5px solid var(--ai);padding-left:10px}
+.kg-sh small{color:var(--muted);font-size:12px}
+.kg-links{margin-left:auto;display:flex;gap:6px}
+table.kg-t{width:100%;border-collapse:collapse;background:var(--surface);font-size:14px}
+table.kg-t th{background:var(--ai);color:#fff;font-size:12px;font-weight:700;text-align:left;padding:7px 10px}
+table.kg-t td{border-bottom:1px solid var(--line);padding:7px 10px;vertical-align:top}
+table.kg-t td.num,table.kg-t th.num{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+table.kg-t.fx{table-layout:fixed}
+table.kg-t.fx th,table.kg-t.fx td{padding-left:14px;padding-right:14px}
+table.kg-t.fx col.c-name{width:22%}table.kg-t.fx col.c-num{width:9.5rem}table.kg-t.fx col.c-pdf{width:8.5rem}
+table.kg-t.fx td.num,table.kg-t.fx th.num{padding-right:28px}
+table.kg-t tr.miss td{background:var(--shu-soft)}
+.judge{display:inline-block;font-size:12px;font-weight:700;padding:0 8px;border-radius:2px}
+.judge.ok{background:var(--ok-soft);color:var(--ok)}.judge.ng{background:var(--shu-soft);color:var(--shu)}
+.kg-muted{color:var(--muted)}.kg-shu{color:var(--shu)}
+.kg-none{margin:0;padding:10px 14px;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:14px}
+.kg-kizu{display:flex;flex-wrap:wrap;align-items:stretch;background:var(--surface);border:1px solid var(--line);margin-top:8px}
+.kg-kizu .kh{background:var(--ai-soft);color:var(--ai);font-weight:700;font-size:13px;padding:8px 14px;display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--line)}
+.kg-kizu .kh small{font-weight:400;color:var(--muted);font-size:11px}
+.kg-kizu .kc{padding:6px 16px;border-right:1px solid var(--line);text-align:center;min-width:5.5rem}
+.kg-kizu .kc span{display:block;font-size:12px;color:var(--muted)}
+.kg-kizu .kc b{font-family:var(--f-display);font-size:20px}
+.kg-kizu .kc.z b{color:#8A96A0;font-weight:400}
+.kg-memo{font-size:12px;color:var(--muted);margin:6px 0 0}
+.kg-txt{background:var(--surface);border:1px solid var(--line);padding:12px 16px;white-space:pre-wrap;font-size:14px;overflow-wrap:anywhere}
+.kg-txt.big{min-height:7rem}
+.kg-pre{white-space:pre-wrap;margin-top:4px;overflow-wrap:anywhere}
+.kg-lnk{display:inline-block;font-size:12px;font-weight:700;color:var(--ai);background:var(--ai-soft);padding:0 6px;border-radius:2px;text-decoration:none;white-space:nowrap}
+.kg-lnk:hover{background:#cbd8e6}
+.kg-topbox{border:2px solid var(--shu);background:var(--surface);padding:12px 16px}
+.kg-topbox .lb{color:var(--shu);font-weight:900;font-size:13px;letter-spacing:.06em}
+.kg-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:3px solid var(--ai);padding-top:10px;font-size:13px;color:var(--muted)}
+.kg-foot b{color:var(--ink)}
+.kg-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 0}
+/* 推移 */
+.kg-legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--muted);margin:4px 0 12px}
+.kg-legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--ai);vertical-align:middle;margin-right:4px}
+.kg-legend i.tgt{border-top:2px dashed var(--shu)}
+.kg-bar{display:inline-block;width:10px;height:10px;background:#C9D3DD;vertical-align:middle;margin-right:4px}
+.kg-gcards{display:grid;gap:14px}
+.kg-gc{background:var(--surface);border:1px solid var(--line);display:grid;grid-template-columns:15rem 1fr}
+.kg-gc .info{padding:14px 16px;background:var(--ai);color:#fff}
+.kg-gc .info .dp{font-family:var(--f-display);font-size:20px;font-weight:900}
+.kg-gc .info .it{font-size:13px;color:rgba(255,255,255,.8)}
+.kg-gc .info .tg{margin-top:8px;font-size:13px}
+.kg-gc .info .now{font-family:var(--f-display);font-size:28px;font-weight:900;margin-top:6px}
+.kg-gc .info .now small{font-size:14px}
+.kg-gc .chart{padding:8px 12px;position:relative}
+.kg-gc svg text{font-family:var(--f-body)}
+.kg-tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;padding:4px 8px;border-radius:3px;white-space:nowrap;transform:translate(-50%,-110%)}
+/* 実績の入力 */
+.kg-due{margin:0 0 12px;font-size:14px}
+.kg-inbox{background:var(--surface);border:1px solid var(--line);max-width:760px}
+.kg-inbox .hd{background:var(--ai);color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:baseline}
+.kg-inbox .hd b{font-family:var(--f-display);font-size:18px}
+.kg-inrow{display:grid;grid-template-columns:1fr 9rem;gap:16px;padding:16px;border-bottom:1px solid var(--line);align-items:center}
+.kg-inrow .gl{font-size:13px;color:var(--muted)}
+.kg-inrow input{font-size:22px;font-weight:700;width:100%;padding:6px 10px;border:1.5px solid var(--ai);border-radius:3px;text-align:right;font-family:var(--f-mono)}
+.kg-inrow input:disabled{background:var(--paper);border-color:var(--line)}
+.kg-inrow .u{font-size:13px;color:var(--muted);text-align:right}
+.kg-hist{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.kg-hist span{font-size:11px;font-family:var(--f-mono);background:var(--paper);padding:0 5px;border-radius:2px}
+.kg-lock{padding:12px 16px;font-size:13px;color:var(--muted);background:var(--paper)}
+.kg-inft{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
+/* 作成・編集 */
+.kg-hint{font-size:12px;color:var(--muted);margin:6px 0 8px}
+.kg-ro{background:var(--warn-soft);border-left:4px solid var(--warn);padding:8px 14px;font-size:13px}
+.kg-edgrid{display:grid;grid-template-columns:1fr 290px;gap:20px;align-items:start;margin-top:14px}
+.kg-es{background:var(--surface);border:1px solid var(--line);margin-bottom:16px}
+.kg-es .eh{display:flex;align-items:center;gap:10px;background:var(--ai);color:#fff;padding:8px 14px}
+.kg-es .eh .n{font-size:18px}.kg-es .eh b{font-family:var(--f-display);font-size:16px}
+.kg-es .eh small{margin-left:auto;font-size:12px;font-weight:700;padding:1px 8px;border-radius:2px;background:#fff;color:var(--ai)}
+.kg-es .eb{padding:14px 16px}
+.kg-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 14px}
+.kg-mt{margin-top:12px}
+.kg-ed label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--muted)}
+.kg-ed input,.kg-ed textarea{font-size:15px;color:var(--ink);padding:6px 8px;border:1px solid #AEB8C2;border-radius:3px;background:#fff;font-weight:400;min-width:0}
+.kg-ed input.r{text-align:right}
+.kg-ed input:focus,.kg-ed textarea:focus{outline:2px solid #9FB6CF;border-color:var(--ai)}
+.kg-ed input[readonly],.kg-ed textarea[readonly]{background:var(--paper)}
+.kg-ed input[data-need]{border:1.5px solid var(--shu);background:var(--shu-soft)}
+.kg-ed textarea{resize:vertical;line-height:1.6;overflow:hidden;font-family:var(--f-body)}
+.kg-ta{margin-bottom:12px}.kg-ta small{font-weight:400}
+.kg-ta.top{color:var(--shu)}.kg-ta.top textarea{border:2px solid var(--shu)}
+.kg-auto{display:flex;align-items:center;gap:14px;background:var(--ai-soft);border:1px solid #BFD0E1;padding:10px 14px}
+.kg-auto small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.kg-auto .btn{margin-left:auto;white-space:nowrap}
+.kg-kz{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:12px}
+.kg-kz>span{font-weight:700;font-size:13px;color:var(--ai);margin-right:4px;align-self:center}
+.kg-kz label{width:5.5rem}
+.kg-sub{display:flex;gap:10px;align-items:baseline;font-weight:700;margin:16px 0 6px;font-size:14px}
+table.kg-et td{padding:4px 6px}table.kg-et input{width:100%;padding:4px 6px;font-size:14px;border:1px solid #AEB8C2;border-radius:3px}
+table.kg-et td.kg-pdfc{white-space:nowrap}
+.kg-x{border:0;background:none;color:var(--shu);font-size:18px;cursor:pointer;min-width:32px;min-height:32px}
+.kg-fill{width:6rem;padding:3px 6px;border:1.5px solid var(--shu);border-radius:3px;text-align:right}
+.kg-fillbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+.kg-note{align-self:end;font-size:12px}
+.kg-side{position:sticky;top:12px;display:grid;gap:12px}
+.kg-box{background:var(--surface);border:1px solid var(--line);padding:12px 14px}
+.kg-box h2{font-family:var(--f-display);font-size:15px;margin:0 0 6px}
+.kg-box .sv{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:4px}
+.kg-box .sv .err,#kgSaved.err{color:var(--shu);font-weight:700}
+.kg-box small{font-size:12px;color:var(--muted)}
+.kg-chk{list-style:none;margin:0;padding:0;font-size:13px}.kg-chk li{padding:3px 0}.kg-chk .ok{color:var(--ok)}.kg-chk .no{color:var(--shu);font-weight:700}
+.kg-flow{margin:0;padding-left:20px;font-size:13px}.kg-flow li{margin-bottom:6px}.kg-flow small{display:block}
+.btn.big{width:100%;min-height:48px;font-size:15px}
+.kg-callout{font-size:13px;color:var(--muted)}
+.kg-cf{white-space:pre-wrap;background:var(--paper);padding:6px 8px;max-height:10rem;overflow:auto;text-align:left;font-size:13px}
+.kg-pickbox{max-width:640px;width:92vw;text-align:left}
+.kg-pickq{width:100%;margin:10px 0 6px;padding:6px 8px;border:1px solid #AEB8C2;border-radius:3px}
+.kg-picklist{list-style:none;margin:0;padding:0;max-height:45vh;overflow:auto;border:1px solid var(--line)}
+.kg-picklist button{all:unset;box-sizing:border-box;display:block;width:100%;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+.kg-picklist button:hover,.kg-picklist button:focus-visible{background:var(--ai-soft)}
+.kg-pickurl{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--muted);margin-top:10px}
+.kg-pickurl input{padding:6px 8px;border:1px solid #AEB8C2;border-radius:3px;font-weight:400}
+.kg-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;white-space:normal;max-width:30rem}
+.ask p{white-space:pre-wrap}
+@media (max-width:900px){.kg-edgrid{grid-template-columns:1fr}.kg-g4{grid-template-columns:1fr 1fr}.kg-kpis{grid-template-columns:1fr 1fr}.kg-gc{grid-template-columns:1fr}.kg-mh{grid-template-columns:1fr}}
+</style>
 
 </body>
 </html>
