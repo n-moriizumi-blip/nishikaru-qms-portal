@@ -1046,6 +1046,9 @@ table.bkc{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px}
 a.lnk{display:inline-flex;align-items:center;gap:2px;padding:1px 8px;margin:1px 2px;border:1px solid var(--ai);border-radius:3px;color:var(--ai);background:#fff;font-size:.92em;font-weight:700;text-decoration:none;white-space:nowrap;line-height:1.6;vertical-align:baseline}
 a.lnk:hover{background:var(--ai);color:#fff}
 a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
+/* 設備台帳の変更の記録（v0.45.5） */
+.led-hist2 .lh-d{display:inline-block;min-width:9.5em;font-weight:700;color:var(--ai);margin-right:8px}
+.led-hist2 .lh-r{margin:2px 0 0 calc(9.5em + 8px);font-size:13px}
 /* 12ヶ月点検の予定表：予定の機械が無い月（v0.45.2） */
 .pm-none{color:var(--muted);font-size:11px}
 /* フォルダのリンクを付ける窓（v0.45.0） */
@@ -1126,7 +1129,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.45.4" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.45.5" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1657,7 +1660,9 @@ function renderLedgerDetail() {
     pane = '<div class="led-form"><span class="lb">機番</span><span class="mono" style="font-weight:700">' + esc(x.no) + ' <small class="auto">（点検記録とつながっているので直せません）</small></span>' +
       F.map(([k, l]) => '<label for="le_' + k + '">' + l + '</label><input id="le_' + k + '" value="' + esc(x[k] || '') + '"' + (k === 'made' ? ' placeholder="例：2008-07-01"' : '') + '>').join('') +
       '<label for="le_inspAdd">点検する人</label><div><input type="hidden" id="le_inspector" value="' + esc(x.inspectorAuto ? '' : x.inspector) + '"><div class="le-insp" id="leInsp"></div><select id="le_inspAdd"></select><small class="hint" style="display:block">選ばなければ機種から自動（' + esc(x.inspectorAuto ? x.inspector || 'なし' : '今の設定：選んだ人') + '）</small></div>' +
-      '<span></span><small class="auto">2人以上は「、」で区切ります（例：高見澤 雄哉、荻原 純）</small></div>' +
+      '<span></span><small class="auto">2人以上は「、」で区切ります（例：高見澤 雄哉、荻原 純）</small>' +
+      '<label for="le_reason">変更の理由</label><div><input id="le_reason" placeholder="例：担当替えのため"><small class="hint" style="display:block">点検する人を変えるときは必ず書きます（ほかの項目だけなら空でもかまいません）</small></div>' +
+      '<label for="le_since">いつから</label><input id="le_since" type="date" value="' + esc(S.boot.today) + '"></div>' +
       '<div class="led-act"><button class="btn" id="leCancel">やめる</button><button class="btn primary" id="leSave">保存する</button></div>';
   } else if (tab === 'chk') {
     pane = x.group ? '<p class="hint">この設備は「' + esc(x.group) + '」として、ほかの設備とまとめて1枚で点検しています（' + esc(x.checkForm) + '）。機械ごとの点検の設定はありません。</p>'
@@ -1672,7 +1677,8 @@ function renderLedgerDetail() {
         '<div class="led-act"><button class="btn danger" id="leDispose">廃棄の届けを出す（社長の承認へ）</button></div>';
   } else {
     const h = (d.history || []).filter(r => String(r.no) === String(x.no));
-    pane = h.length ? '<ul class="led-hist2">' + h.map(r => '<li><b>' + esc(r.field) + '</b>：' + esc(r.from || '（空欄）') + ' → ' + esc(r.to || '（空欄）') + '<small>' + esc(fmtAt(r.at)) + '　' + esc(r.name) + '</small></li>').join('') + '</ul>'
+    pane = h.length ? '<ul class="led-hist2">' + h.map(r => '<li><span class="lh-d">' + esc(jpDate(r.since || String(r.at).slice(0, 10))) + (r.since ? 'から' : '') + '</span><b>' + esc(r.field) + '</b>：' + esc(r.from || '（空欄）') + ' → ' + esc(r.to || '（空欄）') +
+      (r.reason ? '<div class="lh-r">理由：' + esc(r.reason) + '</div>' : '') + '<small>' + esc(fmtAt(r.at)) + ' に ' + esc(r.name) + ' さんが記録</small></li>').join('') + '</ul>'
       : '<p class="hint">この設備の変更の記録はまだありません。</p>';
   }
   box.innerHTML = '<div class="led-d-h"><span class="led-bigno">' + esc(x.no) + '</span><div class="led-d-t"><b>' + esc((x.spec ? x.spec + ' ' : '') + (x.name || '')) + '</b><small>' + esc(x.maker || '') + (x.serial ? '　シリアル ' + esc(x.serial) : '') + '</small></div></div>' +
@@ -1699,6 +1705,9 @@ function renderLedgerDetail() {
   on('leSave', async () => {
     const patch = {};
     F.concat([['inspector']]).forEach(([k]) => { patch[k] = $('#le_' + k).value; });
+    patch._reason = $('#le_reason').value.trim(); patch._from = $('#le_since').value;
+    const sp = s => String(s || '').replace(/[\s　、,，]/g, '');
+    if (sp(patch.inspector) !== sp(x.inspectorAuto ? '' : x.inspector) && !patch._reason) { toast('点検する人を変えるときは、変更の理由を書いてください', true); $('#le_reason').focus(); return; }
     let r; try { r = await run('updateMachine', x.no, patch, S.asEmail); } catch (e) { return; }
     toast(r.count ? r.count + 'か所を直しました' : '変わったところはありません');
     openLedger(true);
