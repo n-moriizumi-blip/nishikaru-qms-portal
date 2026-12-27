@@ -1098,6 +1098,12 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-ex{margin:0 0 20px;max-width:72ch;border-left:4px solid #B7791F;background:#FBF3E2;padding:8px 14px;font-size:14px}.kz-ex b{display:block;font-size:11px;letter-spacing:.1em;color:#8A5A12;margin-bottom:2px}
 .kz-lockmsg{margin:0 0 12px;padding:8px 14px;background:var(--paper);border-left:4px solid #9AA5AD;font-size:14px;color:var(--muted)}
 .kz-lock{opacity:.6}
+.kz-done{margin:0 0 6px;font-weight:700;color:var(--ok)}
+.kz-lots{display:grid;gap:14px}
+.kz-lot{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 16px;border:1px solid var(--line);border-left:4px solid var(--ai);padding:14px 40px 14px 16px;background:var(--surface)}
+.kz-lot .n{grid-column:1/-1;font-size:12px;letter-spacing:.1em;color:var(--ai)}
+.kz-lot label{display:grid;gap:4px;font-size:13px;font-weight:700}.kz-lot .wide{grid-column:1/-1}.kz-lot .w2{grid-column:span 2}
+.kz-lot .kz-del{position:absolute;top:8px;right:8px}
 .kz-choices{gap:0;display:flex;flex-wrap:wrap}
 .kz-choice{border:1px solid var(--line);margin-left:-1px;border-radius:0;padding:10px 22px;min-height:44px;box-sizing:border-box}
 .kz-choice:first-child{border-radius:999px 0 0 999px;margin-left:0}.kz-choice:last-child{border-radius:0 999px 999px 0}.kz-choice:only-child{border-radius:999px}
@@ -1182,7 +1188,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.55.5" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.56.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3382,12 +3388,15 @@ async function openKaizenStart(formNo) {
   go('entry');
 }
 
+function kzLotNew() { return { no: '', date: '', what: '', worker: '', insp: '', ok: '' }; }
 function kzDefault(q) {
   switch (q.type) {
     case 'multi': case 'photo': case 'why': return [];
     case 'pair': case 'pairArea': case 'pairPeople': return ['', ''];
     case 'nums': return ['', '', ''];
     case 'plan': return [{ t: '', p: '', d: '' }];
+    case 'lots': return [kzLotNew()];
+    case 'btn': return '';
     case 'm4': return { 材料: '', 人: '', 方法: '', 設備: '' };
     case 'sys': { const o = {}; q.items.forEach(k => { o[k] = ['', '', '', '']; }); return o; }
     case 'done': case 'done2': return {};
@@ -3413,6 +3422,8 @@ function kzAnswered(q, v) {
   switch (q.type) {
     case 'pair': case 'pairArea': case 'nums': case 'pairPeople': return !!(v[0] && v[1]);
     case 'multi': case 'photo': return v.length > 0;
+    case 'btn': return !!(v && v.at);
+    case 'lots': return Array.isArray(v) && v.some(r => r && String(r.what || '').trim() && r.ok);
     case 'why': return v.length >= 4 && (q.tanto === undefined || !S.kz || !S.kz.ans.why_tanto || !!S.kz.ans.why_tanto[q.tanto]);
     case 'plan': return v.some(r => r && String(r.t || '').trim());
     case 'm4': return Object.keys(v).some(k => v[k]);
@@ -3489,7 +3500,7 @@ function kzPlanHtml(rows, people) {
 // この問いを、いま書いている人が直せるか（つながっていない記録は誰でも直せる）
 function kzCanEdit(q) {
   const r = S.kz.d.roles; if (!r || !q.r || q.type === 'photo') return true;
-  return q.r === 'q' ? !!r.qa : q.r === 'm' ? !!r.mf : !!(r.mf || r.qa);
+  return q.r === 'q' ? !!r.qa : q.r === 'm' ? !!r.mf : q.r === 'o' ? !!r.prod : !!(r.mf || r.qa);
 }
 // 記入ガイド・書かないこと・記入例（最初から開いたまま表示）
 function kzGuide(q) {
@@ -3519,6 +3530,17 @@ function kzBody(q) {
     case 'photo': return '<div class="zs-fl" id="fgFl"></div>';
     case 'datenext': { const nx = v === '次回加工時'; return '<div class="kz-stack"><label>日付で決める<input class="kz-inp" id="kzIn" type="date" value="' + esc(nx ? '' : v) + '"' + (nx ? ' disabled' : '') + ' style="max-width:260px"></label>' +
       '<div><button type="button" class="kz-choice multi" id="kzNextTime" aria-pressed="' + nx + '">次回加工時<small>日付は決まっていない</small></button></div></div>'; }
+    case 'btn': return v && v.at ? '<p class="kz-done">✔ 押しました：' + esc(v.by) + '　' + esc(fmtDates(v.at)) + '</p><button type="button" class="linkbtn" id="kzBtnUndo">取り消す</button>' :
+      '<button type="button" class="btn primary big" id="kzBtn">' + esc(q.btn) + '</button><p class="kz-unit" style="margin-top:8px">押した日が、台帳の記録として残ります。</p>';
+    case 'lots': return '<div class="kz-lots">' + v.map((r, i) => '<div class="kz-lot"><b class="n">' + (i + 1) + 'ロット目</b>' +
+      '<label class="w2">製造番号<span class="kz-row"><input class="kz-inp mono" data-lk="no" data-i="' + i + '" value="' + esc(r.no) + '" placeholder="例：H261100140" style="max-width:240px"><button type="button" class="btn" data-lip="' + i + '">I-Proから入れる</button></span></label>' +
+      '<label>確認日<input class="kz-inp" type="date" data-lk="date" data-i="' + i + '" value="' + esc(r.date) + '" style="max-width:200px"></label>' +
+      '<label class="wide">確認内容<textarea class="kz-inp" data-lk="what" data-i="' + i + '" style="min-height:70px" placeholder="例：ねじ部を全数目視、打痕なし">' + esc(r.what) + '</textarea></label>' +
+      '<label>加工者<select class="kz-inp" data-lk="worker" data-i="' + i + '"><option value="">選んでください</option>' + (r.worker && people.indexOf(r.worker) < 0 ? '<option selected>' + esc(r.worker) + '</option>' : '') + people.map(p => '<option' + (p === r.worker ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select></label>' +
+      '<label>検査員<select class="kz-inp" data-lk="insp" data-i="' + i + '"><option value="">選んでください</option>' + (r.insp && people.indexOf(r.insp) < 0 ? '<option selected>' + esc(r.insp) + '</option>' : '') + people.map(p => '<option' + (p === r.insp ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select></label>' +
+      '<div class="kz-choices" style="align-self:end">' + ['合', '否'].map(o => '<button type="button" class="kz-choice" data-lok="' + i + '" data-v="' + o + '" aria-pressed="' + (r.ok === o) + '">' + o + '</button>').join('') + '</div>' +
+      (v.length > 1 ? '<button type="button" class="kz-del" data-ldel="' + i + '" aria-label="このロットを消す">✕</button>' : '') + '</div>').join('') + '</div>' +
+      (v.length < 6 ? '<button type="button" class="btn" id="kzLotAdd" style="margin-top:10px">＋ ロットを足す</button>' : '');
     case 'm4': return '<div class="kz-m4">' + [['材料', 'Material'], ['人', 'Man（作業者）'], ['方法', 'Method'], ['設備', 'Machine（製造設備）']].map(([k, e]) =>
       '<label class="kz-m4-row" for="kzM_' + k + '"><span><b>' + k + '</b> <small class="kz-unit">' + e + '</small></span><input id="kzM_' + k + '" data-k="' + k + '" value="' + esc(v[k] || '') + '" placeholder="変わったことが無ければ空欄"></label>').join('') + '</div>';
     case 'why': {
@@ -3588,6 +3610,24 @@ function kzWire(q) {
     root.querySelectorAll('.kz-yn button').forEach(b => b.addEventListener('click', () => { row(+b.dataset.i)[0] = b.dataset.v; kzRender(); }));
     root.querySelectorAll('.kz-sys-more [data-j]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', e => { row(+e.target.dataset.i)[+e.target.dataset.j] = e.target.value; }));
   }
+  if (q.type === 'btn') {
+    const b = $('#kzBtn'); if (b) b.addEventListener('click', () => { z.ans[q.id] = { by: z.d.me, at: S.boot.today }; kzRender(); kzSave(false); });
+    const u = $('#kzBtnUndo'); if (u) u.addEventListener('click', () => { z.ans[q.id] = ''; kzRender(); kzSave(false); });
+  }
+  if (q.type === 'lots') {
+    root.querySelectorAll('[data-lk]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', e => { z.ans[q.id][+e.target.dataset.i][e.target.dataset.lk] = e.target.value; touch(); }));
+    root.querySelectorAll('[data-lok]').forEach(b => b.addEventListener('click', () => { const r = z.ans[q.id][+b.dataset.lok]; r.ok = r.ok === b.dataset.v ? '' : b.dataset.v; kzRender(); kzSave(false); }));
+    root.querySelectorAll('[data-ldel]').forEach(b => b.addEventListener('click', () => { z.ans[q.id].splice(+b.dataset.ldel, 1); kzRender(); kzSave(false); }));
+    const ad = $('#kzLotAdd'); if (ad) ad.addEventListener('click', () => { z.ans[q.id].push(kzLotNew()); kzRender(); });
+    root.querySelectorAll('[data-lip]').forEach(b => b.addEventListener('click', async () => {
+      const r = z.ans[q.id][+b.dataset.lip], no = String(r.no || '').trim();
+      if (!no) { toast('製造番号を入れてください', true); return; }
+      let d; try { d = await run('kzIproLookup', no, S.asEmail); } catch (e) { return; }
+      if (!d.ok) { toast(d.error, true); return; }
+      r.no = d.mfgNo; if (d.worker) r.worker = d.worker; if (d.inspector) r.insp = d.inspector;
+      kzRender(); kzSave(false); toast(d.mfgNo + ' の加工者・検査員を入れました。違っていれば直してください');
+    }));
+  }
   if (q.type === 'done') root.querySelectorAll('[id^=kzD]').forEach(el => el.addEventListener('input', e => { z.ans[q.id][e.target.dataset.i] = e.target.value; touch(); }));
   if (q.type === 'done2') root.querySelectorAll('[id^=kzS]').forEach(el => el.addEventListener('input', e => { z.ans[q.id][e.target.dataset.k] = e.target.value; touch(); }));
 }
@@ -3616,6 +3656,8 @@ function kzValText(q, v, all) {
       return rows.map((r, i) => r.t + '：' + (v[i] ? '完了 ' + fmtDates(v[i]) : 'まだ')).join('\n');
     }
     case 'done2': return Object.keys(v).filter(k => v[k]).map(k => k + '：完了 ' + fmtDates(v[k])).join('\n');
+    case 'btn': return '押しました：' + v.by + '　' + fmtDates(v.at);
+    case 'lots': return v.filter(r => r && (r.no || r.what)).map((r, i) => (i + 1) + 'ロット目　' + [r.no, r.date && fmtDates(r.date), r.what, [r.worker, r.insp].filter(Boolean).join('／'), r.ok].filter(Boolean).join('　')).join('\n');
     case 'date': case 'datenext': return fmtDates(v);
   }
   return String(v);
@@ -3648,10 +3690,10 @@ function kzRender() {
   if (z.idx >= qs.length) card = kzReview();
   else {
     const q = qs[z.idx];
-    const rl = q.r ? { m: ['m', '製造課の対応者が書く'], q: ['q', '品質保証課が書く'], b: ['b', '製造課・品質保証課のどちらでも書ける'] }[q.r] : null;
+    const rl = q.r ? { m: ['m', '製造課の対応者が書く'], q: ['q', '品質保証課が書く'], b: ['b', '製造課・品質保証課のどちらでも書ける'], o: ['b', '生産管理の対応者が押す'] }[q.r] : null;
     const lock = !kzCanEdit(q);
     card = '<div class="kz-sec">' + esc(q.sec) + (rl ? '<span class="kz-role ' + rl[0] + '">' + rl[1] + '</span>' : '') + '</div><h2 class="kz-q">' + esc(q.q) + (q.req ? '<span class="kz-req">必須</span>' : '') + '</h2>' +
-      kzGuide(q) + (lock ? '<p class="kz-lockmsg">この欄は' + (q.r === 'q' ? '品質保証課' : '製造課') + 'の対応者が書きます。ここでは見るだけです。</p>' : '') + '<div id="kzQ"' + (lock ? ' class="kz-lock"' : '') + '>' + kzBody(q) + '</div>' +
+      kzGuide(q) + (lock ? '<p class="kz-lockmsg">この欄は' + (q.r === 'q' ? '品質保証課' : q.r === 'o' ? '生産管理' : '製造課') + 'の対応者が' + (q.type === 'btn' ? '押します' : '書きます') + '。ここでは見るだけです。</p>' : '') + '<div id="kzQ"' + (lock ? ' class="kz-lock"' : '') + '>' + kzBody(q) + '</div>' +
       '<div class="kz-nav"><button class="btn" id="kzBack"' + (z.idx === 0 ? ' disabled' : '') + '>戻る</button><span>' + (!q.req ? '<button class="linkbtn" id="kzSkip">この問いは飛ばす</button>' : '') + '</span>' +
       '<button class="btn primary big" id="kzNext">' + (z.idx === qs.length - 1 ? '見直しへ' : '次へ') + '</button></div>';
   }
