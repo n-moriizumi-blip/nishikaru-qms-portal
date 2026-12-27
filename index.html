@@ -1121,6 +1121,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
     <section id="v-bulk" hidden></section>
     <section id="v-qms" hidden></section>
     <section id="v-kaigi" hidden></section>
+    <section id="v-fuguai" hidden></section>
 
     <footer class="ver" id="verLabel"></footer>
   </main>
@@ -1129,7 +1130,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.45.5" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.46.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1374,7 +1375,7 @@ function go(v) {
   document.querySelectorAll('main>section').forEach(s => { s.hidden = s.id !== 'v-' + v; });
   if (v !== 'detail') clearInterval(S.zsTimer); // 是正・対策要求書の読み直しを止める
   if (v !== 'kaigi') { clearInterval(S.kgTimer); if (window.kgFlush_) kgFlush_(); } // 品質会議議事録の読み直しを止める
-  const navKey = v === 'detail' ? (S.back === 'bulk' ? 'approve' : S.back) : v === 'bulk' ? 'approve' : v === 'ledger' || v === 'kaigi' ? 'forms' : v;
+  const navKey = v === 'detail' ? (S.back === 'bulk' ? 'approve' : S.back) : v === 'bulk' ? 'approve' : v === 'ledger' || v === 'kaigi' || v === 'fuguai' ? 'forms' : v;
   document.querySelectorAll('.nav').forEach(n => n.dataset.go === navKey ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'));
   window.scrollTo(0, 0);
 }
@@ -1569,7 +1570,7 @@ function renderFormList() {
     return '<div class="group"><div class="group-title"><h2>' + esc(g) + '</h2><span>' + rows.length + '種類</span></div>' + '<div class="form-row form-head" aria-hidden="true"><span class="no">No.</span><span>帳票名・管理番号</span><span class="kind">記入のしかた</span><span class="freq">頻度</span><span class="act">使い方</span></div>' + rows.map(f => {
       const off = f.status && f.status !== '運用中';
       const kind = off ? '<span class="tag off">' + esc(f.status) + '</span>' : f.web ? '<span class="tag web">' + esc(f.app) + '</span>' : f.ext ? '<span class="tag ext">' + esc(f.app.replace('別アプリ：', '')) + '</span>' : '<span class="tag paper">紙で運用中</span>';
-      const act = off ? '' : f.kaigi ? kgFormActs() : f.web ? (f.no === 10 ? '<button class="btn" data-ledger="1">台帳を見る</button> ' : '') + (f.no === 10 && !S.boot.canLedger ? '' : '<button class="btn primary" data-form="' + f.no + '">記入する</button>')
+      const act = off ? '' : f.kaigi ? kgFormActs() : f.fuguai ? fgFormActs() : f.web ? (f.no === 10 ? '<button class="btn" data-ledger="1">台帳を見る</button> ' : '') + (f.no === 10 && !S.boot.canLedger ? '' : '<button class="btn primary" data-form="' + f.no + '">記入する</button>')
         : f.ext && f.extUrl ? '<a class="linkbtn" href="' + esc(f.extUrl) + '" target="_blank" rel="noopener">アプリを開く ↗</a>'
         : '<span class="code">' + (f.ext ? '別アプリで記入' : '紙の様式を使用') + '</span>';
       return '<div class="form-row"><span class="no">' + String(f.no).padStart(2, '0') + '</span><div class="nm"><div class="name">' + esc(f.name) + '</div><div class="code mono">' + esc(f.code) + ' ' + revBtn(f.no) + '</div></div><span class="kind">' + kind + '</span><span class="freq">' + esc(f.freq) + '</span><span class="act">' + act + '</span></div>';
@@ -1774,6 +1775,7 @@ function openEntry(formNo, opt) {
   }
   const f = formOf(formNo);
   if (isDailyForm(f)) { if (opt.machineNo || opt.ym) openDaily(formNo, opt.machineNo || '', opt.ym || S.boot.today.slice(0, 7), opt.date); else openMulti(formNo, opt.date); }
+  else if (isFuguaiForm(f)) { if (opt.recordId) openFuguai(opt.recordId); else openFuguaiList(); }
   else if (isZeseiForm(f)) { if (opt.recordId) openZesei(opt.recordId, 'zslist'); else openZeseiList(); }
   else if (isKaizenForm(f)) { if (opt.recordId) openKaizen(formNo, opt.recordId); else openKaizenStart(formNo); }
   else if (isIjouForm(f)) openIjou(formNo, opt);
@@ -6832,6 +6834,189 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .ask p{white-space:pre-wrap}
 @media (max-width:900px){.kg-edgrid{grid-template-columns:1fr}.kg-g4{grid-template-columns:1fr 1fr}.kg-kpis{grid-template-columns:1fr 1fr}.kg-gc{grid-template-columns:1fr}.kg-mh{grid-template-columns:1fr}}
 </style>
+
+<style>
+.fg-test{background:#FFF1DC;border:1.5px dashed #B45309;border-radius:6px;padding:10px 14px;margin:0 0 16px;font-size:13px;color:#7A3B00}
+.fg-test b{color:#B45309}
+.fg-acts{display:inline-flex;gap:8px;flex-wrap:wrap}
+.fg-row{display:grid;grid-template-columns:96px minmax(0,1.6fr) minmax(0,2.4fr) minmax(0,1.6fr);gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;background:var(--surface)}
+.fg-row:hover{background:var(--ai-soft)}
+.fg-row .no{font-family:var(--f-mono,monospace);font-weight:700;color:var(--ai)}
+.fg-steps{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+.fg-step{font-size:11px;padding:2px 8px;border-radius:3px;border:1px solid var(--line);color:var(--muted)}
+.fg-step.done{background:#E6F2EA;border-color:#2E6B4A;color:#2E6B4A}
+.fg-step.cur{background:var(--ai);border-color:var(--ai);color:#fff;font-weight:700}
+.fg-sec{margin:0 0 22px}
+.fg-sec h2{font-size:15px;margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.fg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.fg-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+.fg-f{display:block;margin:0 0 12px}
+.fg-f>span{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
+.fg-f em{font-style:normal;font-size:11px;font-weight:700;color:#2E6B4A;background:#E6F2EA;border-radius:3px;padding:1px 6px;margin-left:6px}
+.fg-f input,.fg-f textarea,.fg-f select{width:100%;box-sizing:border-box;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:4px;background:#fff}
+.fg-f textarea{min-height:84px;resize:vertical}
+.fg-f input.auto{background:#EEF6F0}
+.fg-pick{margin:0 0 12px}
+.fg-pick>b{display:block;font-size:13px;margin-bottom:4px}
+.fg-names{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fg-nt{display:inline-flex;align-items:center;gap:4px;background:var(--ai-soft);border:1px solid var(--ai);border-radius:3px;padding:3px 4px 3px 10px;font-size:13px}
+.fg-nt button{border:0;background:transparent;cursor:pointer;font-size:15px;line-height:1;padding:2px 6px;color:var(--ai)}
+.fg-pick select{width:auto;font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:4px}
+.fg-note{font-size:12px;color:var(--muted);margin:4px 0 0}
+.fg-card{background:var(--surface);border:1px solid var(--line);padding:16px 18px;margin-bottom:16px}
+.fg-kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 12px;font-size:14px}
+.fg-kv dt{color:var(--muted);font-weight:700}
+.fg-kv dd{margin:0;white-space:pre-wrap}
+.fg-wait{background:#EEF1F5;border:1px dashed var(--ai);border-radius:6px;padding:14px 16px;font-size:14px}
+@media(max-width:760px){.fg-row{grid-template-columns:1fr}.fg-grid,.fg-grid3{grid-template-columns:1fr}}
+</style>
+<script>
+/* ================= 不具合対応（客先クレーム CC）段階1：一覧・受付・案件カード（v0.46.0） =================
+   見本 https://claude.ai/artifact/8FuZ1M1RmAHwfB9PDs3NRY ／ 設計書 QMSポータル/notes/不具合対応 設計書.md */
+function isFuguaiForm(f) { return !!f && String(f.type).indexOf('⑬') === 0; }
+function fgFormActs() {
+  return '<span class="fg-acts"><button class="btn primary" data-fg="list">案件の一覧</button><button class="btn" data-fg="new">＋ クレームを受付する</button></span>';
+}
+function fgTestBanner(t) {
+  return t ? '<div class="fg-test"><b>テスト中です。</b>チャットは全部「テスト用のスペース」へ届きます（本番の担当者には届きません）。台帳は本物ではなく「(テスト)CC台帳」に書きます。管理者だけに見えています。</div>' : '';
+}
+function fgBack(label) { return '<button class="linkbtn" id="fgBack">← ' + label + '</button>'; }
+function fgSteps(steps, cur) {
+  return '<div class="fg-steps">' + steps.map((s, i) => '<span class="fg-step ' + (i < cur ? 'done' : i === cur ? 'cur' : '') + '">' + (i < cur ? '✔ ' : '') + esc(s) + '</span>').join('') + '</div>';
+}
+function fgMd(s) { s = String(s || ''); return s.length >= 10 ? Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10)) : s; }
+
+/* ---------- 一覧 ---------- */
+async function openFuguaiList() {
+  let d;
+  try { d = await run('getFuguaiList', S.asEmail); } catch (e) { return; }
+  S.fg = Object.assign(S.fg || {}, { list: d });
+  $('#v-fuguai').innerHTML = fgBack('帳票一覧へもどる') + '<div class="eyebrow">客先クレーム（CC）</div><h1>案件の一覧</h1>' + fgTestBanner(d.test) +
+    '<div style="margin:0 0 14px">' + (d.canReceive ? '<button class="btn primary" id="fgNew">＋ クレームを受付する</button>' : '<span class="fg-note">受付できるのは、生産管理の人です。</span>') + '</div>' +
+    '<div class="fg-card" style="padding:0">' + (d.items.length ? d.items.map(it =>
+      '<div class="fg-row" data-fgid="' + esc(it.id) + '" role="button" tabindex="0"><span class="no">' + esc(it.no) + (it.test ? '<br><small class="fg-note">テスト</small>' : '') + '</span>' +
+      '<div><b>' + esc(it.cust) + '</b><br><small>' + esc(it.part) + '　' + esc(it.name) + '</small></div>' +
+      '<div>' + fgSteps(d.steps, it.stage) + '<small>' + esc(it.what) + '（NG ' + esc(it.ng) + '個）</small></div>' +
+      '<div><b>' + (it.turn.length ? esc(it.turn.join('・')) + ' さんの番' : '―') + '</b><br><small>' + esc(it.stageLabel) + '　受付 ' + esc(fgMd(it.at)) + '</small></div></div>').join('')
+      : '<p class="empty" style="padding:24px;margin:0">まだ案件はありません。「＋ クレームを受付する」から入れます。</p>') + '</div>';
+  go('fuguai');
+  $('#fgBack').addEventListener('click', () => { openForms(); });
+  const nb = $('#fgNew'); if (nb) nb.addEventListener('click', () => openFuguaiStart());
+  $('#v-fuguai').querySelectorAll('[data-fgid]').forEach(r => {
+    r.addEventListener('click', () => openFuguai(r.dataset.fgid));
+    r.addEventListener('keydown', e => { if (e.key === 'Enter') openFuguai(r.dataset.fgid); });
+  });
+}
+
+/* ---------- 受付 ---------- */
+const FG_ROLES = [['prod', '生産管理', false], ['ship', '出荷', false], ['qa', '品質保証課', true], ['mf', '製造課（加工者）', false], ['boss', '社長', false]];
+function fgPickHtml(role, label, req, st) {
+  const sel = st.resp[role] || [], pool = (st.groups[role] || []).filter(n => sel.indexOf(n) < 0);
+  const fixed = role === 'prod' || role === 'boss';
+  return '<div class="fg-pick"><b>' + esc(label) + (req ? ' <span class="tag t-shu" style="background:#FBE9E4;color:#B23A1E;border-radius:3px;padding:1px 6px;font-size:11px">必須</span>' : '') + '</b><div class="fg-names">' +
+    sel.map((n, i) => '<span class="fg-nt">' + esc(n) + (fixed ? '' : '<button type="button" data-fgrm="' + role + ':' + i + '" aria-label="' + esc(n) + 'を外す">×</button>') + '</span>').join('') +
+    (fixed ? '' : (pool.length ? '<select data-fgadd="' + role + '"><option value="">＋ 人を足す</option>' + pool.map(n => '<option>' + esc(n) + '</option>').join('') + '</select>' : '')) + '</div></div>';
+}
+async function openFuguaiStart() {
+  let d;
+  try { d = await run('getFuguaiStart', S.asEmail); } catch (e) { return; }
+  S.fg = Object.assign(S.fg || {}, { st: { groups: d.groups, resp: { prod: [d.me], ship: d.defaults.ship.slice(), qa: d.defaults.qa.slice(), mf: [], boss: d.defaults.boss.slice() }, working: false, test: d.test, ipro: {} } });
+  fgRenderStart();
+  go('fuguai');
+}
+function fgRenderStart() {
+  const st = S.fg.st, ip = st.ipro || {}, v = st.v || {};
+  const fv = (k, dflt) => esc(v[k] !== undefined ? v[k] : (dflt || ''));
+  const mark = k => ip[k] ? ' class="auto"' : '';
+  const from = k => ip[k] ? '<em>I-Proから</em>' : '';
+  $('#v-fuguai').innerHTML = fgBack('案件の一覧へもどる') + '<div class="eyebrow">客先クレーム（CC）</div><h1>受付</h1>' + fgTestBanner(st.test) +
+    '<p class="fg-note" style="margin:-8px 0 16px">生産管理が入れるのは、この画面の1回だけです。製造番号から、I-Proの内容が入ります。受付すると台帳番号がつき、台帳に行を足し、対応者へチャットでお知らせします。</p>' +
+    '<div class="fg-sec"><h2>製造番号から読み込む</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="fgMfg" class="mono" style="flex:1;min-width:200px;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:4px" placeholder="例：H260400063（作業票のQRか、手入力）" value="' + fv('mfgNo') + '"><button class="btn" id="fgLoad">I-Proから読み込む</button></div><p class="fg-note" id="fgLoadMsg">読み込めなくても、下の欄は手で入れられます。</p></div>' +
+    '<div class="fg-sec"><h2>クレームの内容</h2><div class="fg-grid">' +
+    '<label class="fg-f"><span>客先名' + from('cust') + '</span><input id="fgCust"' + mark('cust') + ' value="' + fv('cust') + '"></label>' +
+    '<label class="fg-f"><span>品番（図番）' + from('part') + '</span><input id="fgPart"' + mark('part') + ' value="' + fv('part') + '"></label>' +
+    '<label class="fg-f"><span>品名' + from('name') + '</span><input id="fgName"' + mark('name') + ' value="' + fv('name') + '"></label>' +
+    '<label class="fg-f"><span>注番（客先の注文番号）</span><input id="fgOrder" value="' + fv('order') + '" placeholder="連絡票の注番"></label>' +
+    '<label class="fg-f"><span>発生日（受領日）</span><input id="fgDate" type="date" value="' + fv('date', S.boot.today) + '"></label><div></div></div>' +
+    '<div class="fg-grid3"><label class="fg-f"><span>NG数</span><input id="fgNg" type="number" min="0" value="' + fv('ng') + '"></label>' +
+    '<label class="fg-f"><span>納入数</span><input id="fgQty" type="number" min="0" value="' + fv('qty') + '"></label>' +
+    '<label class="fg-f"><span>加工数' + from('made') + '</span><input id="fgMade" type="number" min="0"' + mark('made') + ' value="' + fv('made') + '"></label></div>' +
+    '<label class="fg-f"><span>クレーム内容</span><textarea id="fgWhat" placeholder="例：M8 ねじ部に打痕キズ。客先受入検査で3個発見。">' + fv('what') + '</textarea></label>' +
+    '<details style="margin:0 0 12px"><summary style="cursor:pointer;font-weight:700;font-size:13px">客先からのメールを貼り付ける（任意）</summary><div style="margin-top:8px"><div class="fg-grid"><label class="fg-f"><span>差出人</span><input id="fgMailFrom" value="' + fv('mailFrom') + '"></label><label class="fg-f"><span>日時</span><input id="fgMailAt" value="' + fv('mailAt') + '" placeholder="例：12/22 14:31"></label></div><label class="fg-f"><span>件名</span><input id="fgMailSubject" value="' + fv('mailSubject') + '"></label><label class="fg-f"><span>本文</span><textarea id="fgMailBody" placeholder="Gmailでメールを開き、本文を全部選んでコピーし、ここに貼り付けます">' + fv('mailBody') + '</textarea></label><p class="fg-note">写真・PDFの添付は、次の版で入ります。</p></div></details>' +
+    '<label class="fg-f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fgWorking" style="width:auto"' + (st.working ? ' checked' : '') + '><span style="margin:0">いま加工中です（品質保証課へのチャットに一言入ります）</span></label></div>' +
+    '<div class="fg-sec"><h2>対応者</h2><p class="fg-note" style="margin:-4px 0 10px">選んだ人が名札で並びます。「×」で外し、人を足すときは右のプルダウンから選びます。</p>' +
+    FG_ROLES.map(r => fgPickHtml(r[0], r[1], r[2], st)).join('') + '</div>' +
+    '<div class="fg-sec"><h2>I-Proから入った内容（台帳に入ります）</h2><div class="fg-grid3">' +
+    '<label class="fg-f"><span>加工者' + from('worker') + '</span><input id="fgWorker"' + mark('worker') + ' value="' + fv('worker') + '"></label>' +
+    '<label class="fg-f"><span>機械名・機械番号' + from('machine') + '</span><div style="display:flex;gap:6px"><input id="fgMachine"' + mark('machine') + ' value="' + fv('machine') + '"><input id="fgMachineNo"' + mark('machineNo') + ' value="' + fv('machineNo') + '"></div></label>' +
+    '<label class="fg-f"><span>検査員' + from('inspector') + '</span><input id="fgInspector"' + mark('inspector') + ' value="' + fv('inspector') + '"></label></div>' +
+    '<label class="fg-f" style="max-width:240px"><span>単価' + from('unit') + '</span><input id="fgUnit" type="number"' + mark('unit') + ' value="' + fv('unit') + '"></label></div>' +
+    '<div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" id="fgCancel">やめる</button><button class="btn primary" id="fgSubmit">受付する</button></div>';
+  $('#fgBack').addEventListener('click', () => openFuguaiList());
+  $('#fgCancel').addEventListener('click', () => openFuguaiList());
+  $('#fgLoad').addEventListener('click', fgLoadIpro);
+  $('#fgSubmit').addEventListener('click', fgSubmit);
+  $('#v-fuguai').querySelectorAll('[data-fgrm]').forEach(b => b.addEventListener('click', () => { fgKeep(); const [r, i] = b.dataset.fgrm.split(':'); st.resp[r].splice(+i, 1); fgRenderStart(); }));
+  $('#v-fuguai').querySelectorAll('[data-fgadd]').forEach(s => s.addEventListener('change', () => { if (!s.value) return; fgKeep(); st.resp[s.dataset.fgadd].push(s.value); fgRenderStart(); }));
+}
+// 入れかけの文字を覚えておく（名札の足し引きで画面を描き直しても消えないように）
+function fgKeep() {
+  const st = S.fg.st, g = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+  st.v = Object.assign(st.v || {}, { mfgNo: g('fgMfg'), cust: g('fgCust'), part: g('fgPart'), name: g('fgName'), order: g('fgOrder'), date: g('fgDate'), ng: g('fgNg'), qty: g('fgQty'), made: g('fgMade'), what: g('fgWhat'),
+    mailFrom: g('fgMailFrom'), mailAt: g('fgMailAt'), mailSubject: g('fgMailSubject'), mailBody: g('fgMailBody'), worker: g('fgWorker'), machine: g('fgMachine'), machineNo: g('fgMachineNo'), inspector: g('fgInspector'), unit: g('fgUnit') });
+  const w = document.getElementById('fgWorking'); if (w) st.working = w.checked;
+}
+async function fgLoadIpro() {
+  fgKeep();
+  const st = S.fg.st, no = (st.v.mfgNo || '').trim();
+  const msg = $('#fgLoadMsg'); msg.textContent = '読み込み中…';
+  let r;
+  try { r = await run('fgIproLookup', no); } catch (e) { msg.textContent = '読み込めませんでした。手で入れてください。'; return; }
+  if (!r.ok) { msg.textContent = r.error; return; }
+  st.ipro = {};
+  ['cust', 'part', 'name', 'made', 'worker', 'machine', 'machineNo', 'inspector', 'unit'].forEach(k => { if (r[k]) { st.v[k] = r[k]; st.ipro[k] = 1; } });
+  st.v.mfgNo = r.mfgNo;
+  fgRenderStart();
+  const m2 = $('#fgLoadMsg'); if (m2) m2.textContent = '✔ ' + r.mfgNo + ' の内容を入れました。違っていれば直してください。';
+}
+async function fgSubmit() {
+  fgKeep();
+  const st = S.fg.st, v = st.v;
+  const btn = $('#fgSubmit'); btn.disabled = true;
+  try {
+    const r = await run('createFuguai', { mfgNo: v.mfgNo, cust: v.cust, part: v.part, name: v.name, order: v.order, date: v.date, ng: v.ng, qty: v.qty, made: v.made, what: v.what, working: st.working,
+      mailFrom: v.mailFrom, mailAt: v.mailAt, mailSubject: v.mailSubject, mailBody: v.mailBody, worker: v.worker, machine: v.machine, machineNo: v.machineNo, inspector: v.inspector, unit: v.unit, resp: st.resp }, S.asEmail);
+    toast('受付しました。台帳番号 ' + r.no + (r.test ? '（テスト）' : ''));
+    openFuguai(r.id);
+  } catch (e) { btn.disabled = false; }
+}
+
+/* ---------- 案件カード ---------- */
+async function openFuguai(id) {
+  let d;
+  try { d = await run('getFuguai', id, S.asEmail); } catch (e) { return; }
+  const r = d.row, v = d.view, mail = d.mail || {}, ip = d.ipro || {}, resp = d.resp || {};
+  const kv = (k, val) => '<dt>' + k + '</dt><dd>' + (val === '' || val == null ? '―' : esc(val)) + '</dd>';
+  const names = a => (a || []).join('・') || '―';
+  $('#v-fuguai').innerHTML = fgBack('案件の一覧へもどる') + '<div class="eyebrow">客先クレーム（CC）</div><h1>' + esc(v.no) + '　' + esc(v.cust) + '</h1>' + fgTestBanner(d.test) + fgSteps(d.steps, v.stage) +
+    '<div class="fg-wait" style="margin:10px 0 18px"><b>' + (v.turn.length ? esc(v.turn.join('・')) + ' さんの番：初動対応' : esc(v.stageLabel)) + '</b><br><small>初動対応の入力画面は、次の版で入ります（チェックリスト・台帳の項目・不適合改善計画書の要不要）。</small></div>' +
+    '<div class="fg-card"><h2 style="margin:0 0 10px;font-size:15px">受付の内容</h2><dl class="fg-kv">' +
+    kv('品番（図番）', r['品番']) + kv('品名', r['品名']) + kv('注番', r['注番']) + kv('製造番号', r['製造番号']) + kv('発生日（受領日）', r['発生日']) +
+    kv('NG数', r['NG数']) + kv('納入数', r['納入数']) + kv('加工数', r['加工数']) + kv('クレーム内容', r['クレーム内容']) + kv('いま加工中', d.working ? 'はい' : '') +
+    kv('受付', r['受付者名'] + '（' + String(r['受付日時']).slice(5, 16).replace('-', '/') + '）') + '</dl></div>' +
+    '<div class="fg-card"><h2 style="margin:0 0 10px;font-size:15px">対応者</h2><dl class="fg-kv">' +
+    kv('生産管理', names(resp.prod)) + kv('出荷', names(resp.ship)) + kv('品質保証課', names(resp.qa)) + kv('製造課（加工者）', names(resp.mf)) + kv('社長', names(resp.boss)) + '</dl></div>' +
+    '<div class="fg-card"><h2 style="margin:0 0 10px;font-size:15px">I-Proから入った内容（台帳へ）</h2><dl class="fg-kv">' +
+    kv('加工者', ip.worker) + kv('機械名・番号', (ip.machine || '') + ((ip.machineNo) ? '　' + ip.machineNo : '')) + kv('検査員', ip.inspector) + kv('単価', ip.unit) + kv('台帳の行', d.ledgerRow ? (d.test ? '(テスト)CC台帳 ' : '台帳 ') + d.ledgerRow + '行目' : '') + '</dl></div>' +
+    (mail.body || mail.subject ? '<div class="fg-card"><h2 style="margin:0 0 10px;font-size:15px">客先からのメール</h2><dl class="fg-kv">' + kv('差出人', mail.from) + kv('日時', mail.at) + kv('件名', mail.subject) + kv('本文', mail.body) + '</dl></div>' : '');
+  go('fuguai');
+  $('#fgBack').addEventListener('click', () => openFuguaiList());
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fg]'); if (!b) return;
+  if (b.dataset.fg === 'list') openFuguaiList(); else if (b.dataset.fg === 'new') openFuguaiStart();
+});
+</script>
 
 </body>
 </html>
