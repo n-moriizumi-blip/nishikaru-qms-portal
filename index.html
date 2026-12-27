@@ -1130,7 +1130,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.47.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.47.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -6963,7 +6963,7 @@ async function openFuguaiList() {
 }
 
 /* ---------- 受付 ---------- */
-const FG_ROLES = [['prod', '生産管理', false], ['ship', '出荷', false], ['qa', '品質保証課', true], ['mf', '製造課（加工者）', false], ['boss', '社長', false]];
+const FG_ROLES = [['prod', '生産管理', true], ['ship', '出荷', true], ['qa', '品質保証課', true], ['mf', '製造課（加工者）', true], ['boss', '社長', true]];
 function fgPickHtml(role, label, req, st) {
   const sel = st.resp[role] || [], pool = (st.groups[role] || []).filter(n => sel.indexOf(n) < 0);
   const fixed = role === 'prod' || role === 'boss';
@@ -7003,9 +7003,9 @@ function fgRenderStart() {
     row('客先名' + R, '<input id="fgCust"' + mark('cust') + ' value="' + fv('cust') + '">' + ipt('cust')) +
     row('品番（図番）' + R, '<input id="fgPart"' + mark('part') + ' value="' + fv('part') + '">' + ipt('part')) +
     row('品名' + R, '<input id="fgName"' + mark('name') + ' value="' + fv('name') + '">' + ipt('name')) +
-    row('加工者', '<input id="fgWorker"' + mark('worker') + ' value="' + fv('worker') + '">' + ipt('worker')) +
-    row('機械名・番号', '<div style="display:flex;gap:8px"><input id="fgMachine"' + mark('machine') + ' value="' + fv('machine') + '"><input id="fgMachineNo"' + mark('machineNo') + ' value="' + fv('machineNo') + '"></div>' + ipt('machine')) +
-    row('検査員', '<input id="fgInspector"' + mark('inspector') + ' value="' + fv('inspector') + '">' + ipt('inspector')) +
+    row('加工者' + R, '<input id="fgWorker"' + mark('worker') + ' value="' + fv('worker') + '">' + ipt('worker')) +
+    row('機械名・番号' + R, '<div style="display:flex;gap:8px"><input id="fgMachine"' + mark('machine') + ' value="' + fv('machine') + '"><input id="fgMachineNo"' + mark('machineNo') + ' value="' + fv('machineNo') + '"></div>' + ipt('machine')) +
+    row('検査員' + R, '<input id="fgInspector"' + mark('inspector') + ' value="' + fv('inspector') + '">' + ipt('inspector')) +
     row('単価' + R, '<input id="fgUnit" type="number"' + mark('unit') + ' value="' + fv('unit') + '">' + ipt('unit')) + '</div>' +
     '<p class="fg-note"><span class="fg-ip">I-PRO</span> の印は、I-Proから自動で入った項目です。手で直しても大丈夫です。ここは台帳にも入ります。</p></section></div>' +
     '<div><section class="fg-box" id="fgSecB"><h2><span class="n">2</span>クレームの内容</h2><div class="fg-grid">' +
@@ -7123,13 +7123,12 @@ async function fgLoadIpro() {
   fgRenderStart();
   const m2 = $('#fgLoadMsg'); if (m2) m2.textContent = '✔ ' + r.mfgNo + ' の内容を入れました。' + (added.length ? '対応者にも ' + added.join('・') + ' を入れました。' : '') + '違っていれば直してください。';
 }
-const FG_REQ = [['fgCust', '客先名'], ['fgPart', '品番（図番）'], ['fgName', '品名'], ['fgUnit', '単価'], ['fgDate', '発生日（受領日）'], ['fgWhat', 'クレーム内容'], ['fgNg', 'NG数'], ['fgQty', '納入数'], ['fgMade', '加工数']];
+const FG_REQ = [['fgCust', '客先名'], ['fgPart', '品番（図番）'], ['fgName', '品名'], ['fgUnit', '単価'], ['fgDate', '発生日（受領日）'], ['fgWhat', 'クレーム内容'], ['fgNg', 'NG数'], ['fgQty', '納入数'], ['fgMade', '加工数'], ['fgWorker', '加工者'], ['fgMachine', '機械名'], ['fgMachineNo', '機械番号'], ['fgInspector', '検査員']];
 function fgCheckReq() {
   const root = $('#v-fuguai'); root.querySelectorAll('.fg-bad').forEach(e => e.classList.remove('fg-bad'));
   const miss = [];
   FG_REQ.forEach(a => { const e = document.getElementById(a[0]); if (e && !String(e.value).trim()) { e.classList.add('fg-bad'); miss.push([a[1], e]); } });
-  const qa = S.fg.st.resp.qa || [];
-  if (!qa.length) { const t = root.querySelector('.r-qa'); if (t) t.classList.add('fg-bad'); miss.push(['品質保証課の対応者', t]); }
+  FG_ROLES.forEach(r => { if (!(S.fg.st.resp[r[0]] || []).length) { const t = root.querySelector('.r-' + r[0]); if (t) t.classList.add('fg-bad'); miss.push([r[1] + 'の対応者', t]); } });
   return miss;
 }
 async function fgSubmit() {
