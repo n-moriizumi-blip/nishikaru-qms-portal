@@ -1130,7 +1130,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.47.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.47.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -6914,6 +6914,8 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-nt.fix{padding-right:12px;background:var(--paper,#F3F4F1);border-color:var(--line)}
 .fg-nt.ipa{background:#FFF3D1;border-color:#F2A900}
 .fg-pick select{border-style:dashed;color:var(--muted)}
+.fg-req{font-style:normal;font-size:11px;font-weight:700;color:var(--shu,#BE3A22);border:1px solid var(--shu,#BE3A22);padding:0 5px;border-radius:2px;margin-left:6px;white-space:nowrap}
+.fg-bad{outline:2px solid var(--shu,#BE3A22);outline-offset:1px;background:#FBE9E4!important}
 .fg-bar{position:sticky;bottom:0;z-index:5;background:var(--surface);border-top:3px solid var(--ink);padding:10px 16px;margin:8px -4px 0;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
 .fg-bar .w{font-size:13px;color:var(--muted)}.fg-bar .w b{color:var(--ink)}
 .fg-bar .btn{min-height:44px;padding:0 20px;font-weight:700}
@@ -6981,6 +6983,7 @@ function fgRenderStart() {
   const fv = (k, dflt) => esc(v[k] !== undefined ? v[k] : (dflt || ''));
   const mark = k => ip[k] ? ' class="auto"' : '';
   const from = k => ip[k] ? '<em>I-Proから</em>' : '';
+  const R = '<i class="fg-req">必須</i>';
   const ipt = k => ip[k] ? '<span class="fg-ip">I-PRO</span>' : '';
   const row = (lb, inner) => '<div class="r"><div class="k">' + lb + '</div><div class="v">' + inner + '</div></div>';
   const au = st.auto || {};
@@ -6997,21 +7000,21 @@ function fgRenderStart() {
     '<div style="margin-top:8px"><button class="btn" id="fgLoad">I-Proから読み込む</button></div>' +
     '<p class="fg-ldmsg fg-note" id="fgLoadMsg" style="font-weight:400;color:var(--muted)">作業票のQRコードを読むか、製造番号を入れます。ハンディスキャナーなら、この欄に向けて読むだけで入ります。読み込めなくても、手で入れられます。</p>' +
     '<div class="fg-ipc">' +
-    row('客先名', '<input id="fgCust"' + mark('cust') + ' value="' + fv('cust') + '">' + ipt('cust')) +
-    row('品番（図番）', '<input id="fgPart"' + mark('part') + ' value="' + fv('part') + '">' + ipt('part')) +
-    row('品名', '<input id="fgName"' + mark('name') + ' value="' + fv('name') + '">' + ipt('name')) +
+    row('客先名' + R, '<input id="fgCust"' + mark('cust') + ' value="' + fv('cust') + '">' + ipt('cust')) +
+    row('品番（図番）' + R, '<input id="fgPart"' + mark('part') + ' value="' + fv('part') + '">' + ipt('part')) +
+    row('品名' + R, '<input id="fgName"' + mark('name') + ' value="' + fv('name') + '">' + ipt('name')) +
     row('加工者', '<input id="fgWorker"' + mark('worker') + ' value="' + fv('worker') + '">' + ipt('worker')) +
     row('機械名・番号', '<div style="display:flex;gap:8px"><input id="fgMachine"' + mark('machine') + ' value="' + fv('machine') + '"><input id="fgMachineNo"' + mark('machineNo') + ' value="' + fv('machineNo') + '"></div>' + ipt('machine')) +
     row('検査員', '<input id="fgInspector"' + mark('inspector') + ' value="' + fv('inspector') + '">' + ipt('inspector')) +
-    row('単価', '<input id="fgUnit" type="number"' + mark('unit') + ' value="' + fv('unit') + '">' + ipt('unit')) + '</div>' +
+    row('単価' + R, '<input id="fgUnit" type="number"' + mark('unit') + ' value="' + fv('unit') + '">' + ipt('unit')) + '</div>' +
     '<p class="fg-note"><span class="fg-ip">I-PRO</span> の印は、I-Proから自動で入った項目です。手で直しても大丈夫です。ここは台帳にも入ります。</p></section></div>' +
     '<div><section class="fg-box" id="fgSecB"><h2><span class="n">2</span>クレームの内容</h2><div class="fg-grid">' +
-    '<label class="fg-f"><span>発生日（受領日）</span><input id="fgDate" type="date" value="' + fv('date', S.boot.today) + '"></label>' +
+    '<label class="fg-f"><span>発生日（受領日）' + R + '</span><input id="fgDate" type="date" value="' + fv('date', S.boot.today) + '"></label>' +
     '<label class="fg-f"><span>注番（客先の注文番号）</span><input id="fgOrder" value="' + fv('order') + '" placeholder="連絡票の注番"></label></div>' +
-    '<label class="fg-f"><span>クレーム内容</span><textarea id="fgWhat" placeholder="例：M8 ねじ部に打痕キズ。客先受入検査で3個発見。">' + fv('what') + '</textarea></label>' +
-    '<div class="fg-grid3"><label class="fg-f"><span>NG数</span><input id="fgNg" type="number" min="0" value="' + fv('ng') + '"></label>' +
-    '<label class="fg-f"><span>納入数</span><input id="fgQty" type="number" min="0" value="' + fv('qty') + '"></label>' +
-    '<label class="fg-f"><span>加工数' + from('made') + '</span><input id="fgMade" type="number" min="0"' + mark('made') + ' value="' + fv('made') + '"></label></div>' +
+    '<label class="fg-f"><span>クレーム内容' + R + '</span><textarea id="fgWhat" placeholder="例：M8 ねじ部に打痕キズ。客先受入検査で3個発見。">' + fv('what') + '</textarea></label>' +
+    '<div class="fg-grid3"><label class="fg-f"><span>NG数' + R + '</span><input id="fgNg" type="number" min="0" value="' + fv('ng') + '"></label>' +
+    '<label class="fg-f"><span>納入数' + R + '</span><input id="fgQty" type="number" min="0" value="' + fv('qty') + '"></label>' +
+    '<label class="fg-f"><span>加工数' + R + from('made') + '</span><input id="fgMade" type="number" min="0"' + mark('made') + ' value="' + fv('made') + '"></label></div>' +
     '<label class="fg-f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fgWorking" style="width:auto"' + (st.working ? ' checked' : '') + '><span style="margin:0">いま加工中です（品質保証課へのチャットに一言入ります）</span></label>' +
     '<details style="margin:6px 0 0;border:1px dashed var(--line);padding:0 12px"><summary style="cursor:pointer;font-weight:700;font-size:13px;padding:10px 0">客先からのメールを貼り付ける（任意）</summary><div style="padding-bottom:10px"><div class="fg-grid"><label class="fg-f"><span>差出人</span><input id="fgMailFrom" value="' + fv('mailFrom') + '"></label><label class="fg-f"><span>日時</span><input id="fgMailAt" value="' + fv('mailAt') + '" placeholder="例：12/22 14:31"></label></div><label class="fg-f"><span>件名</span><input id="fgMailSubject" value="' + fv('mailSubject') + '"></label><label class="fg-f" style="margin:0"><span>本文</span><textarea id="fgMailBody" placeholder="Gmailでメールを開き、本文を全部選んでコピーし、ここに貼り付けます">' + fv('mailBody') + '</textarea></label></div></details></section>' +
     '<section class="fg-box" id="fgSecC"><h2><span class="n">3</span>対応する人<small>名前の横の × で外せます</small></h2>' +
@@ -7120,8 +7123,23 @@ async function fgLoadIpro() {
   fgRenderStart();
   const m2 = $('#fgLoadMsg'); if (m2) m2.textContent = '✔ ' + r.mfgNo + ' の内容を入れました。' + (added.length ? '対応者にも ' + added.join('・') + ' を入れました。' : '') + '違っていれば直してください。';
 }
+const FG_REQ = [['fgCust', '客先名'], ['fgPart', '品番（図番）'], ['fgName', '品名'], ['fgUnit', '単価'], ['fgDate', '発生日（受領日）'], ['fgWhat', 'クレーム内容'], ['fgNg', 'NG数'], ['fgQty', '納入数'], ['fgMade', '加工数']];
+function fgCheckReq() {
+  const root = $('#v-fuguai'); root.querySelectorAll('.fg-bad').forEach(e => e.classList.remove('fg-bad'));
+  const miss = [];
+  FG_REQ.forEach(a => { const e = document.getElementById(a[0]); if (e && !String(e.value).trim()) { e.classList.add('fg-bad'); miss.push([a[1], e]); } });
+  const qa = S.fg.st.resp.qa || [];
+  if (!qa.length) { const t = root.querySelector('.r-qa'); if (t) t.classList.add('fg-bad'); miss.push(['品質保証課の対応者', t]); }
+  return miss;
+}
 async function fgSubmit() {
   fgKeep();
+  const miss = fgCheckReq();
+  if (miss.length) {
+    toast('入っていない必須の項目があります：' + miss.map(m => m[0]).join('、'), true);
+    const f = miss[0][1]; if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (f.focus) f.focus(); }
+    return;
+  }
   const st = S.fg.st, v = st.v;
   const btn = $('#fgSubmit'); btn.disabled = true;
   try {
