@@ -1130,7 +1130,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.46.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.46.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -6971,7 +6971,7 @@ function fgKeep() {
     mailFrom: g('fgMailFrom'), mailAt: g('fgMailAt'), mailSubject: g('fgMailSubject'), mailBody: g('fgMailBody'), worker: g('fgWorker'), machine: g('fgMachine'), machineNo: g('fgMachineNo'), inspector: g('fgInspector'), unit: g('fgUnit') });
   const w = document.getElementById('fgWorking'); if (w) st.working = w.checked;
 }
-// QRコードを読む：端末のカメラ。BarcodeDetector（Android・Macのブラウザ）があればそれを、無ければ同じ場所に置いた jsQR.js（Windowsのブラウザなど）で読む
+// QRコードを読む：他のアプリ（品質不具合管理・検査記録など）と同じ方式。カメラ(getUserMedia)＋jsQR で読み、QRの中身がI-Pro専用URLなら末尾の区間を製造番号とする
 function fgLoadJsqr() {
   return new Promise((ok, ng) => {
     if (window.jsQR) { ok(); return; }
@@ -6980,7 +6980,18 @@ function fgLoadJsqr() {
     document.head.appendChild(sc);
   });
 }
-function fgPickMfg(text) { const m = /[A-Z]\d{9}/.exec(String(text || '').toUpperCase()); return m ? m[0] : ''; }
+function fgPickMfg(text) {
+  text = String(text || '').trim();
+  if (/^https?:\/\//i.test(text)) { const parts = text.split('/').filter(Boolean); text = parts[parts.length - 1] || text; }
+  return /^[A-Za-z]\d{6,12}$/.test(text) ? text.toUpperCase() : '';
+}
+function fgBeep() {
+  try {
+    const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(0.2, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.18);
+    o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.18);
+  } catch (e) { /* 音が鳴らせなくても読み取りは続ける */ }
+}
 async function fgScanQr() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('この端末のブラウザでは、カメラが使えません。製造番号を手で入れてください', true); return; }
   const ov = document.createElement('div'); ov.className = 'fg-scan';
@@ -6992,8 +7003,7 @@ async function fgScanQr() {
   try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); }
   catch (e) { stop(); toast('カメラを使えませんでした（ブラウザのカメラの許可を確かめてください）。製造番号を手で入れてください', true); return; }
   const vid = $('#fgVid'); vid.srcObject = stream; await vid.play().catch(() => {});
-  const det = window.BarcodeDetector ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
-  if (!det) { try { await fgLoadJsqr(); } catch (e) { stop(); toast(e.message, true); return; } }
+  try { await fgLoadJsqr(); } catch (e) { stop(); toast(e.message, true); return; }
   const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
   let last = '';
   const tick = async () => {
@@ -7001,13 +7011,12 @@ async function fgScanQr() {
     let text = '';
     try {
       if (vid.readyState >= 2 && vid.videoWidth) {
-        if (det) { const r = await det.detect(vid); if (r.length) text = r[0].rawValue; }
-        else { cv.width = vid.videoWidth; cv.height = vid.videoHeight; cx.drawImage(vid, 0, 0); const im = cx.getImageData(0, 0, cv.width, cv.height); const r = window.jsQR(im.data, im.width, im.height); if (r) text = r.data; }
+        { cv.width = vid.videoWidth; cv.height = vid.videoHeight; cx.drawImage(vid, 0, 0); const im = cx.getImageData(0, 0, cv.width, cv.height); const r = window.jsQR(im.data, im.width, im.height); if (r) text = r.data; }
       }
     } catch (e) { /* 読めなかったらもう一度 */ }
     if (text) {
       const no = fgPickMfg(text);
-      if (no) { stop(); S.fg.st.v = Object.assign(S.fg.st.v || {}, { mfgNo: no }); const inp = document.getElementById('fgMfg'); if (inp) inp.value = no; fgLoadIpro(); return; }
+      if (no) { fgBeep(); stop(); S.fg.st.v = Object.assign(S.fg.st.v || {}, { mfgNo: no }); const inp = document.getElementById('fgMfg'); if (inp) inp.value = no; fgLoadIpro(); return; }
       if (text !== last) { last = text; const m = $('#fgScanMsg'); if (m) m.textContent = '読み取れましたが、製造番号が見つかりません（QRの中身：' + text.slice(0, 40) + '）。作業票のQRか確かめてください。'; }
     }
     setTimeout(tick, 250);
