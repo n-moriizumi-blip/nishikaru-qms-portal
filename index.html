@@ -1188,7 +1188,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.56.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.57.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1621,7 +1621,7 @@ function renderChips() {
 }
 function renderFormList() {
   const q = S.q.trim().toLowerCase();
-  const hit = S.boot.forms.filter(f => (S.cat === 'すべて' || f.cat === S.cat) && (!q || (f.name + f.code + f.cat).toLowerCase().indexOf(q) >= 0));
+  const hit = S.boot.forms.filter(f => !f.kaizen && (S.cat === 'すべて' || f.cat === S.cat) && (!q || (f.name + f.code + f.cat).toLowerCase().indexOf(q) >= 0));
   if (!hit.length) { $('#formList').innerHTML = '<p class="empty">「' + esc(q) + '」に当てはまる帳票はありません。言葉を短くして探してみてください。</p>'; return; }
   const groups = sortCats([...new Set(hit.map(f => f.cat))]);
   $('#formList').innerHTML = groups.map(g => {
@@ -1826,7 +1826,7 @@ function chkEditHtml(x) {
 function openEntry(formNo, opt) {
   opt = opt || {};
   if (!formNo) {
-    const webs = S.boot.forms.filter(f => f.web && (f.no !== 10 || S.boot.canLedger));
+    const webs = S.boot.forms.filter(f => f.web && !f.kaizen && (f.no !== 10 || S.boot.canLedger));
     $('#v-entry').innerHTML = '<div class="eyebrow">記入する</div><h1>どの帳票を記入しますか</h1><div class="form-pick">' +
       webs.map(f => '<button data-form="' + f.no + '"><span class="no">' + String(f.no).padStart(2, '0') + '</span><span><b>' + esc(f.name) + '</b><br><small class="mono">' + esc(f.code) + '</small></span><span class="btn primary">記入する</span></button>').join('') + '</div>';
     $('#v-entry').querySelectorAll('[data-form]').forEach(b => b.addEventListener('click', () => openEntry(+b.dataset.form)));
