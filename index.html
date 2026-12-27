@@ -1130,7 +1130,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.48.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.49.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -6971,6 +6971,39 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-nt.plain{padding:2px 12px;margin:0 4px 4px 0}
 .fg-next{border:2px dashed var(--line);padding:14px 16px;font-size:14px;color:var(--muted);background:var(--paper,#F3F4F1)}.fg-next b{color:var(--ink)}
 @media(max-width:900px){.fg-case{grid-template-columns:1fr}.fg-due{text-align:left}.fg-sum{grid-template-columns:1fr 1fr}.fg-trail{grid-template-columns:repeat(3,1fr)}}
+.fg-chk{border:1px solid var(--line);margin-bottom:10px;border-left:6px solid var(--line);background:var(--surface)}
+.fg-chk.done{border-left-color:#256546;background:#E1EFE6}.fg-chk.na{border-left-color:#9AA3A9;background:#ECEEEB}
+.fg-chk .top2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:12px 14px}
+.fg-chk h3{margin:0;font-size:16px;font-weight:900}
+.fg-chk .who{font-size:12.5px;color:var(--muted);margin-top:2px}
+.fg-chk .body{padding:0 14px 12px;border-top:1px dashed var(--line)}
+.fg-chk .nums{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;padding-top:10px;align-items:end}
+.fg-chk .nums label span{display:block;font-size:12.5px;font-weight:700;margin-bottom:3px}
+.fg-chk .nums input{width:100%;box-sizing:border-box;font:inherit;font-size:19px;text-align:right;padding:7px 10px;border:1px solid var(--line);border-radius:3px;background:#fff}
+.fg-chk .nums input.l{text-align:left;font-size:15px}
+.fg-chk .stamp{font-size:12.5px;color:#256546;font-weight:700;padding-top:8px}.fg-chk .stamp small{display:block;color:var(--muted);font-weight:400}
+.fg-chk.na .stamp{color:#5C666D}
+.fg-wt{display:inline-flex;align-items:center;background:var(--ai-soft);border:1px solid var(--ai);border-radius:999px 999px 999px 3px;padding:0 10px;font-size:12px;margin-right:4px}
+.fg-seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:3px;overflow:hidden}
+.fg-seg button{border:0;background:var(--surface);color:var(--ink);padding:0 18px;min-height:42px;font-weight:700;cursor:pointer}
+.fg-seg button+button{border-left:1.5px solid var(--ink)}
+.fg-seg button.on.ok{background:#256546;color:#fff}.fg-seg button.on.na{background:#5C666D;color:#fff}
+.fg-seg button:disabled{opacity:.45;cursor:not-allowed}
+.fg-seg button:hover:not(.on):not(:disabled){background:var(--ai-soft)}
+.fg-lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fg-lv label,.fg-ask label{border:1.5px solid var(--line);padding:9px 12px;cursor:pointer;display:flex;gap:10px;align-items:center;background:var(--surface)}
+.fg-lv label:has(input:checked){border-color:var(--ink);background:var(--ai-soft);font-weight:700}
+.fg-lv input,.fg-ask input{width:18px;height:18px;flex:none}
+.fg-lv b{font-size:22px;line-height:1;font-weight:900}.fg-lv small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.fg-ask{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fg-ask label{border-width:2px;padding:14px 16px;align-items:flex-start}
+.fg-ask label:has(input:checked){border-color:var(--shu,#BE3A22);background:#F8E6E1}
+.fg-ask b{font-size:17px;font-weight:900;display:block}.fg-ask span{font-size:13px;color:var(--muted)}
+.fg-f2{display:block;margin:0 0 14px}.fg-f2>span{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
+.fg-f2 input,.fg-f2 select,.fg-f2 textarea{width:100%;box-sizing:border-box;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:3px;background:#fff}
+.fg-f2 textarea{min-height:72px;resize:vertical}.fg-f2 small{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.fg-prog{font-size:13px;font-weight:700;background:#ECEEEB;padding:3px 10px;border-radius:999px}
+@media(max-width:700px){.fg-chk .nums,.fg-ask,.fg-lv{grid-template-columns:1fr}}
 .fg-wait{background:#EEF1F5;border:1px dashed var(--ai);border-radius:6px;padding:14px 16px;font-size:14px}
 @media(max-width:760px){.fg-row{grid-template-columns:1fr}.fg-grid,.fg-grid3{grid-template-columns:1fr}}
 </style>
@@ -7223,33 +7256,129 @@ async function fgSubmit() {
 }
 
 /* ---------- 案件カード ---------- */
+/* ---------- 初動対応（v0.49.0） ---------- */
+const FG_CHK = [['ship', '出荷待ち品の確認', ['品質保証課', '製造課'], true, ''], ['wip', '仕掛品（工程内）の確認', ['製造課'], true, '製造課の人が押します'],
+  ['stock', '在庫の確認', ['品質保証課', '製造課'], true, ''], ['ret', '返品（NG品）の現物確認', ['品質保証課', '製造課'], false, '客先から戻ったNG品を確かめます（数は入れません）']];
+function fgIniCollect() {
+  const ini = S.fg.ini, v = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
+  ['ship', 'wip', 'stock'].forEach(k => { const o = ini.checks[k]; if (o && o.st === 'done') { const a = v('fgI_ok_' + k), b = v('fgI_ng_' + k); if (a !== undefined) o.ok = a; if (b !== undefined) o.ng = b; } });
+  [['senWip', 'fgI_senWip'], ['senStock', 'fgI_senStock'], ['cat', 'fgI_cat'], ['shipKind', 'fgI_shipKind'], ['sashi', 'fgI_sashi'], ['note', 'fgI_note']].forEach(a => { const x = v(a[1]); if (x !== undefined) ini[a[0]] = x; });
+  if (ini.redeliver && ini.redeliver.need === 'yes') { ['date', 'qty', 'memo'].forEach(k => { const x = v('fgI_rd_' + k); if (x !== undefined) ini.redeliver[k] = x; }); }
+  const lv = document.querySelector('input[name="fgLv"]:checked'); if (lv) ini.level = lv.value;
+  const pl = document.querySelector('input[name="fgPlan"]:checked'); if (pl) ini.plan = pl.value;
+}
+function fgIniStamp(o, label) {
+  return o && o.by ? '<div class="stamp">✔ ' + label + '<small>' + esc(fgMd(o.at)) + '　' + esc(o.by) + '</small></div>' : '';
+}
+function fgIniRender() {
+  const d = S.fg.iniD, ini = S.fg.ini, P = d.perm, en = ok => ok ? '' : ' disabled';
+  const R = '<em class="fg-req">必須</em>';
+  const chk = FG_CHK.map(c => {
+    const k = c[0], o = ini.checks[k] || {}, ok = P.checks[k];
+    const body = o.st === 'done' ? '<div class="body"><div class="nums">' + (c[3] ? '<label><span>確かめた数</span><input id="fgI_ok_' + k + '" type="number" min="0" value="' + esc(o.ok) + '"' + en(ok) + '></label><label><span>NGだった数</span><input id="fgI_ng_' + k + '" type="number" min="0" value="' + esc(o.ng) + '"' + en(ok) + '></label>' : '') + fgIniStamp(o, '確認済み') + '</div></div>'
+      : o.st === 'na' ? '<div class="body">' + fgIniStamp(o, '該当なしと確認') + '</div>' : '';
+    return '<div class="fg-chk' + (o.st === 'done' ? ' done' : o.st === 'na' ? ' na' : '') + '"><div class="top2"><div><h3>' + c[1] + R + '</h3><div class="who">担当 ' + c[2].map(n => '<span class="fg-wt">' + n + '</span>').join('') + (c[4] ? ' ' + esc(c[4]) : '') + '</div></div>' +
+      '<div class="fg-seg"><button type="button" data-fgst="' + k + ':done" class="ok' + (o.st === 'done' ? ' on' : '') + '"' + en(ok) + '>済</button><button type="button" data-fgst="' + k + ':na" class="na' + (o.st === 'na' ? ' on' : '') + '"' + en(ok) + '>該当なし</button></div></div>' + body + '</div>';
+  }).join('');
+  const rd = ini.redeliver || {};
+  const rdBody = rd.need === 'yes' ? '<div class="body"><div class="nums"><label><span>再納入日' + R + '</span><input id="fgI_rd_date" type="date" value="' + esc(rd.date) + '"' + en(P.redeliver) + '></label><label><span>再納入数' + R + '</span><input id="fgI_rd_qty" type="number" min="0" value="' + esc(rd.qty) + '"' + en(P.redeliver) + '></label><label><span>メモ（任意）</span><input class="l" id="fgI_rd_memo" value="' + esc(rd.memo) + '" placeholder="例：宅配便で直送"' + en(P.redeliver) + '></label></div>' + fgIniStamp(rd, '決定済み') + '</div>'
+    : rd.need === 'no' ? '<div class="body">' + fgIniStamp(rd, '不要と決定') + '</div>' : '';
+  const re = '<div class="fg-chk' + (rd.need === 'yes' ? ' done' : rd.need === 'no' ? ' na' : '') + '" style="margin-top:16px"><div class="top2"><div><h3>NG代替品（再納入）' + R + '</h3><div class="who">担当 <span class="fg-wt">生産管理</span><span class="fg-wt">品質保証課</span> 客先へ代わりの品を納めるかどうかを決めます</div></div>' +
+    '<div class="fg-seg"><button type="button" data-fgrd="yes" class="ok' + (rd.need === 'yes' ? ' on' : '') + '"' + en(P.redeliver) + '>必要</button><button type="button" data-fgrd="no" class="na' + (rd.need === 'no' ? ' on' : '') + '"' + en(P.redeliver) + '>不要</button></div></div>' + rdBody + '</div>';
+  const L = !P.ledger, lvBtn = (x, n) => '<label><input type="radio" name="fgLv" value="' + x + '"' + (ini.level === x ? ' checked' : '') + (L ? ' disabled' : '') + '><div><b>' + x + '</b><small>' + n + '</small></div></label>';
+  const cats = d.cats.slice(); if (ini.cat && cats.indexOf(ini.cat) < 0) cats.unshift(ini.cat);
+  const note = P.ledger ? '' : '<p class="fg-note" style="margin:0 0 10px">この部分は、品質保証課の人が入れます。</p>';
+  $('#fgIni').innerHTML =
+    '<section class="fg-box" id="fgSecA"><h2><span class="n">1</span>確認のチェックリスト<small>選別・修正のほかは、すべて必須です</small></h2>' + chk +
+    '<div class="fg-grid" style="margin-top:16px"><label class="fg-f2"><span>選別・修正（仕掛品）<small style="display:inline;margin-left:6px">任意</small></span><textarea id="fgI_senWip" placeholder="例：全数ノギスで測定し、外径小 3個を除外"' + en(P.sen) + '>' + esc(ini.senWip) + '</textarea></label>' +
+    '<label class="fg-f2"><span>選別・修正（在庫）<small style="display:inline;margin-left:6px">任意</small></span><textarea id="fgI_senStock" placeholder="該当が無ければ空欄のまま"' + en(P.sen) + '>' + esc(ini.senStock) + '</textarea></label></div>' + re + '</section>' +
+    '<section class="fg-box" id="fgSecB"><h2><span class="n">2</span>台帳に入れる項目<small>台帳の同じ名前の列に入ります</small></h2>' + note +
+    '<div class="fg-grid"><label class="fg-f2"><span>クレーム内容の分類' + R + '</span><select id="fgI_cat"' + en(P.ledger) + '><option value="">選んでください</option>' + cats.map(x => '<option' + (ini.cat === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select><small>台帳に今ある分類から選びます</small></label>' +
+    '<label class="fg-f2"><span>出荷区分' + R + '</span><select id="fgI_shipKind"' + en(P.ledger) + '><option value="">選んでください</option>' + ['今回製作品', '在庫出荷品'].map(x => '<option' + (ini.shipKind === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label></div>' +
+    '<div class="fg-f2"><span>不具合レベル' + R + '</span><div class="fg-lv">' + lvBtn('A', '重大') + lvBtn('B', '中程度') + lvBtn('C', '軽微') + '</div><small>不適合改善計画書に最初から入ります。直せるのは品質保証課だけです。</small></div>' +
+    '<div class="fg-grid"><label class="fg-f2"><span>差し戻し文書No.（任意）</span><input id="fgI_sashi" value="' + esc(ini.sashi) + '" placeholder="客先から差し戻された文書の番号"' + en(P.ledger) + '></label><label class="fg-f2"><span>備考（任意）</span><input id="fgI_note" value="' + esc(ini.note) + '"' + en(P.ledger) + '></label></div></section>' +
+    '<section class="fg-box" id="fgSecC"><h2><span class="n">3</span>不適合改善計画書は、要りますか？' + R + '</h2>' + note +
+    '<div class="fg-ask"><label><input type="radio" name="fgPlan" value="yes"' + (ini.plan === 'yes' ? ' checked' : '') + (L ? ' disabled' : '') + '><div><b>要る</b><span>提出すると、製造課の加工者に不適合改善計画書の記入をお願いします（期限は提出日から20営業日）。</span></div></label>' +
+    '<label><input type="radio" name="fgPlan" value="no"' + (ini.plan === 'no' ? ' checked' : '') + (L ? ' disabled' : '') + '><div><b>不要</b><span>提出すると、この案件は完了します。台帳には初動対応の内容だけが残ります。</span></div></label></div></section>';
+  fgIniBar();
+}
+function fgIniBar() {
+  const d = S.fg.iniD, ini = S.fg.ini, P = d.perm;
+  const nChk = FG_CHK.filter(c => ini.checks[c[0]]).length, nLed = [ini.cat, ini.shipKind, ini.level].filter(Boolean).length;
+  const mf = (d.resp.mf || []).join('・') || '製造課';
+  const next = ini.plan === 'yes' ? '提出すると：<b>' + esc(mf) + '</b> さんに不適合改善計画書の記入をお願いします（チャットでお知らせ）。' : ini.plan === 'no' ? '提出すると：<b>この案件は完了</b>します（対応者の皆さまへチャットでお知らせ）。' : '入れた分は「書きかけで保存」で残ります。';
+  const label = ini.plan === 'yes' ? '提出して、不適合改善計画書へ進む' : ini.plan === 'no' ? '提出して、案件を完了する' : '提出する';
+  $('#fgIniBar').innerHTML = '<div style="display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;flex:1"><span class="fg-prog">確認 ' + nChk + '/4　再納入 ' + (ini.redeliver && ini.redeliver.need ? '✔' : '―') + '　台帳の項目 ' + nLed + '/3　要・不要 ' + (ini.plan ? '✔' : '―') + '</span><span class="w">' + (P.submit ? next : '提出できるのは品質保証課の人です。入れた分は「書きかけで保存」で残ります。') + '</span></div>' +
+    '<div style="display:flex;gap:10px;flex:none"><button class="btn" id="fgIniSave">書きかけで保存</button>' + (P.submit ? '<button class="btn primary" id="fgIniSubmit">' + label + '</button>' : '') + '</div>';
+  $('#fgIniSave').addEventListener('click', () => fgIniSave(false));
+  const sb = $('#fgIniSubmit'); if (sb) sb.addEventListener('click', () => fgIniSave(true));
+}
+async function fgIniSave(submit) {
+  fgIniCollect();
+  const ini = S.fg.ini, d = S.fg.iniD;
+  const btns = $('#fgIniBar').querySelectorAll('button'); btns.forEach(b => b.disabled = true);
+  try {
+    const r = await run('saveFuguaiInitial', d.view.id, { checks: ini.checks, senWip: ini.senWip, senStock: ini.senStock, redeliver: ini.redeliver, cat: ini.cat, shipKind: ini.shipKind, level: ini.level, sashi: ini.sashi, note: ini.note, plan: ini.plan }, submit, S.asEmail);
+    toast(submit ? (r.plan === 'yes' ? '提出しました。不適合改善計画書の段階に進みます' : '提出しました。この案件は完了しました') : '保存しました');
+    openFuguai(d.view.id);
+  } catch (e) { btns.forEach(b => b.disabled = false); }
+}
+function fgIniSummary(ini) {
+  ini = ini || {}; const c = ini.checks || {};
+  const row = (k, v) => '<dt>' + k + '</dt><dd>' + (v || '―') + '</dd>';
+  const st = (o, nums) => !o ? '' : (o.st === 'done' ? '済' + (nums && o.ok !== '' ? '（確かめた数 ' + esc(o.ok) + '／NG ' + esc(o.ng) + '）' : '') : '該当なし') + '　<span style="color:var(--muted)">' + esc(fgMd(o.at)) + ' ' + esc(o.by) + '</span>';
+  const rd = ini.redeliver;
+  return '<section class="fg-box"><h2>初動対応の結果' + (ini.submittedAt ? '<small>提出 ' + esc(fgMd(ini.submittedAt)) + '　' + esc(ini.submittedBy) + '</small>' : '<small>入力中</small>') + '</h2><dl class="fg-kv2">' +
+    FG_CHK.map(x => row(x[1], st(c[x[0]], x[3]))).join('') +
+    row('選別・修正（仕掛品）', esc(ini.senWip || '')) + row('選別・修正（在庫）', esc(ini.senStock || '')) +
+    row('NG代替品（再納入）', !rd ? '' : rd.need === 'yes' ? '必要　再納入日 ' + esc(rd.date) + '・' + esc(rd.qty) + '個' + (rd.memo ? '（' + esc(rd.memo) + '）' : '') : '不要') +
+    row('クレーム内容の分類', esc(ini.cat || '')) + row('出荷区分', esc(ini.shipKind || '')) + row('不具合レベル', esc(ini.level || '')) + row('差し戻し文書No.', esc(ini.sashi || '')) + row('備考', esc(ini.note || '')) +
+    row('不適合改善計画書', ini.plan === 'yes' ? '要る' : ini.plan === 'no' ? '不要（完了）' : '') + '</dl></section>';
+}
 async function openFuguai(id) {
   let d;
   try { d = await run('getFuguai', id, S.asEmail); } catch (e) { return; }
-  const r = d.row, v = d.view, mail = d.mail || {}, ip = d.ipro || {}, resp = d.resp || {};
+  const r = d.row, v = d.view, mail = d.mail || {}, ip = d.ipro || {}, resp = d.resp || {}, ini = d.initial || {};
   const dash = x => (x === '' || x == null ? '―' : esc(x));
   const num = x => (x === '' || x == null ? '―' : esc(Number(x).toLocaleString()));
   const at = String(r['受付日時']).slice(5, 16).replace('-', '/');
   const stepNames = ['受付', '初動対応', '計画', '恒久策', '有効性', '完了'], stepSub = ['', '品質保証課', '不適合改善計画書', '完了確認', '確認', '社長承認'];
   const trail = '<div class="fg-trail">' + stepNames.map((n, i) => '<div class="' + (v.done || i < v.stage ? 'd' : i === v.stage ? 'c' : '') + '"><span class="n">' + (i + 1) + ' ' + n + '</span>' + (i === 0 ? esc(fgMd(v.at)) : stepSub[i]) + '</div>').join('') + '</div>';
-  const turnNames = v.turn.length ? '（品質保証課 ' + esc(v.turn.join('・')) + '）' : '';
+  const turnNames = v.turn.length ? '（' + esc(v.turnLabel) + ' ' + esc(v.turn.join('・')) + '）' : '';
   const turn = v.done ? '<div class="fg-turn done"><div><small>この案件は</small><b>完了しました</b></div></div>'
     : '<div class="fg-turn' + (v.late ? ' late' : '') + '"><div><small>' + (v.mine ? '現在、対応をお願いします' : '現在の対応') + '</small><b>' + esc(v.stageLabel) + turnNames + '</b></div>' +
       (v.due ? '<div class="dl"><small>期限 ' + esc(fgMd(v.due)) + '</small><b>' + (v.late ? Math.abs(v.left) + '営業日 超過' : v.left === 0 ? '今日が期限' : 'あと ' + v.left + '営業日') + '</b></div>' : '') + '</div>';
-  const rv = (cls, label, a) => '<div class="fg-rv ' + cls + '"><b>' + label + '</b><span>' + ((a || []).length ? a.map(n => '<span class="fg-nt ' + (cls === 'r-qa' && v.stage === 1 && !v.done ? 'hot' : 'plain') + '">' + esc(n) + '</span>').join('') : '―') + '</span></div>';
+  const rv = (cls, label, a) => '<div class="fg-rv ' + cls + '"><b>' + label + '</b><span>' + ((a || []).length ? a.map(n => '<span class="fg-nt ' + ((cls === 'r-qa' && v.stage === 1 || cls === 'r-mf' && v.stage === 2) && !v.done ? 'hot' : 'plain') + '">' + esc(n) + '</span>').join('') : '―') + '</span></div>';
   const ipTag = '<span class="fg-ip" style="margin-left:6px">I-PRO</span>';
-  $('#v-fuguai').innerHTML = fgBack('案件の一覧へもどる') + '<div class="eyebrow">客先クレーム（CC）　受付 ' + esc(at) + '　生産管理 ' + esc(r['受付者名']) + '</div><h1>' + esc(v.no) + '　' + esc(v.cust) + '</h1>' + fgTestBanner(d.test) + trail + turn +
-    '<div class="fg-cols" style="grid-template-columns:minmax(0,6fr) minmax(0,5fr)"><div style="position:static">' +
-    '<section class="fg-box"><h2>クレームの内容<small>発生日 ' + esc(String(r['発生日']).replace(/-/g, '/')) + (r['注番'] ? '　注番 ' + esc(r['注番']) : '') + '</small></h2><p class="fg-say">' + dash(r['クレーム内容']) + '</p>' +
+  const receipt = '<section class="fg-box"><h2>' + (v.stage === 1 && d.perm.any && !v.done ? '受付の内容<small>見ながら書けます</small>' : 'クレームの内容<small>発生日 ' + esc(String(r['発生日']).replace(/-/g, '/')) + (r['注番'] ? '　注番 ' + esc(r['注番']) : '') + '</small>') + '</h2><p class="fg-say">' + dash(r['クレーム内容']) + '</p>' +
     '<div class="fg-tiles"><div class="fg-tile ng"><small>NG数</small><b>' + num(r['NG数']) + '</b><i>個</i></div><div class="fg-tile"><small>納入数</small><b>' + num(r['納入数']) + '</b><i>個</i></div><div class="fg-tile"><small>加工数</small><b>' + num(r['加工数']) + '</b><i>個</i></div></div>' +
     '<dl class="fg-kv2"><dt>品番</dt><dd>' + dash(r['品番']) + '</dd><dt>品名</dt><dd>' + dash(r['品名']) + '</dd><dt>製造番号</dt><dd>' + dash(r['製造番号']) + '</dd><dt>いま加工中</dt><dd>' + (d.working ? 'はい（品質保証課へのチャットに入りました）' : 'いいえ') + '</dd></dl>' +
-    (mail.body || mail.subject ? '<details style="margin-top:14px;border:1px dashed var(--line);padding:0 12px"><summary style="cursor:pointer;padding:9px 0;font-weight:700;font-size:14px">客先からのメール（' + esc((mail.from || '') + (mail.at ? '　' + mail.at : '')) + '）</summary><div style="padding-bottom:12px;font-size:14px"><b>' + dash(mail.subject) + '</b><p style="white-space:pre-wrap;margin:6px 0 0;color:var(--muted)">' + esc(mail.body || '') + '</p></div></details>' : '') + '</section>' +
-    '<section class="fg-box"><h2>連絡票・写真</h2><p class="fg-note" style="margin:0">添付は、次の版で入ります。</p></section>' +
-    (v.done ? '' : '<div class="fg-next"><b>次にすること：' + esc(v.stageLabel) + '</b><br>チェックリスト・台帳の項目・不適合改善計画書の要不要を入れます。<br><small>※この入力画面は、次の版で入ります。</small></div>') + '</div>' +
-    '<div><section class="fg-box"><h2>対応者<small>現在対応中の方は朱色</small></h2>' +
-    rv('r-prod', '生産管理', resp.prod) + rv('r-ship', '出荷', resp.ship) + rv('r-qa', '品質保証課', resp.qa) + rv('r-mf', '製造課（加工者）', resp.mf) + rv('r-boss', '社長', resp.boss) + '</section>' +
-    '<section class="fg-box"><h2>I-Proから入った内容<small>台帳に入ります</small></h2><dl class="fg-kv2"><dt>加工者</dt><dd>' + dash(ip.worker) + (ip.worker ? ipTag : '') + '</dd><dt>機械</dt><dd>' + dash(((ip.machine || '') + (ip.machineNo ? '　' + ip.machineNo : '')).trim()) + (ip.machine ? ipTag : '') + '</dd><dt>検査員</dt><dd>' + dash(ip.inspector) + (ip.inspector ? ipTag : '') + '</dd><dt>単価</dt><dd>' + (ip.unit ? esc(Number(ip.unit).toLocaleString()) + ipTag : '―') + '</dd><dt>台帳</dt><dd>' + (d.ledgerRow ? (d.test ? '(テスト)CC台帳 ' : '台帳 ') + d.ledgerRow + '行目' : '―') + '</dd></dl></section>' +
-    '<section class="fg-box"><h2>経過の記録</h2><ul class="fg-log"><li class="now"><time>' + esc(at) + '</time>受付しました（' + esc(r['受付者名']) + '）。品質保証課へチャットで知らせました。</li>' + (d.ledgerRow ? '<li><time>' + esc(at) + '</time>台帳 ' + esc(v.no) + ' に行を足しました。</li>' : '') + '</ul></section></div></div>';
+    (mail.body || mail.subject ? '<details style="margin-top:14px;border:1px dashed var(--line);padding:0 12px"><summary style="cursor:pointer;padding:9px 0;font-weight:700;font-size:14px">客先からのメール（' + esc((mail.from || '') + (mail.at ? '　' + mail.at : '')) + '）</summary><div style="padding-bottom:12px;font-size:14px"><b>' + dash(mail.subject) + '</b><p style="white-space:pre-wrap;margin:6px 0 0;color:var(--muted)">' + esc(mail.body || '') + '</p></div></details>' : '') + '</section>';
+  const attach = '<section class="fg-box"><h2>連絡票・写真</h2><p class="fg-note" style="margin:0">添付は、次の版で入ります。</p></section>';
+  const respBox = '<section class="fg-box"><h2>対応者<small>現在対応中の方は朱色</small></h2>' + rv('r-prod', '生産管理', resp.prod) + rv('r-ship', '出荷', resp.ship) + rv('r-qa', '品質保証課', resp.qa) + rv('r-mf', '製造課（加工者）', resp.mf) + rv('r-boss', '社長', resp.boss) + '</section>';
+  const ipBox = '<section class="fg-box"><h2>I-Proから入った内容<small>台帳に入ります</small></h2><dl class="fg-kv2"><dt>加工者</dt><dd>' + dash(ip.worker) + (ip.worker ? ipTag : '') + '</dd><dt>機械</dt><dd>' + dash(((ip.machine || '') + (ip.machineNo ? '　' + ip.machineNo : '')).trim()) + (ip.machine ? ipTag : '') + '</dd><dt>検査員</dt><dd>' + dash(ip.inspector) + (ip.inspector ? ipTag : '') + '</dd><dt>単価</dt><dd>' + (ip.unit ? esc(Number(ip.unit).toLocaleString()) + ipTag : '―') + '</dd><dt>台帳</dt><dd>' + (d.ledgerRow ? (d.test ? '(テスト)CC台帳 ' : '台帳 ') + d.ledgerRow + '行目' : '―') + '</dd></dl></section>';
+  const logBox = '<section class="fg-box"><h2>経過の記録</h2><ul class="fg-log">' +
+    (ini.submittedAt ? '<li class="now"><time>' + esc(ini.submittedAt.slice(5).replace('-', '/')) + '</time>初動対応を提出しました（' + esc(ini.submittedBy) + '）。' + (ini.plan === 'yes' ? '不適合改善計画書の記入をお願いしました。' : '不適合改善計画書は不要のため、完了しました。') + '</li>' : '') +
+    '<li' + (ini.submittedAt ? '' : ' class="now"') + '><time>' + esc(at) + '</time>受付しました（' + esc(r['受付者名']) + '）。品質保証課へチャットで知らせました。</li>' + (d.ledgerRow ? '<li><time>' + esc(at) + '</time>台帳 ' + esc(v.no) + ' に行を足しました。</li>' : '') + '</ul></section>';
+  const editing = v.stage === 1 && !v.done && d.perm.any;
+  const head = fgBack('案件の一覧へもどる') + '<div class="eyebrow">客先クレーム（CC）　受付 ' + esc(at) + '　生産管理 ' + esc(r['受付者名']) + '</div><h1>' + esc(v.no) + '　' + esc(v.cust) + '</h1>' + fgTestBanner(d.test) + trail + turn;
+  if (editing) {
+    S.fg.iniD = d; S.fg.ini = JSON.parse(JSON.stringify(ini)); S.fg.ini.checks = S.fg.ini.checks || {};
+    $('#v-fuguai').innerHTML = head + '<div class="fg-cols" style="grid-template-columns:minmax(0,7fr) minmax(0,4fr)"><div id="fgIni" style="position:static"></div><div style="position:static">' + receipt + respBox + ipBox + logBox + '</div></div><div class="fg-bar" id="fgIniBar"></div>';
+    fgIniRender();
+    const box = $('#fgIni');
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-fgst],[data-fgrd]'); if (!b || b.disabled) return;
+      fgIniCollect(); const ini2 = S.fg.ini;
+      if (b.dataset.fgst) { const [k, st] = b.dataset.fgst.split(':'); if ((ini2.checks[k] || {}).st === st) delete ini2.checks[k]; else ini2.checks[k] = { st: st, ok: '', ng: '' }; }
+      else { const need = b.dataset.fgrd; if ((ini2.redeliver || {}).need === need) ini2.redeliver = null; else ini2.redeliver = { need: need, date: '', qty: '', memo: '' }; }
+      fgIniRender();
+    });
+    box.addEventListener('change', () => { fgIniCollect(); fgIniBar(); });
+  } else {
+    $('#v-fuguai').innerHTML = head + '<div class="fg-cols" style="grid-template-columns:minmax(0,6fr) minmax(0,5fr)"><div style="position:static">' + receipt + attach + (ini.checks || ini.plan ? fgIniSummary(ini) : '') +
+      (v.done || v.stage !== 2 ? '' : '<div class="fg-next"><b>次にすること：不適合改善計画書（計画）</b><br>製造課の加工者が、不適合改善計画書を記入します。<br><small>※この入力画面は、次の版で入ります。</small></div>') + '</div><div>' + respBox + ipBox + logBox + '</div></div>';
+  }
   go('fuguai');
   $('#fgBack').addEventListener('click', () => openFuguaiList());
 }
