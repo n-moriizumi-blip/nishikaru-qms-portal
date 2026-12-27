@@ -1130,7 +1130,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.46.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.46.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -6867,6 +6867,9 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 12px;font-size:14px}
 .fg-kv dt{color:var(--muted);font-weight:700}
 .fg-kv dd{margin:0;white-space:pre-wrap}
+.fg-scan{position:fixed;inset:0;z-index:80;background:rgba(10,20,30,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;color:#fff}
+.fg-scan video{width:min(92vw,560px);max-height:62vh;background:#000;border:2px solid #fff;border-radius:6px;object-fit:cover}
+.fg-scan p{margin:0;font-size:14px;text-align:center;max-width:520px}
 .fg-wait{background:#EEF1F5;border:1px dashed var(--ai);border-radius:6px;padding:14px 16px;font-size:14px}
 @media(max-width:760px){.fg-row{grid-template-columns:1fr}.fg-grid,.fg-grid3{grid-template-columns:1fr}}
 </style>
@@ -6931,7 +6934,7 @@ function fgRenderStart() {
   const from = k => ip[k] ? '<em>I-Proから</em>' : '';
   $('#v-fuguai').innerHTML = fgBack('案件の一覧へもどる') + '<div class="eyebrow">客先クレーム（CC）</div><h1>受付</h1>' + fgTestBanner(st.test) +
     '<p class="fg-note" style="margin:-8px 0 16px">生産管理が入れるのは、この画面の1回だけです。製造番号から、I-Proの内容が入ります。受付すると台帳番号がつき、台帳に行を足し、対応者へチャットでお知らせします。</p>' +
-    '<div class="fg-sec"><h2>製造番号から読み込む</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="fgMfg" class="mono" style="flex:1;min-width:200px;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:4px" placeholder="例：H260400063（作業票のQRか、手入力）" value="' + fv('mfgNo') + '"><button class="btn" id="fgLoad">I-Proから読み込む</button></div><p class="fg-note" id="fgLoadMsg">読み込めなくても、下の欄は手で入れられます。</p></div>' +
+    '<div class="fg-sec"><h2>製造番号から読み込む</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="fgMfg" class="mono" style="flex:1;min-width:200px;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:4px" placeholder="例：H260400063（作業票のQRか、手入力）" value="' + fv('mfgNo') + '"><button class="btn" id="fgQr">📷 QRコードを読む</button><button class="btn" id="fgLoad">I-Proから読み込む</button></div><p class="fg-note" id="fgLoadMsg">作業票のQRコードを読むか、製造番号を入れます。ハンディスキャナーなら、この欄に向けて読むだけで入ります。読み込めなくても、下の欄は手で入れられます。</p></div>' +
     '<div class="fg-sec"><h2>クレームの内容</h2><div class="fg-grid">' +
     '<label class="fg-f"><span>客先名' + from('cust') + '</span><input id="fgCust"' + mark('cust') + ' value="' + fv('cust') + '"></label>' +
     '<label class="fg-f"><span>品番（図番）' + from('part') + '</span><input id="fgPart"' + mark('part') + ' value="' + fv('part') + '"></label>' +
@@ -6955,6 +6958,8 @@ function fgRenderStart() {
   $('#fgBack').addEventListener('click', () => openFuguaiList());
   $('#fgCancel').addEventListener('click', () => openFuguaiList());
   $('#fgLoad').addEventListener('click', fgLoadIpro);
+  $('#fgQr').addEventListener('click', fgScanQr);
+  $('#fgMfg').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fgLoadIpro(); } });
   $('#fgSubmit').addEventListener('click', fgSubmit);
   $('#v-fuguai').querySelectorAll('[data-fgrm]').forEach(b => b.addEventListener('click', () => { fgKeep(); const [r, i] = b.dataset.fgrm.split(':'); st.resp[r].splice(+i, 1); fgRenderStart(); }));
   $('#v-fuguai').querySelectorAll('[data-fgadd]').forEach(s => s.addEventListener('change', () => { if (!s.value) return; fgKeep(); st.resp[s.dataset.fgadd].push(s.value); fgRenderStart(); }));
@@ -6965,6 +6970,49 @@ function fgKeep() {
   st.v = Object.assign(st.v || {}, { mfgNo: g('fgMfg'), cust: g('fgCust'), part: g('fgPart'), name: g('fgName'), order: g('fgOrder'), date: g('fgDate'), ng: g('fgNg'), qty: g('fgQty'), made: g('fgMade'), what: g('fgWhat'),
     mailFrom: g('fgMailFrom'), mailAt: g('fgMailAt'), mailSubject: g('fgMailSubject'), mailBody: g('fgMailBody'), worker: g('fgWorker'), machine: g('fgMachine'), machineNo: g('fgMachineNo'), inspector: g('fgInspector'), unit: g('fgUnit') });
   const w = document.getElementById('fgWorking'); if (w) st.working = w.checked;
+}
+// QRコードを読む：端末のカメラ。BarcodeDetector（Android・Macのブラウザ）があればそれを、無ければ同じ場所に置いた jsQR.js（Windowsのブラウザなど）で読む
+function fgLoadJsqr() {
+  return new Promise((ok, ng) => {
+    if (window.jsQR) { ok(); return; }
+    const sc = document.createElement('script'); sc.src = './jsQR.js';
+    sc.onload = () => ok(); sc.onerror = () => ng(new Error('QRの読み取り部品を読み込めませんでした'));
+    document.head.appendChild(sc);
+  });
+}
+function fgPickMfg(text) { const m = /[A-Z]\d{9}/.exec(String(text || '').toUpperCase()); return m ? m[0] : ''; }
+async function fgScanQr() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('この端末のブラウザでは、カメラが使えません。製造番号を手で入れてください', true); return; }
+  const ov = document.createElement('div'); ov.className = 'fg-scan';
+  ov.innerHTML = '<video id="fgVid" playsinline muted></video><p id="fgScanMsg">作業票のQRコードを、枠の中に映してください。</p><button class="btn" id="fgScanStop">やめる</button>';
+  document.body.appendChild(ov);
+  let stream = null, alive = true;
+  const stop = () => { alive = false; if (stream) stream.getTracks().forEach(t => t.stop()); ov.remove(); };
+  $('#fgScanStop').addEventListener('click', stop);
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); }
+  catch (e) { stop(); toast('カメラを使えませんでした（ブラウザのカメラの許可を確かめてください）。製造番号を手で入れてください', true); return; }
+  const vid = $('#fgVid'); vid.srcObject = stream; await vid.play().catch(() => {});
+  const det = window.BarcodeDetector ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+  if (!det) { try { await fgLoadJsqr(); } catch (e) { stop(); toast(e.message, true); return; } }
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  let last = '';
+  const tick = async () => {
+    if (!alive) return;
+    let text = '';
+    try {
+      if (vid.readyState >= 2 && vid.videoWidth) {
+        if (det) { const r = await det.detect(vid); if (r.length) text = r[0].rawValue; }
+        else { cv.width = vid.videoWidth; cv.height = vid.videoHeight; cx.drawImage(vid, 0, 0); const im = cx.getImageData(0, 0, cv.width, cv.height); const r = window.jsQR(im.data, im.width, im.height); if (r) text = r.data; }
+      }
+    } catch (e) { /* 読めなかったらもう一度 */ }
+    if (text) {
+      const no = fgPickMfg(text);
+      if (no) { stop(); S.fg.st.v = Object.assign(S.fg.st.v || {}, { mfgNo: no }); const inp = document.getElementById('fgMfg'); if (inp) inp.value = no; fgLoadIpro(); return; }
+      if (text !== last) { last = text; const m = $('#fgScanMsg'); if (m) m.textContent = '読み取れましたが、製造番号が見つかりません（QRの中身：' + text.slice(0, 40) + '）。作業票のQRか確かめてください。'; }
+    }
+    setTimeout(tick, 250);
+  };
+  tick();
 }
 async function fgLoadIpro() {
   fgKeep();
