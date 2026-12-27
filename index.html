@@ -1090,6 +1090,14 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-req{border-radius:999px;padding:1px 10px}
 .kz-card .hint{border-left:3px solid var(--line);padding:2px 0 2px 16px;margin:6px 0 22px;max-width:70ch}
 .kz-card .hint:empty{display:none}
+.kz-role{float:right;font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 10px;border-radius:999px;border:1.5px solid}
+.kz-role.m{color:#1C3D60;border-color:#1C3D60;background:#E3EAF2}.kz-role.q{color:#17653A;border-color:#17653A;background:#E3F1E8}.kz-role.b{color:#56626C;border-color:#9AA5AD;background:#F3F4F1}
+.kz-g{margin:6px 0 14px;border-left:3px solid var(--line);padding:2px 0 2px 16px;max-width:72ch;display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 12px;font-size:14px}
+.kz-g dt{font-weight:900;font-size:12px;letter-spacing:.08em;color:var(--ai);padding-top:2px}.kz-g dd{margin:0}
+.kz-ng{margin:0 0 12px;max-width:72ch;border-left:4px solid var(--shu);background:#FBEDE9;padding:8px 14px;font-size:14px}.kz-ng b{display:block;font-size:11px;letter-spacing:.1em;color:var(--shu)}
+.kz-ex{margin:0 0 20px;max-width:72ch;border-left:4px solid #B7791F;background:#FBF3E2;padding:8px 14px;font-size:14px}.kz-ex b{display:block;font-size:11px;letter-spacing:.1em;color:#8A5A12;margin-bottom:2px}
+.kz-lockmsg{margin:0 0 12px;padding:8px 14px;background:var(--paper);border-left:4px solid #9AA5AD;font-size:14px;color:var(--muted)}
+.kz-lock{opacity:.6}
 .kz-choices{gap:0;display:flex;flex-wrap:wrap}
 .kz-choice{border:1px solid var(--line);margin-left:-1px;border-radius:0;padding:10px 22px;min-height:44px;box-sizing:border-box}
 .kz-choice:first-child{border-radius:999px 0 0 999px;margin-left:0}.kz-choice:last-child{border-radius:0 999px 999px 0}.kz-choice:only-child{border-radius:999px}
@@ -1174,7 +1182,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.54.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.55.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3392,6 +3400,7 @@ async function openKaizen(formNo, recordId) {
   const qs = d.def[d.stage - 1];
   const ans = d.all[d.stage] || {};
   qs.forEach(q => { if (ans[q.id] === undefined) ans[q.id] = kzDefault(q); });
+  if (!Array.isArray(ans.why_tanto)) ans.why_tanto = ['', ''];
   qs.forEach(q => { if (q.type === 'photo') ans[q.id] = (ans[q.id] || []).map(p => Object.assign({ fileId: p.id, mime: 'image/jpeg' }, p)); });
   const first = qs.findIndex(q => q.req && !kzAnswered(q, ans[q.id]));
   S.kz = { d: d, formNo: formNo, recordId: d.recordId, stage: d.stage, qs: qs, ans: ans, idx: first < 0 ? qs.length : first, inFlight: null, pending: false, savedAt: '', saveMsg: '', saveNg: false };
@@ -3404,7 +3413,7 @@ function kzAnswered(q, v) {
   switch (q.type) {
     case 'pair': case 'pairArea': case 'nums': case 'pairPeople': return !!(v[0] && v[1]);
     case 'multi': case 'photo': return v.length > 0;
-    case 'why': return v.length >= 4;
+    case 'why': return v.length >= 4 && (q.tanto === undefined || !S.kz || !S.kz.ans.why_tanto || !!S.kz.ans.why_tanto[q.tanto]);
     case 'plan': return v.some(r => r && String(r.t || '').trim());
     case 'm4': return Object.keys(v).some(k => v[k]);
     case 'sys': return Object.keys(v).every(k => v[k] && v[k][0]);
@@ -3477,6 +3486,20 @@ function kzPlanHtml(rows, people) {
     '</div><button class="btn" id="kzAddRow" style="margin-top:10px">＋ 対策を1行ふやす</button>';
 }
 
+// この問いを、いま書いている人が直せるか（つながっていない記録は誰でも直せる）
+function kzCanEdit(q) {
+  const r = S.kz.d.roles; if (!r || !q.r || q.type === 'photo') return true;
+  return q.r === 'q' ? !!r.qa : q.r === 'm' ? !!r.mf : !!(r.mf || r.qa);
+}
+// 記入ガイド・書かないこと・記入例（最初から開いたまま表示）
+function kzGuide(q) {
+  let h = '';
+  if (q.g && q.g.length) h += '<dl class="kz-g">' + q.g.map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>';
+  else if (q.help) h += '<p class="hint">' + esc(q.help) + '</p>';
+  if (q.ng) h += '<p class="kz-ng"><b>書かないこと</b>' + esc(q.ng) + '</p>';
+  if (q.ex) h += '<div class="kz-ex"><b>記入例</b>' + esc(q.ex).replace(/\n/g, '<br>') + '</div>';
+  return h;
+}
 function kzPhotoUrl(id) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400'; }
 
 function kzBody(q) {
@@ -3495,17 +3518,18 @@ function kzBody(q) {
       '<label>' + esc(q.extra[0]) + '<input class="kz-inp mono" id="kzN2" value="' + esc(v[2]) + '" placeholder="' + esc(q.extra[1]) + '" style="max-width:300px"></label></div>';
     case 'photo': return '<div class="zs-fl" id="fgFl"></div>';
     case 'datenext': { const nx = v === '次回加工時'; return '<div class="kz-stack"><label>日付で決める<input class="kz-inp" id="kzIn" type="date" value="' + esc(nx ? '' : v) + '"' + (nx ? ' disabled' : '') + ' style="max-width:260px"></label>' +
-      '<div><button type="button" class="kz-choice multi" id="kzNext" aria-pressed="' + nx + '">次回加工時<small>日付は決まっていない</small></button></div></div>'; }
+      '<div><button type="button" class="kz-choice multi" id="kzNextTime" aria-pressed="' + nx + '">次回加工時<small>日付は決まっていない</small></button></div></div>'; }
     case 'm4': return '<div class="kz-m4">' + [['材料', 'Material'], ['人', 'Man（作業者）'], ['方法', 'Method'], ['設備', 'Machine（製造設備）']].map(([k, e]) =>
       '<label class="kz-m4-row" for="kzM_' + k + '"><span><b>' + k + '</b> <small class="kz-unit">' + e + '</small></span><input id="kzM_' + k + '" data-k="' + k + '" value="' + esc(v[k] || '') + '" placeholder="変わったことが無ければ空欄"></label>').join('') + '</div>';
     case 'why': {
       const n = v.length;
+      const tn = q.tanto === undefined ? '' : '<label style="display:block;max-width:300px;margin-top:16px">' + (q.tanto ? '流出' : '発生') + 'の原因分析の担当<select class="kz-inp" id="kzTanto"><option value="">選んでください</option>' + people.map(p => '<option' + (p === z.ans.why_tanto[q.tanto] ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select></label>';
       return '<ol class="kz-ladder">' + v.map((t, i) => '<li class="' + (i === 0 ? 'phen' : '') + '"><span class="w mono">' + (i === 0 ? '現象' : i + 'W') + '</span><span>' + esc(t) + (i === n - 1 ? '　<button class="linkbtn" id="kzUndo">直す</button>' : '') + '</span></li>').join('') + '</ol>' +
         (n >= 6 ? '<p class="hint"><b>5W まで出しました。</b>最後の「なぜ」が真の原因です。</p>' :
         '<div class="kz-why-now"><span class="mono">' + (n === 0 ? '現象' : n + 'W') + '</span>　' + (n === 0 ? esc(q.kind) + 'した現象は？' : 'それは「なぜ」ですか？') + '</div>' +
         '<textarea class="kz-inp" id="kzWhy" style="min-height:90px" placeholder="' + (n === 0 ? '例：外径が上限を超えた' : '前の答えの理由を書きます') + '"></textarea>' +
         '<div class="kz-why-btns"><button class="btn primary" id="kzWhyNext">' + (n === 0 ? '現象を決めて「なぜ？」へ' : '次の「なぜ？」へ') + '</button>' + (n >= 3 ? '<button class="btn" id="kzWhyStop">ここが真の原因（終わる）</button>' : '') + '</div>' +
-        '<p class="hint" style="margin-top:10px">「なぜ」を5回くり返します。3W まで答えたら、原因に届いたところで終われます。</p>');
+        '<p class="hint" style="margin-top:10px">「なぜ」を5回くり返します。3W まで答えたら、原因に届いたところで終われます。</p>') + tn;
     }
     case 'plan': return kzPlanHtml(v, people);
     case 'sys': return '<div class="kz-sys">' + q.items.map((k, i) => { const r = v[k] || ['', '', '', '']; const on = r[0] === '要'; return '<div class="kz-sys-row' + (on ? ' on' : '') + '"><b>' + esc(k) + '</b><div class="kz-yn" role="group" aria-label="' + esc(k) + 'の要否"><button class="y" data-i="' + i + '" data-v="要" aria-pressed="' + on + '">要</button><button class="n" data-i="' + i + '" data-v="否" aria-pressed="' + (r[0] === '否') + '">否</button></div>' +
@@ -3539,7 +3563,8 @@ function kzWire(q) {
       store: async it => { it.id = it.fileId; z.ans[q.id].push(it); kzSave(false); } };
     fgfDraw_();
   }
-  const nxb = $('#kzNext'); if (nxb) nxb.addEventListener('click', () => { z.ans[q.id] = z.ans[q.id] === '次回加工時' ? '' : '次回加工時'; kzRender(); kzSave(false); });
+  const tsel = $('#kzTanto'); if (tsel) tsel.addEventListener('change', e => { z.ans.why_tanto[q.tanto] = e.target.value; touch(); kzSave(false); });
+  const nxb = $('#kzNextTime'); if (nxb) nxb.addEventListener('click', () => { z.ans[q.id] = z.ans[q.id] === '次回加工時' ? '' : '次回加工時'; kzRender(); kzSave(false); });
   if (q.type === 'why') {
     const arr = z.ans[q.id];
     const nx = $('#kzWhyNext'); if (nx) nx.addEventListener('click', () => { const t = $('#kzWhy').value.trim(); if (!t) { toast('答えを書いてから進みます', true); return; } arr.push(t); kzRender(); });
@@ -3619,8 +3644,10 @@ function kzRender() {
   if (z.idx >= qs.length) card = kzReview();
   else {
     const q = qs[z.idx];
-    card = '<div class="kz-sec">' + esc(q.sec) + '</div><h2 class="kz-q">' + esc(q.q) + (q.req ? '<span class="kz-req">必須</span>' : '') + '</h2>' +
-      '<p class="hint">' + esc(q.help || '') + '</p>' + kzBody(q) +
+    const rl = q.r ? { m: ['m', '製造課の対応者が書く'], q: ['q', '品質保証課が書く'], b: ['b', '製造課・品質保証課のどちらでも書ける'] }[q.r] : null;
+    const lock = !kzCanEdit(q);
+    card = '<div class="kz-sec">' + esc(q.sec) + (rl ? '<span class="kz-role ' + rl[0] + '">' + rl[1] + '</span>' : '') + '</div><h2 class="kz-q">' + esc(q.q) + (q.req ? '<span class="kz-req">必須</span>' : '') + '</h2>' +
+      kzGuide(q) + (lock ? '<p class="kz-lockmsg">この欄は' + (q.r === 'q' ? '品質保証課' : '製造課') + 'の対応者が書きます。ここでは見るだけです。</p>' : '') + '<div id="kzQ"' + (lock ? ' class="kz-lock"' : '') + '>' + kzBody(q) + '</div>' +
       '<div class="kz-nav"><button class="btn" id="kzBack"' + (z.idx === 0 ? ' disabled' : '') + '>戻る</button><span>' + (!q.req ? '<button class="linkbtn" id="kzSkip">この問いは飛ばす</button>' : '') + '</span>' +
       '<button class="btn primary big" id="kzNext">' + (z.idx === qs.length - 1 ? '見直しへ' : '次へ') + '</button></div>';
   }
@@ -3639,6 +3666,7 @@ function kzRender() {
     return;
   }
   kzWire(qs[z.idx]);
+  if (!kzCanEdit(qs[z.idx])) $('#v-entry').querySelectorAll('#kzQ input,#kzQ textarea,#kzQ select,#kzQ button').forEach(el => { el.disabled = true; });
   $('#kzNext').addEventListener('click', kzNext);
   const sk = $('#kzSkip'); if (sk) sk.addEventListener('click', () => { z.idx++; kzSave(false); kzRender(); });
 }
