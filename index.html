@@ -1130,7 +1130,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.46.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.46.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -6838,7 +6838,7 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 <style>
 .fg-test{background:#FFF1DC;border:1.5px dashed #B45309;border-radius:6px;padding:10px 14px;margin:0 0 16px;font-size:13px;color:#7A3B00}
 .fg-test b{color:#B45309}
-.fg-acts{display:inline-flex;gap:8px;flex-wrap:wrap}
+.fg-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;white-space:normal;max-width:30rem}
 .fg-row{display:grid;grid-template-columns:96px minmax(0,1.6fr) minmax(0,2.4fr) minmax(0,1.6fr);gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;background:var(--surface)}
 .fg-row:hover{background:var(--ai-soft)}
 .fg-row .no{font-family:var(--f-mono,monospace);font-weight:700;color:var(--ai)}
@@ -6867,9 +6867,20 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 12px;font-size:14px}
 .fg-kv dt{color:var(--muted);font-weight:700}
 .fg-kv dd{margin:0;white-space:pre-wrap}
-.fg-scan{position:fixed;inset:0;z-index:80;background:rgba(10,20,30,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;color:#fff}
-.fg-scan video{width:min(92vw,560px);max-height:62vh;background:#000;border:2px solid #fff;border-radius:6px;object-fit:cover}
-.fg-scan p{margin:0;font-size:14px;text-align:center;max-width:520px}
+.fg-scan{position:fixed;inset:0;z-index:80;background:rgba(15,29,40,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;color:#fff}
+.fg-scan .vf{position:relative;width:min(86vw,420px);aspect-ratio:1;border-radius:12px;background:#0F1D28;overflow:hidden}
+.fg-scan .vf video{width:100%;height:100%;object-fit:cover;display:block}
+.fg-scan .cn{position:absolute;width:26px;height:26px;border:3px solid #F2A900}
+.fg-scan .cn.tl{top:12px;left:12px;border-right:none;border-bottom:none;border-radius:6px 0 0 0}
+.fg-scan .cn.tr{top:12px;right:12px;border-left:none;border-bottom:none;border-radius:0 6px 0 0}
+.fg-scan .cn.bl{bottom:12px;left:12px;border-right:none;border-top:none;border-radius:0 0 0 6px}
+.fg-scan .cn.br{bottom:12px;right:12px;border-left:none;border-top:none;border-radius:0 0 6px 0}
+.fg-scan .sl{position:absolute;left:14px;right:14px;height:2px;background:#F2A900;top:46%;box-shadow:0 0 8px 1px rgba(242,169,0,.7)}
+@media (prefers-reduced-motion:no-preference){.fg-scan .sl{animation:fgscan 2.4s ease-in-out infinite}}
+@keyframes fgscan{0%,100%{top:16%}50%{top:80%}}
+.fg-scan p{margin:0;font-size:14px;font-weight:600;text-align:center;max-width:420px;line-height:1.6}
+.fg-scan .fg-stop{width:min(86vw,420px);padding:12px;font-size:14px;font-weight:700;background:#fff;color:#0F1D28;border:1.5px solid #fff;border-radius:6px;cursor:pointer}
+.fg-scan .fg-stop:hover{background:#F2A900;border-color:#F2A900}
 .fg-wait{background:#EEF1F5;border:1px dashed var(--ai);border-radius:6px;padding:14px 16px;font-size:14px}
 @media(max-width:760px){.fg-row{grid-template-columns:1fr}.fg-grid,.fg-grid3{grid-template-columns:1fr}}
 </style>
@@ -6995,7 +7006,7 @@ function fgBeep() {
 async function fgScanQr() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('この端末のブラウザでは、カメラが使えません。製造番号を手で入れてください', true); return; }
   const ov = document.createElement('div'); ov.className = 'fg-scan';
-  ov.innerHTML = '<video id="fgVid" playsinline muted></video><p id="fgScanMsg">作業票のQRコードを、枠の中に映してください。</p><button class="btn" id="fgScanStop">やめる</button>';
+  ov.innerHTML = '<div class="vf"><video id="fgVid" playsinline muted></video><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><i class="sl"></i></div><p id="fgScanMsg">QRコードを枠内に合わせてください</p><button type="button" class="fg-stop" id="fgScanStop">← 受付の画面にもどる</button>';
   document.body.appendChild(ov);
   let stream = null, alive = true;
   const stop = () => { alive = false; if (stream) stream.getTracks().forEach(t => t.stop()); ov.remove(); };
@@ -7023,6 +7034,20 @@ async function fgScanQr() {
   };
   tick();
 }
+function fgMatchPerson(pool, text) {
+  const nz = t => String(t || '').replace(/[\s\u3000]/g, ''), t = nz(text);
+  if (!t) return '';
+  const ex = pool.filter(n => nz(n) === t); if (ex.length === 1) return ex[0];
+  const sw = pool.filter(n => nz(n).indexOf(t) === 0 || t.indexOf(nz(n)) === 0); return sw.length === 1 ? sw[0] : '';
+}
+function fgAddIproResp(st, r) {
+  const got = [];
+  [['mf', r.worker, '加工者'], ['qa', r.inspector, '検査員']].forEach(a => {
+    const nm = fgMatchPerson(st.groups[a[0]] || [], a[1]);
+    if (nm && (st.resp[a[0]].indexOf(nm) < 0)) { st.resp[a[0]].push(nm); got.push(a[2] + '「' + nm + '」'); }
+  });
+  return got;
+}
 async function fgLoadIpro() {
   fgKeep();
   const st = S.fg.st, no = (st.v.mfgNo || '').trim();
@@ -7033,8 +7058,9 @@ async function fgLoadIpro() {
   st.ipro = {};
   ['cust', 'part', 'name', 'made', 'worker', 'machine', 'machineNo', 'inspector', 'unit'].forEach(k => { if (r[k]) { st.v[k] = r[k]; st.ipro[k] = 1; } });
   st.v.mfgNo = r.mfgNo;
+  const added = fgAddIproResp(st, r);
   fgRenderStart();
-  const m2 = $('#fgLoadMsg'); if (m2) m2.textContent = '✔ ' + r.mfgNo + ' の内容を入れました。違っていれば直してください。';
+  const m2 = $('#fgLoadMsg'); if (m2) m2.textContent = '✔ ' + r.mfgNo + ' の内容を入れました。' + (added.length ? '対応者にも ' + added.join('・') + ' を入れました。' : '') + '違っていれば直してください。';
 }
 async function fgSubmit() {
   fgKeep();
