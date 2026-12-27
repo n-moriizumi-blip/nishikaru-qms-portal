@@ -613,6 +613,8 @@ table.mt{border-collapse:collapse;width:100%;min-width:760px;font-variant-numeri
 .gen-c textarea{min-height:7.5em;resize:vertical}
 .gen-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .gen-row input[type=date]{width:auto}
+.dt-clear{margin-left:6px;padding:4px 9px;font:inherit;font-size:12px;font-weight:700;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:3px;cursor:pointer;vertical-align:middle}
+.dt-clear:hover{color:var(--ink);border-color:var(--ink)}.dt-clear:focus-visible{outline:2px solid var(--ink);outline-offset:1px}.dt-clear[hidden]{display:none}
 .gen-count{font-size:12px;color:var(--muted);text-align:right;margin-top:4px}
 .gen-seg{display:flex;flex-wrap:wrap;gap:8px}
 .gen-seg label{position:relative;cursor:pointer}
@@ -1188,7 +1190,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.57.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.57.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3366,6 +3368,24 @@ function valueView(v) {
   }
   return linkText(v.value);
 }
+
+// 日付の入力には、どこでも「消す」ボタンを付ける（v0.57.3、ユーザー指示）。画面を描き直しても自動で付く
+(function dateClear() {
+  const sync = i => { const b = i.nextElementSibling; if (b && b.classList.contains('dt-clear')) b.hidden = !i.value || i.disabled || i.readOnly; };
+  const add = root => (root.querySelectorAll ? root.querySelectorAll('input[type=date]:not([data-dc])') : []).forEach(i => {
+    i.dataset.dc = '1';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'dt-clear'; b.textContent = '消す'; b.title = '日付を消します'; b.setAttribute('aria-label', '日付を消す');
+    i.insertAdjacentElement('afterend', b); sync(i);
+  });
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches && n.matches('input[type=date]')) add(n.parentNode); else add(n); } }))).observe(document.body, { childList: true, subtree: true });
+  add(document);
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.dt-clear'); if (!b) return;
+    const i = b.previousElementSibling; if (!i || i.type !== 'date') return;
+    i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); sync(i); i.focus();
+  });
+  ['input', 'change', 'focusin'].forEach(t => document.addEventListener(t, e => { if (e.target && e.target.type === 'date') sync(e.target); }));
+})();
 
 // アプリ版はGoogleでログインしてから boot() する（index.html のログインの部分）
 if (!window.QMS) boot();
