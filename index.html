@@ -1130,7 +1130,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.52.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.52.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7417,6 +7417,7 @@ function fgIniSummary(ini) {
     row('不適合改善計画書', ini.plan === 'yes' ? '要る' : ini.plan === 'no' ? '不要（完了）' : '') + '</dl></section>';
 }
 async function openFuguai(id) {
+  S.fg = S.fg || {}; // ホームから直接開くときは、まだ一覧を開いていない（v0.52.1）
   let d;
   try { d = await run('getFuguai', id, S.asEmail); } catch (e) { return; }
   const r = d.row, v = d.view, mail = d.mail || {}, ip = d.ipro || {}, resp = d.resp || {}, ini = d.initial || {};
