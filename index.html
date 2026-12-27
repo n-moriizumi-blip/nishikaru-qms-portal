@@ -1057,6 +1057,50 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .zs-dirl input{font:inherit;font-size:15px;font-weight:400;padding:10px 12px;border:1.5px solid var(--ai);border-radius:4px;width:100%;box-sizing:border-box}
 .zs-dirmsg{min-height:1.4em;color:var(--shu);font-size:13px;margin:6px 0 10px}
 .zs-dirbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* ===== 不適合改善計画書の見た目（v0.54.0、見本 第8版 https://claude.ai/artifact/8bvENzx6zy1tXPQDvcizGd） ===== */
+.kz-top{border-top:6px solid var(--ai);background:var(--surface);padding:16px 22px 14px;margin:0 0 14px;box-shadow:0 1px 0 var(--line)}
+.kz-top .eb{display:block;font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--shu);margin-bottom:2px}
+.kz-tl{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
+.kz-no{font-size:32px;font-weight:600;line-height:1;letter-spacing:-.02em;color:var(--ai)}
+.kz-cu{font-weight:900;font-size:19px;display:block}.kz-pt{font-size:13px;color:var(--muted);display:block}
+.kz-stages{gap:0;margin:0 0 20px;border-bottom:1px solid var(--line)}
+.kz-stages span{flex:1 1 0;border:0;background:none;padding:8px 14px 12px 0;position:relative;display:flex;align-items:baseline;gap:10px;font-size:15px;color:var(--muted)}
+.kz-stages span .nn{font:500 26px/1 var(--f-mono);font-style:normal;color:#B6BEC4}
+.kz-stages span.on{background:none;color:var(--ink);border:0;font-weight:900}
+.kz-stages span.on::after{content:"";position:absolute;left:0;right:14px;bottom:-1px;height:4px;background:var(--shu)}
+.kz-stages span.on .nn{color:var(--shu)}
+.kz-stages span.past{color:var(--ok)}.kz-stages span.past .nn{color:var(--ok)}
+.kz-wrap{grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:28px}
+.kz-toc{border-right:1px solid var(--line);padding-right:8px;max-height:calc(100vh - 24px);overflow:auto}
+.kz-pg{margin:0 0 10px}.kz-pg b{font:500 26px/1 var(--f-mono)}.kz-pg b small{font:400 13px var(--f-body);color:var(--muted)}
+.kz-pg i{display:block;height:4px;background:var(--line);margin-top:6px}.kz-pg u{display:block;height:100%;background:var(--ok);text-decoration:none}
+.kz-toc h4{font-size:11px;font-weight:900;letter-spacing:.16em;color:var(--ai);margin:16px 0 4px;padding:0 6px;display:flex;gap:8px;align-items:center}
+.kz-toc h4::before{content:attr(data-n);font:500 12px var(--f-mono);color:var(--shu)}
+.kz-toc h4::after{content:"";flex:1;height:1px;background:var(--line)}
+.kz-toc>button{all:unset;cursor:pointer;box-sizing:border-box;display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;width:100%;padding:6px 8px 6px 10px;border-left:3px solid transparent;font-size:13px;line-height:1.45;align-items:center}
+.kz-toc>button:hover{background:var(--paper)}
+.kz-toc>button:focus-visible{outline:2px solid var(--ai)}
+.kz-toc>button.on{background:var(--surface);border-left-color:var(--ai);font-weight:700;box-shadow:0 1px 0 var(--line)}
+.kz-toc>button .st{display:block;box-sizing:border-box;width:11px;height:11px;min-width:0;padding:0;justify-self:start;border:1.5px solid #9AA5AD;border-radius:1px}
+.kz-toc>button .st.done{background:var(--ok);border-color:var(--ok)}.kz-toc>button .st.req{background:var(--shu);border-color:var(--shu);border-radius:50%}
+.kz-card{border:0;border-top:4px solid var(--ai);border-radius:2px;box-shadow:0 1px 0 var(--line),0 12px 28px -20px rgba(20,44,69,.35)}
+.kz-sec{font-size:12px;font-weight:900;letter-spacing:.14em;color:var(--ai);padding-bottom:10px;border-bottom:1px solid var(--line)}
+.kz-q{font-weight:900;font-size:clamp(22px,2.6vw,28px);margin:12px 0 14px}
+.kz-req{border-radius:999px;padding:1px 10px}
+.kz-card .hint{border-left:3px solid var(--line);padding:2px 0 2px 16px;margin:6px 0 22px;max-width:70ch}
+.kz-card .hint:empty{display:none}
+.kz-choices{gap:0;display:flex;flex-wrap:wrap}
+.kz-choice{border:1px solid var(--line);margin-left:-1px;border-radius:0;padding:10px 22px;min-height:44px;box-sizing:border-box}
+.kz-choice:first-child{border-radius:999px 0 0 999px;margin-left:0}.kz-choice:last-child{border-radius:0 999px 999px 0}.kz-choice:only-child{border-radius:999px}
+.kz-choice[aria-pressed="true"]{background:var(--ai);border-color:var(--ai);color:#fff;box-shadow:inset 0 -3px 0 var(--shu)}
+.kz-choice[aria-pressed="true"]::before{content:""}
+.kz-choice[aria-pressed="true"] small{color:#D6E1EE}
+.kz-choice.multi{border-radius:2px;margin:0 8px 8px 0}
+.kz-inp{border-radius:2px;border:1px solid #AEB8C0;background:#FCFCFB}
+.kz-inp:focus{border-color:var(--ai);outline:3px solid var(--ai-soft)}
+.kz-nav{position:sticky;bottom:0;background:var(--surface);margin:28px calc(-1 * clamp(18px,3vw,34px)) calc(-1 * clamp(18px,3vw,34px));padding:14px clamp(18px,3vw,34px);border-top:1px solid var(--line);box-shadow:0 -10px 20px -16px rgba(20,44,69,.4)}
+@media (max-width:820px){.kz-toc{border-right:0;max-height:none}.kz-toc>button,.kz-toc h4{display:none}.kz-toc .kz-pg{display:block}}
 </style>
 
 
@@ -1130,7 +1174,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.53.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.54.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3411,15 +3455,15 @@ async function kzSubmit() {
 
 function kzToc() {
   const z = S.kz, qs = z.qs;
-  const secs = [...new Set(qs.map(q => q.sec))];
-  const curSec = z.idx < qs.length ? qs[z.idx].sec : null;
-  return '<div class="kz-count mono">' + (z.idx < qs.length ? (z.idx + 1) + ' / ' + qs.length + ' 問目' : '見直し') + '</div>' +
-    '<div class="kz-meter"><span style="width:' + Math.round(Math.min(z.idx, qs.length) / qs.length * 100) + '%"></span></div><ol>' +
-    secs.map(s => {
-      const items = qs.map((q, i) => ({ q, i })).filter(x => x.q.sec === s);
-      const done = items.every(x => !x.q.req || kzAnswered(x.q, z.ans[x.q.id]));
-      return '<li class="' + (s === curSec ? 'cur ' : '') + (done ? 'done' : '') + '"><button data-go="' + items[0].i + '">' + esc(s) + '</button></li>';
-    }).join('') + '<li class="' + (z.idx === qs.length ? 'cur' : '') + '"><button data-go="' + qs.length + '">見直して提出</button></li></ol>' +
+  const nd = qs.filter(q => kzAnswered(q, z.ans[q.id])).length;
+  let h = '', sec = '', cn = 0;
+  qs.forEach((q, i) => {
+    if (q.sec !== sec) { sec = q.sec; cn++; h += '<h4 data-n="' + String(cn).padStart(2, '0') + '">' + esc(String(sec).replace(/^\d+\.\s*/, '')) + '</h4>'; }
+    const f = kzAnswered(q, z.ans[q.id]);
+    h += '<button type="button" data-go="' + i + '" class="' + (i === z.idx ? 'on' : '') + '"><span class="st ' + (f ? 'done' : q.req ? 'req' : '') + '" aria-hidden="true"></span><span>' + esc(q.q.replace(/^なぜなぜ分析：/, 'なぜなぜ：')) + '</span></button>';
+  });
+  h += '<h4 data-n="＞">提出</h4><button type="button" data-go="' + qs.length + '" class="' + (z.idx >= qs.length ? 'on' : '') + '"><span class="st" aria-hidden="true"></span><span>見直して提出</span></button>';
+  return '<div class="kz-pg"><b>' + nd + '<small> / ' + qs.length + '問　記入済み</small></b><i><u style="width:' + Math.round(nd / qs.length * 100) + '%"></u></i></div>' + h +
     '<p class="kz-save' + (z.saveNg ? ' ng' : '') + '" id="kzSaved">' + esc(z.saveMsg || (z.savedAt ? '途中保存しました（' + fmtAt(z.savedAt) + '）' : '「次へ」を押すたびに途中保存します。あとから続きを記入できます。')) + '</p>';
 }
 
@@ -3565,8 +3609,9 @@ function kzReview() {
 
 function kzRender() {
   const z = S.kz, qs = z.qs;
-  const head = '<div class="eyebrow">' + esc(z.d.form.code) + '</div><h1>' + esc(z.d.form.name) + '</h1>' +
-    '<div class="kz-stages">' + z.d.stageNames.map((n, i) => '<span class="' + (i + 1 === z.stage ? 'on' : i + 1 < z.stage ? 'past' : '') + '">' + esc(n) + (i + 1 < z.stage ? '　承認済み' : i + 1 === z.stage ? '　記入中' : '') + '</span>').join('') + '</div>' +
+  const a1 = z.d.all[1] || {}, cu = a1.cust || [];
+  const head = '<header class="kz-top"><span class="eb">' + esc(a1.kubun === 'クレーム' ? '客先クレーム（CC）　' : '') + esc(z.d.form.name) + '　' + esc(z.d.form.code) + '</span><div class="kz-tl"><span class="kz-no mono">' + esc(a1.ledger || '新規') + '</span><span><span class="kz-cu">' + esc(cu[0] || '') + '</span><span class="kz-pt">' + esc([cu[1], a1.name].filter(Boolean).join('　')) + '</span></span></div></header>' +
+    '<div class="kz-stages">' + z.d.stageNames.map((n, i) => '<span class="' + (i + 1 === z.stage ? 'on' : i + 1 < z.stage ? 'past' : '') + '"><i class="nn">0' + (i + 1) + '</i>' + esc(n.replace(/^[①②③]\s*/, '')) + (i + 1 < z.stage ? '　承認済み' : i + 1 === z.stage ? '　記入中' : '') + '</span>').join('') + '</div>' +
     (z.d.returnComment ? '<div class="alert" style="margin:0 0 16px"><b>差し戻されました：</b>' + esc(z.d.returnComment) + '</div>' : '');
   let card;
   if (z.idx >= qs.length) card = kzReview();
