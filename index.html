@@ -1182,7 +1182,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.55.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.55.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3526,7 +3526,7 @@ function kzBody(q) {
       const tn = q.tanto === undefined ? '' : '<label style="display:block;max-width:300px;margin-top:16px">' + (q.tanto ? '流出' : '発生') + 'の原因分析の担当<select class="kz-inp" id="kzTanto"><option value="">選んでください</option>' + people.map(p => '<option' + (p === z.ans.why_tanto[q.tanto] ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select></label>';
       return '<ol class="kz-ladder">' + v.map((t, i) => '<li class="' + (i === 0 ? 'phen' : '') + '"><span class="w mono">' + (i === 0 ? '現象' : i + 'W') + '</span><span>' + esc(t) + (i === n - 1 ? '　<button class="linkbtn" id="kzUndo">直す</button>' : '') + '</span></li>').join('') + '</ol>' +
         (n >= 6 ? '<p class="hint"><b>5W まで出しました。</b>最後の「なぜ」が真の原因です。</p>' :
-        '<div class="kz-why-now"><span class="mono">' + (n === 0 ? '現象' : n + 'W') + '</span>　' + (n === 0 ? esc(q.kind) + 'した現象は？' : 'それは「なぜ」ですか？') + '</div>' +
+        '<div class="kz-why-now"><span class="mono">' + (n === 0 ? '現象' : n + 'W') + '</span>　' + (n === 0 ? esc(q.kind) + 'した現象は？' : 'なぜ『<b>' + esc(String(v[n - 1]).replace(/。$/, '')) + '</b>』のですか？') + '</div>' +
         '<textarea class="kz-inp" id="kzWhy" style="min-height:90px" placeholder="' + (n === 0 ? '例：外径が上限を超えた' : '前の答えの理由を書きます') + '"></textarea>' +
         '<div class="kz-why-btns"><button class="btn primary" id="kzWhyNext">' + (n === 0 ? '現象を決めて「なぜ？」へ' : '次の「なぜ？」へ') + '</button>' + (n >= 3 ? '<button class="btn" id="kzWhyStop">ここが真の原因（終わる）</button>' : '') + '</div>' +
         '<p class="hint" style="margin-top:10px">「なぜ」を5回くり返します。3W まで答えたら、原因に届いたところで終われます。</p>') + tn;
