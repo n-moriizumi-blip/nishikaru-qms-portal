@@ -1130,7 +1130,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.50.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.51.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -6888,6 +6888,7 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-steps2 button.cur .n{color:var(--shu,#BE3A22)}
 .fg-cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:26px;align-items:start}
 .fg-cols>div:first-child{position:sticky;top:12px}
+.fg-pdfrow{display:flex;align-items:center;gap:14px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);flex-wrap:wrap}.fg-pdfrow small{color:var(--muted);font-size:12px}
 .fg-box{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--ai);padding:16px 18px 18px;margin-bottom:20px}
 .fg-box>h2{display:flex;align-items:baseline;gap:10px;margin:0 0 14px;font-size:17px;border:0;padding:0}
 .fg-box>h2 .n{font-weight:900;font-size:26px;line-height:1;color:var(--shu,#BE3A22)}
@@ -7433,7 +7434,7 @@ async function openFuguai(id) {
     '<div class="fg-tiles"><div class="fg-tile ng"><small>NG数</small><b>' + num(r['NG数']) + '</b><i>個</i></div><div class="fg-tile"><small>納入数</small><b>' + num(r['納入数']) + '</b><i>個</i></div><div class="fg-tile"><small>加工数</small><b>' + num(r['加工数']) + '</b><i>個</i></div></div>' +
     '<dl class="fg-kv2"><dt>品番</dt><dd>' + dash(r['品番']) + '</dd><dt>品名</dt><dd>' + dash(r['品名']) + '</dd><dt>製造番号</dt><dd>' + dash(r['製造番号']) + '</dd><dt>いま加工中</dt><dd>' + (d.working ? 'はい（品質保証課へのチャットに入りました）' : 'いいえ') + '</dd></dl>' +
     (mail.body || mail.subject ? '<details style="margin-top:14px;border:1px dashed var(--line);padding:0 12px"><summary style="cursor:pointer;padding:9px 0;font-weight:700;font-size:14px">客先からのメール（' + esc((mail.from || '') + (mail.at ? '　' + mail.at : '')) + '）</summary><div style="padding-bottom:12px;font-size:14px"><b>' + dash(mail.subject) + '</b><p style="white-space:pre-wrap;margin:6px 0 0;color:var(--muted)">' + esc(mail.body || '') + '</p></div></details>' : '') + '</section>';
-  const attach = '<section class="fg-box"><h2>連絡票・写真</h2><div class="zs-fl" id="fgFl"></div></section>';
+  const attach = '<section class="fg-box"><h2>連絡票・写真</h2><div class="zs-fl" id="fgFl"></div>' + (d.canFile ? '<div class="fg-pdfrow"><button type="button" class="btn" id="fgPdf">🖨 連絡票のPDFを作る</button>' + (d.pdfUrl ? '<a href="' + esc(d.pdfUrl) + '" target="_blank" rel="noopener">最後に作ったPDFを開く ↗</a>' : '<small>印刷して加工図のいちばん裏に付けます</small>') + '</div>' : (d.pdfUrl ? '<div class="fg-pdfrow"><a href="' + esc(d.pdfUrl) + '" target="_blank" rel="noopener">連絡票のPDFを開く ↗</a></div>' : '')) + '</section>';
   const respBox = '<section class="fg-box"><h2>対応者<small>現在対応中の方は朱色</small></h2>' + rv('r-prod', '生産管理', resp.prod) + rv('r-ship', '出荷', resp.ship) + rv('r-qa', '品質保証課', resp.qa) + rv('r-mf', '製造課（加工者）', resp.mf) + rv('r-boss', '社長', resp.boss) + '</section>';
   const ipBox = '<section class="fg-box"><h2>I-Proから入った内容<small>台帳に入ります</small></h2><dl class="fg-kv2"><dt>加工者</dt><dd>' + dash(ip.worker) + (ip.worker ? ipTag : '') + '</dd><dt>機械</dt><dd>' + dash(((ip.machine || '') + (ip.machineNo ? '　' + ip.machineNo : '')).trim()) + (ip.machine ? ipTag : '') + '</dd><dt>検査員</dt><dd>' + dash(ip.inspector) + (ip.inspector ? ipTag : '') + '</dd><dt>単価</dt><dd>' + (ip.unit ? esc(Number(ip.unit).toLocaleString()) + ipTag : '―') + '</dd><dt>台帳</dt><dd>' + (d.ledgerRow ? (d.test ? '(テスト)CC台帳 ' : '台帳 ') + d.ledgerRow + '行目' : '―') + '</dd></dl></section>';
   const logBox = '<section class="fg-box"><h2>経過の記録</h2><ul class="fg-log">' +
@@ -7459,6 +7460,13 @@ async function openFuguai(id) {
       (v.done || v.stage !== 2 ? '' : '<div class="fg-next"><b>次にすること：不適合改善計画書（計画）</b><br>製造課の加工者が、不適合改善計画書を記入します。<br><small>※この入力画面は、次の版で入ります。</small></div>') + '</div><div>' + respBox + ipBox + logBox + '</div></div>';
   }
   fgfInitCase_(id, d.files, d.canFile && !v.done);
+  const pb = $('#fgPdf');
+  if (pb) pb.addEventListener('click', async () => {
+    pb.disabled = true; toast('PDFを作っています…（しばらくかかります）');
+    let r; try { r = await run('makeFuguaiPdf', id, S.asEmail); } catch (e) { pb.disabled = false; return; }
+    toast('PDFができました　<a href="' + esc(r.url) + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">開く ↗</a>');
+    openFuguai(id);
+  });
   go('fuguai');
   $('#fgBack').addEventListener('click', () => openFuguaiList());
 }
