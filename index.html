@@ -1130,7 +1130,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.48.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.48.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -6937,8 +6937,10 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-case .no small{display:block;font:400 11px inherit;color:var(--muted)}
 .fg-case .who b{font-size:17px;font-weight:900}.fg-case .who small{display:block;color:var(--muted)}
 .fg-case .what{font-size:13.5px;color:var(--muted);margin-top:6px}
-.fg-track{display:flex;margin-bottom:6px}.fg-track i{flex:1;height:6px;background:var(--line);margin-right:3px}
-.fg-track i.d{background:#256546}.fg-track i.c{background:var(--shu,#BE3A22)}
+.fg-track{display:flex;margin-bottom:6px}.fg-track>div{flex:1;margin-right:3px}.fg-track>div:last-child{margin-right:0}
+.fg-track span{display:block;font-size:11px;line-height:1.3;color:var(--muted);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fg-track i{display:block;height:6px;background:var(--line)}
+.fg-track .d span{color:#256546}.fg-track .d i{background:#256546}.fg-track .c span{color:var(--shu,#BE3A22);font-weight:700}.fg-track .c i{background:var(--shu,#BE3A22)}
 .fg-due{text-align:right}.fg-due .t{font-weight:900;font-size:15px}.fg-due small{display:block;color:var(--muted);font-size:12px}
 .fg-bdg{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:2px;margin-bottom:4px;background:#ECEEEB;color:var(--muted)}
 .fg-bdg.hot{background:var(--shu,#BE3A22);color:#fff}.fg-bdg.ok{background:#E1EFE6;color:#256546}
@@ -7000,7 +7002,8 @@ function fgDueHtml(it) {
   return badge + '<div class="t">―</div><small>' + esc(it.stageLabel) + '</small>';
 }
 function fgTrack(cur, done) {
-  let h = '<div class="fg-track">'; for (let i = 0; i < 6; i++) h += '<i class="' + (done || i < cur ? 'd' : i === cur ? 'c' : '') + '"></i>'; return h + '</div>';
+  const nm = ['受付', '初動対応', '計画', '恒久策', '有効性', '完了'];
+  let h = '<div class="fg-track">'; for (let i = 0; i < 6; i++) h += '<div class="' + (done || i < cur ? 'd' : i === cur ? 'c' : '') + '"><span>' + nm[i] + '</span><i></i></div>'; return h + '</div>';
 }
 function fgRenderList() {
   const d = S.fg.list, f = S.fg.filter || 'all', its = d.items;
