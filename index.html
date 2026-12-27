@@ -1188,7 +1188,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.57.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.57.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7172,7 +7172,7 @@ function fgRenderList() {
     (shown.length ? shown.map(it =>
       '<article class="fg-case' + (it.done ? ' done' : it.late ? ' late' : it.mine ? ' mine' : '') + '" data-fgid="' + esc(it.id) + '" role="button" tabindex="0"><div class="no">' + esc(it.no) + '<small>受付 ' + esc(fgMd(it.at)) + (it.test ? '　テスト' : '') + '</small></div>' +
       '<div class="who"><b>' + esc(it.cust) + '</b><small>' + esc(it.part) + '　' + esc(it.name) + '</small><div class="what">' + esc(it.what) + '（NG ' + esc(it.ng) + '個）</div></div>' +
-      '<div>' + fgTrack(it.stage, it.done) + '<div style="font-size:13px"><b>' + esc(it.done ? '完了' : it.stageLabel) + '</b>　<span style="color:var(--muted)">' + (it.turn.length ? '品質保証課 ' + esc(it.turn.join('・')) : '') + '</span></div></div>' +
+      '<div>' + fgTrack(it.stage, it.done) + '<div style="font-size:13px"><b>' + esc(it.done ? '完了' : it.stageLabel) + '</b>　<span style="color:var(--muted)">' + (it.turn.length ? esc(it.turnLabel) + ' ' + esc(it.turn.join('・')) : '') + '</span></div></div>' +
       '<div class="fg-due">' + fgDueHtml(it) + '</div></article>').join('')
       : '<p class="empty" style="padding:24px;margin:0">' + (its.length ? 'この絞り込みに当てはまる案件はありません。' : 'まだ案件はありません。「＋ クレームを受付する」から入れます。') + '</p>');
   go('fuguai');
@@ -7551,7 +7551,7 @@ async function openFuguai(id) {
   const turn = v.done ? '<div class="fg-turn done"><div><small>この案件は</small><b>完了しました</b></div></div>'
     : '<div class="fg-turn' + (v.late ? ' late' : '') + '"><div><small>' + (v.mine ? '現在、対応をお願いします' : '現在の対応') + '</small><b>' + esc(v.stageLabel) + turnNames + '</b></div>' +
       (v.due ? '<div class="dl"><small>期限 ' + esc(fgMd(v.due)) + '</small><b>' + (v.late ? Math.abs(v.left) + '営業日 超過' : v.left === 0 ? '今日が期限' : 'あと ' + v.left + '営業日') + '</b></div>' : '') + '</div>';
-  const rv = (cls, label, a) => '<div class="fg-rv ' + cls + '"><b>' + label + '</b><span>' + ((a || []).length ? a.map(n => '<span class="fg-nt ' + ((cls === 'r-qa' && v.stage === 1 || cls === 'r-mf' && v.stage === 2) && !v.done ? 'hot' : 'plain') + '">' + esc(n) + '</span>').join('') : '―') + '</span></div>';
+  const rv = (cls, label, a) => '<div class="fg-rv ' + cls + '"><b>' + label + '</b><span>' + ((a || []).length ? a.map(n => '<span class="fg-nt ' + (!v.done && (v.turnRoles || []).indexOf(cls.slice(2)) >= 0 ? 'hot' : 'plain') + '">' + esc(n) + '</span>').join('') : '―') + '</span></div>';
   const ipTag = '<span class="fg-ip" style="margin-left:6px">I-PRO</span>';
   const receipt = '<section class="fg-box"><h2>' + (v.stage === 1 && d.perm.any && !v.done ? '受付の内容<small>見ながら書けます</small>' : 'クレームの内容<small>発生日 ' + esc(String(r['発生日']).replace(/-/g, '/')) + (r['注番'] ? '　注番 ' + esc(r['注番']) : '') + '</small>') + '</h2><p class="fg-say">' + dash(r['クレーム内容']) + '</p>' +
     '<div class="fg-tiles"><div class="fg-tile ng"><small>NG数</small><b>' + num(r['NG数']) + '</b><i>個</i></div><div class="fg-tile"><small>納入数</small><b>' + num(r['納入数']) + '</b><i>個</i></div><div class="fg-tile"><small>加工数</small><b>' + num(r['加工数']) + '</b><i>個</i></div></div>' +
