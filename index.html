@@ -1130,7 +1130,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.49.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.49.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -6993,7 +6993,7 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .fg-lv label,.fg-ask label{border:1.5px solid var(--line);padding:9px 12px;cursor:pointer;display:flex;gap:10px;align-items:center;background:var(--surface)}
 .fg-lv label:has(input:checked){border-color:var(--ink);background:var(--ai-soft);font-weight:700}
-.fg-lv input,.fg-ask input{width:18px;height:18px;flex:none}
+.fg-lv input,.fg-ask input,.fg-f2 .fg-lv input{width:18px;height:18px;padding:0;margin:0;flex:none}
 .fg-lv b{font-size:22px;line-height:1;font-weight:900}.fg-lv small{display:block;font-size:12px;color:var(--muted);font-weight:400}
 .fg-ask{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .fg-ask label{border-width:2px;padding:14px 16px;align-items:flex-start}
