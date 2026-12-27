@@ -1174,7 +1174,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.54.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.54.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3392,6 +3392,7 @@ async function openKaizen(formNo, recordId) {
   const qs = d.def[d.stage - 1];
   const ans = d.all[d.stage] || {};
   qs.forEach(q => { if (ans[q.id] === undefined) ans[q.id] = kzDefault(q); });
+  qs.forEach(q => { if (q.type === 'photo') ans[q.id] = (ans[q.id] || []).map(p => Object.assign({ fileId: p.id, mime: 'image/jpeg' }, p)); });
   const first = qs.findIndex(q => q.req && !kzAnswered(q, ans[q.id]));
   S.kz = { d: d, formNo: formNo, recordId: d.recordId, stage: d.stage, qs: qs, ans: ans, idx: first < 0 ? qs.length : first, inFlight: null, pending: false, savedAt: '', saveMsg: '', saveNg: false };
   kzRender();
@@ -3492,8 +3493,9 @@ function kzBody(q) {
     case 'pairArea': return '<div class="kz-stack"><label>' + esc(q.a) + '<textarea class="kz-inp" id="kzA" style="min-height:96px">' + esc(v[0]) + '</textarea></label><label>' + esc(q.b) + '<textarea class="kz-inp" id="kzB" style="min-height:96px">' + esc(v[1]) + '</textarea></label></div>';
     case 'nums': return '<div class="kz-stack">' + q.fields.map((f, i) => '<label>' + esc(f[0]) + '<span class="kz-row"><input class="kz-inp mono" id="kzN' + i + '" inputmode="numeric" value="' + esc(v[i]) + '" style="max-width:180px"><span class="kz-unit">' + esc(f[1]) + '</span></span></label>').join('') +
       '<label>' + esc(q.extra[0]) + '<input class="kz-inp mono" id="kzN2" value="' + esc(v[2]) + '" placeholder="' + esc(q.extra[1]) + '" style="max-width:300px"></label></div>';
-    case 'photo': return '<div class="kz-drop"><label class="btn" for="kzPh">写真を選ぶ（カメラ・画像）</label><input id="kzPh" type="file" accept="image/*" multiple hidden><small>1枚10MBまで。選ぶとすぐ保存されます。</small></div>' +
-      '<div class="kz-thumbs">' + (v.length ? v.map((p, i) => '<div class="kz-thumb"><img src="' + kzPhotoUrl(p.id) + '" alt="' + esc(p.name) + '"><button class="kz-del" data-delph="' + i + '" aria-label="この写真を外す">✕</button></div>').join('') : '<p class="kz-unit">まだありません</p>') + '</div>';
+    case 'photo': return '<div class="zs-fl" id="fgFl"></div>';
+    case 'datenext': { const nx = v === '次回加工時'; return '<div class="kz-stack"><label>日付で決める<input class="kz-inp" id="kzIn" type="date" value="' + esc(nx ? '' : v) + '"' + (nx ? ' disabled' : '') + ' style="max-width:260px"></label>' +
+      '<div><button type="button" class="kz-choice multi" id="kzNext" aria-pressed="' + nx + '">次回加工時<small>日付は決まっていない</small></button></div></div>'; }
     case 'm4': return '<div class="kz-m4">' + [['材料', 'Material'], ['人', 'Man（作業者）'], ['方法', 'Method'], ['設備', 'Machine（製造設備）']].map(([k, e]) =>
       '<label class="kz-m4-row" for="kzM_' + k + '"><span><b>' + k + '</b> <small class="kz-unit">' + e + '</small></span><input id="kzM_' + k + '" data-k="' + k + '" value="' + esc(v[k] || '') + '" placeholder="変わったことが無ければ空欄"></label>').join('') + '</div>';
     case 'why': {
@@ -3530,14 +3532,14 @@ function kzWire(q) {
   const one = $('#kzIn'); if (one) one.addEventListener('input', e => { z.ans[q.id] = e.target.value; touch(); });
   [['kzA', 0], ['kzB', 1], ['kzN0', 0], ['kzN1', 1], ['kzN2', 2], ['kzP0', 0], ['kzP1', 1]].forEach(([id, i]) => { const el = $('#' + id); if (el) el.addEventListener('input', e => { z.ans[q.id][i] = e.target.value; touch(); }); });
   root.querySelectorAll('.kz-m4-row input').forEach(el => el.addEventListener('input', e => { z.ans[q.id][e.target.dataset.k] = e.target.value; touch(); }));
-  const ph = $('#kzPh'); if (ph) ph.addEventListener('change', async () => {
-    for (const f of [...ph.files]) {
-      if (f.size > 10 * 1024 * 1024) { toast(f.name + ' は大きすぎます（10MBまで）', true); continue; }
-      try { const r = await run('uploadKaizenPhoto', { name: f.name, mimeType: f.type, data: await readFileB64(f) }, S.asEmail); z.ans[q.id].push(r); } catch (e) { /* 表示済み */ }
-    }
-    kzRender(); kzSave(false);
-  });
-  root.querySelectorAll('[data-delph]').forEach(b => b.addEventListener('click', () => { z.ans[q.id].splice(+b.dataset.delph, 1); kzRender(); kzSave(false); }));
+  if (q.type === 'photo') {
+    S.fg = S.fg || {};
+    S.fg.fgf = { can: true, up: 'uploadKaizenFile', get: () => z.ans[q.id],
+      del: async i => { z.ans[q.id].splice(i, 1); kzSave(false); },
+      store: async it => { it.id = it.fileId; z.ans[q.id].push(it); kzSave(false); } };
+    fgfDraw_();
+  }
+  const nxb = $('#kzNext'); if (nxb) nxb.addEventListener('click', () => { z.ans[q.id] = z.ans[q.id] === '次回加工時' ? '' : '次回加工時'; kzRender(); kzSave(false); });
   if (q.type === 'why') {
     const arr = z.ans[q.id];
     const nx = $('#kzWhyNext'); if (nx) nx.addEventListener('click', () => { const t = $('#kzWhy').value.trim(); if (!t) { toast('答えを書いてから進みます', true); return; } arr.push(t); kzRender(); });
@@ -3588,7 +3590,7 @@ function kzValText(q, v, all) {
       return rows.map((r, i) => r.t + '：' + (v[i] ? '完了 ' + fmtDates(v[i]) : 'まだ')).join('\n');
     }
     case 'done2': return Object.keys(v).filter(k => v[k]).map(k => k + '：完了 ' + fmtDates(v[k])).join('\n');
-    case 'date': return fmtDates(v);
+    case 'date': case 'datenext': return fmtDates(v);
   }
   return String(v);
 }
@@ -3668,7 +3670,7 @@ function kaizenViewHtml(rec) {
       secs.map(sec => '<h3>' + esc(sec) + '</h3><dl class="kv">' + qs.filter(q => q.sec === sec).map(q => {
         const v = s.answers[q.id];
         let html;
-        if (q.type === 'photo' && v && v.length) html = '<div class="kz-thumbs">' + v.map(p => '<a href="https://drive.google.com/file/d/' + encodeURIComponent(p.id) + '/view" target="_blank" rel="noopener" class="kz-thumb"><img src="' + kzPhotoUrl(p.id) + '" alt="' + esc(p.name) + '"></a>').join('') + '</div>';
+        if (q.type === 'photo' && v && v.length) html = '<div class="kz-thumbs">' + v.map(p => '<a href="https://drive.google.com/' + (p.mime === ZS_DIR_MIME ? 'drive/folders/' : 'file/d/') + encodeURIComponent(p.id) + (p.mime === ZS_DIR_MIME ? '' : '/view') + '" target="_blank" rel="noopener" class="kz-thumb">' + (!p.mime || /^image\//.test(p.mime) ? '<img src="' + kzPhotoUrl(p.id) + '" alt="' + esc(p.name) + '">' : '<span class="kz-unit" style="padding:8px">' + esc(p.name) + '</span>') + '</a>').join('') + '</div>';
         else { const t = kzValText(q, v, all); html = t == null ? '<span class="kz-unit">―</span>' : esc(t).replace(/\n/g, '<br>'); }
         return '<dt>' + esc(q.q.replace(/[？?].*$/, '').replace(/^なぜなぜ分析：/, '')) + '</dt><dd>' + html + '</dd>';
       }).join('') + '</dl>').join('')) + '</section>';
@@ -7191,7 +7193,7 @@ function fgRenderStart() {
   $('#v-fuguai').querySelectorAll('[data-fgadd]').forEach(s => s.addEventListener('change', () => { if (!s.value) return; fgKeep(); st.resp[s.dataset.fgadd].push(s.value); fgRenderStart(); }));
 }
 /* ---------- 連絡票・写真の添付（v0.50.0）：計画・会議と同じ部品（zs〜）を使う ---------- */
-function fgfList_(arr) { return (arr || []).map(x => ({ fileId: x.fileId, id: x.id || x.fileId, name: x.name, mime: x.mime, src: x.src || 'PC', by: x.by || '', at: x.at || '' })); }
+function fgfList_(arr) { return (arr || []).map(x => ({ fileId: x.fileId || x.id, id: x.id || x.fileId, name: x.name, mime: x.mime, src: x.src || 'PC', by: x.by || '', at: x.at || '' })); }
 function fgfDraw_() {
   const box = document.getElementById('fgFl'), c = S.fg.fgf; if (!box || !c) return;
   const arr = c.get(), fs = fgfList_(arr);
@@ -7245,7 +7247,7 @@ async function fgfUpload_(files, src) {
   const c = S.fg.fgf; if (!c) return;
   for (let i = 0; i < files.length; i++) {
     const p = await zsPrepFile_(files[i], files.length > 1 ? (i + 1) + '/' + files.length : ''); if (!p) continue;
-    let r; try { r = await run('uploadFuguaiFile', Object.assign({ src: src || 'PC' }, p), S.asEmail); } catch (e) { continue; }
+    let r; try { r = await run(c.up || 'uploadFuguaiFile', Object.assign({ src: src || 'PC' }, p), S.asEmail); } catch (e) { continue; }
     try { await c.store({ fileId: r.fileId, name: r.name, mime: r.mime, src: r.src }); } catch (e) { continue; }
     fgfDraw_();
   }
