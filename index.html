@@ -1127,6 +1127,8 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-cm{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(15,29,40,.32);cursor:pointer}
 .kz-cm>div{max-width:min(86vw,460px);padding:26px 30px 18px;background:var(--surface);border:1.5px solid var(--ink);border-top:6px solid #256546;box-shadow:8px 8px 0 rgba(15,29,40,.18)}
 .kz-cm b{display:block;font-size:20px;letter-spacing:.04em;color:var(--ink)}.kz-cm p{margin:10px 0 12px;font-size:15px;line-height:1.7}.kz-cm small{color:var(--muted);font-size:12px}
+.kz-after{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap}.kz-sys-more input[type=date]:disabled{opacity:.4}
+.fg-after{width:100%;border-collapse:collapse;font-size:14px}.fg-after th{text-align:left;font-size:12px;color:var(--muted);padding:6px 8px;border-bottom:1.5px solid var(--ink)}.fg-after td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}.fg-after small{color:var(--muted)}.fg-after .fg-ok{color:#256546}.fg-after .fg-muted{color:var(--muted)}
 </style>
 
 
@@ -1200,7 +1202,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.59.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.60.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3605,14 +3607,14 @@ function kzBody(q) {
     }
     case 'plan': return kzPlanHtml(v, people);
     case 'sys': return '<div class="kz-sys">' + q.items.map((k, i) => { const r = v[k] || ['', '', '', '']; const on = r[0] === '要'; return '<div class="kz-sys-row' + (on ? ' on' : '') + '"><b>' + esc(k) + '</b><div class="kz-yn" role="group" aria-label="' + esc(k) + 'の要否"><button class="y" data-i="' + i + '" data-v="要" aria-pressed="' + on + '">要</button><button class="n" data-i="' + i + '" data-v="否" aria-pressed="' + (r[0] === '否') + '">否</button></div>' +
-      (on ? '<div class="kz-sys-more"><input id="kzSys' + i + '" data-i="' + i + '" data-j="1" value="' + esc(r[1]) + '" placeholder="内容（文書番号）"><select id="kzSysP' + i + '" data-i="' + i + '" data-j="2" aria-label="担当"><option value="">担当</option>' + people.map(p => '<option' + (p === r[2] ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select><input type="date" id="kzSysD' + i + '" data-i="' + i + '" data-j="3" value="' + esc(r[3] || '') + '" aria-label="期限"></div>' : '<span></span>') + '</div>'; }).join('') + '</div>';
+      (on ? '<div class="kz-sys-more"><input id="kzSys' + i + '" data-i="' + i + '" data-j="1" value="' + esc(r[1]) + '" placeholder="内容（文書番号）"><select id="kzSysP' + i + '" data-i="' + i + '" data-j="2" aria-label="担当"><option value="">担当</option>' + people.map(p => '<option' + (p === r[2] ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select><input type="date" id="kzSysD' + i + '" data-i="' + i + '" data-j="3" value="' + esc(r[3] === '有効性確認のあと' ? '' : (r[3] || '')) + '" aria-label="期限"' + (r[3] === '有効性確認のあと' ? ' disabled' : '') + '><label class="kz-after"><input type="checkbox" data-after="' + i + '"' + (r[3] === '有効性確認のあと' ? ' checked' : '') + '> 有効性確認のあと</label></div>' : '<span></span>') + '</div>'; }).join('') + '</div>';
     case 'done': {
       const rows = [...(st1.k_h || []), ...(st1.k_r || []), ...(st1.k_y || [])].filter(r => r && r.t);
       return '<div class="kz-sys">' + (rows.length ? rows.map((r, i) => '<div class="kz-sys-row"><span>' + esc(r.t) + '<br><small class="kz-unit">担当 ' + esc(r.p || '―') + '　期限 ' + esc(fmtDates(r.d || '―')) + '</small></span><span></span><label>完了日 <input type="date" id="kzD' + i + '" data-i="' + i + '" value="' + esc(v[i] || '') + '"></label></div>').join('') : '<p>「① 計画」の恒久対策がありません。</p>') + '</div>';
     }
     case 'done2': {
       const rows = Object.keys(st1.sys || {}).filter(k => st1.sys[k][0] === '要');
-      return '<div class="kz-sys">' + (rows.length ? rows.map((k, i) => '<div class="kz-sys-row"><b>' + esc(k) + '</b><span>' + esc(st1.sys[k][1]) + '</span><label>完了日 <input type="date" id="kzS' + i + '" data-k="' + esc(k) + '" value="' + esc(v[k] || '') + '"></label></div>').join('') : '<p>「要」の項目はありません。</p>') + '</div>';
+      return '<div class="kz-sys">' + (rows.length ? rows.map((k, i) => st1.sys[k][3] === '有効性確認のあと' ? '<div class="kz-sys-row"><b>' + esc(k) + '</b><span>' + esc(st1.sys[k][1]) + '</span><span class="kz-unit">有効性確認のあとに行います。ここでは待たずに提出できます</span></div>' : '<div class="kz-sys-row"><b>' + esc(k) + '</b><span>' + esc(st1.sys[k][1]) + '</span><label>完了日 <input type="date" id="kzS' + i + '" data-k="' + esc(k) + '" value="' + esc(v[k] || '') + '"></label></div>').join('') : '<p>「要」の項目はありません。</p>') + '</div>';
     }
   }
   return '';
@@ -3657,6 +3659,7 @@ function kzWire(q) {
   if (q.type === 'sys') {
     const row = i => { const k = q.items[i]; if (!z.ans[q.id][k]) z.ans[q.id][k] = ['', '', '', '']; while (z.ans[q.id][k].length < 4) z.ans[q.id][k].push(''); return z.ans[q.id][k]; };
     root.querySelectorAll('.kz-yn button').forEach(b => b.addEventListener('click', () => { row(+b.dataset.i)[0] = b.dataset.v; kzRender(); }));
+    root.querySelectorAll('[data-after]').forEach(c => c.addEventListener('change', () => { row(+c.dataset.after)[3] = c.checked ? '有効性確認のあと' : ''; kzRender(); })); // 文書の改定を、効果を確かめてから行う場合
     root.querySelectorAll('.kz-sys-more [data-j]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', e => { row(+e.target.dataset.i)[+e.target.dataset.j] = e.target.value; }));
   }
   if (q.type === 'btn') {
@@ -7611,6 +7614,13 @@ async function openFuguai(id) {
     (mail.body || mail.subject ? '<details style="margin-top:14px;border:1px dashed var(--line);padding:0 12px"><summary style="cursor:pointer;padding:9px 0;font-weight:700;font-size:14px">客先からのメール（' + esc((mail.from || '') + (mail.at ? '　' + mail.at : '')) + '）</summary><div style="padding-bottom:12px;font-size:14px"><b>' + dash(mail.subject) + '</b><p style="white-space:pre-wrap;margin:6px 0 0;color:var(--muted)">' + esc(mail.body || '') + '</p></div></details>' : '') + '</section>';
   const attach = '<section class="fg-box"><h2>連絡票・写真</h2><div class="zs-fl" id="fgFl"></div>' + (d.canFile ? '<div class="fg-pdfrow"><button type="button" class="btn" id="fgPdf">🖨 連絡票のPDFを作る</button>' + (d.pdfUrl ? '<a href="' + esc(d.pdfUrl) + '" target="_blank" rel="noopener">最後に作ったPDFを開く ↗</a>' : '<small>印刷して加工図のいちばん裏に付けます</small>') + '</div>' : (d.pdfUrl ? '<div class="fg-pdfrow"><a href="' + esc(d.pdfUrl) + '" target="_blank" rel="noopener">連絡票のPDFを開く ↗</a></div>' : '')) + '</section>';
   const kzBox = d.kz ? '<section class="fg-box"><h2>不適合改善計画書<small>' + esc(d.kz.stageName) + '</small></h2><p class="fg-note" style="margin:0 0 12px">' + esc(d.kz.msg) + '</p><div class="fg-pdfrow" style="border:0;margin:0;padding:0"><button type="button" class="btn' + (d.kz.canWrite ? ' primary' : '') + '" id="fgKz">' + (d.kz.canWrite ? (d.kz.state === '差し戻し' ? '直す' : '記入する') : '内容を見る') + '</button></div></section>' : '';
+  const todayS = S.boot.today;
+  const afterBox = d.after ? '<section class="fg-box"><h2>文書・教育の反映<small>有効性確認のあとに行う作業</small></h2>' +
+    '<p class="fg-note" style="margin:0 0 12px">' + (v.done ? 'すべて済みました。' : '品質保証課が期限を入れると、担当者に知らせます。担当者は、済んだら「済み」を押します。全部済むと、案件が完了します。') + '</p>' +
+    '<table class="fg-after"><thead><tr><th>項目と内容</th><th>担当</th><th>期限</th><th>反映</th></tr></thead><tbody>' + d.after.map((x, i) =>
+      '<tr><td><b>' + esc(x.k) + '</b><br><small>' + esc(x.doc || '') + '</small></td><td>' + esc(x.who || '―') + '</td><td>' +
+      (x.canDue && !v.done ? '<input type="date" data-aft="' + i + '" value="' + esc(x.due) + '" aria-label="期限">' : (x.due ? esc(fgMd(x.due)) : '<span class="fg-muted">未入力</span>')) + '</td><td>' +
+      (x.doneAt ? '<b class="fg-ok">済み ' + esc(fgMd(x.doneAt)) + '</b>' + (x.canDone && !v.done ? '　<button type="button" class="linkbtn" data-afu="' + i + '">取り消す</button>' : '') : (x.canDone ? '<button type="button" class="btn" data-afd="' + i + '">済み（今日）</button>' : '<span class="fg-muted">これから</span>')) + '</td></tr>').join('') + '</tbody></table></section>' : '';
   const respBox = '<section class="fg-box"><h2>対応者<small>現在対応中の方は朱色</small></h2>' + rv('r-prod', '生産管理', resp.prod) + rv('r-ship', '出荷', resp.ship) + rv('r-qa', '品質保証課', resp.qa) + rv('r-mf', '製造課（加工者）', resp.mf) + rv('r-boss', '社長', resp.boss) + '</section>';
   const ipBox = '<section class="fg-box"><h2>I-Proから入った内容<small>台帳に入ります</small></h2><dl class="fg-kv2"><dt>加工者</dt><dd>' + dash(ip.worker) + (ip.worker ? ipTag : '') + '</dd><dt>機械</dt><dd>' + dash(((ip.machine || '') + (ip.machineNo ? '　' + ip.machineNo : '')).trim()) + (ip.machine ? ipTag : '') + '</dd><dt>検査員</dt><dd>' + dash(ip.inspector) + (ip.inspector ? ipTag : '') + '</dd><dt>単価</dt><dd>' + (ip.unit ? esc(Number(ip.unit).toLocaleString()) + ipTag : '―') + '</dd><dt>台帳</dt><dd>' + (d.ledgerRow ? (d.test ? '(テスト)CC台帳 ' : '台帳 ') + d.ledgerRow + '行目' : '―') + '</dd></dl></section>';
   // 経過の記録（新しい順）：計画書の提出・確認・承認・差し戻し → 初動対応 → 受付 → 台帳（v0.58.1）
@@ -7642,11 +7652,20 @@ async function openFuguai(id) {
     box.addEventListener('change', () => { fgIniCollect(); fgIniBar(); });
   } else {
     $('#v-fuguai').innerHTML = head + '<div class="fg-cols" style="grid-template-columns:minmax(0,6fr) minmax(0,5fr)"><div style="position:static">' + receipt + attach + (ini.checks || ini.plan ? fgIniSummary(ini) : '') +
-      kzBox + '</div><div>' + respBox + ipBox + logBox + '</div></div>';
+      kzBox + afterBox + '</div><div>' + respBox + ipBox + logBox + '</div></div>';
   }
   fgfInitCase_(id, d.files, d.canFile && !v.done);
   const kb = $('#fgKz');
   if (kb) kb.addEventListener('click', () => { if (d.kz.canWrite) openKaizen(d.kz.formNo, d.kz.id); else openDetail(d.kz.id, 'forms'); });
+  document.querySelectorAll('[data-aft]').forEach(el => el.addEventListener('change', async () => {
+    try { await run('setFgAfterDue', id, d.after[+el.dataset.aft].k, el.value, S.asEmail); } catch (e) { return; }
+    toast(el.value ? '期限を入れました。担当者に知らせました' : '期限を消しました'); openFuguai(id);
+  }));
+  document.querySelectorAll('[data-afd],[data-afu]').forEach(b => b.addEventListener('click', async () => {
+    const i = +(b.dataset.afd !== undefined ? b.dataset.afd : b.dataset.afu), on = b.dataset.afd !== undefined;
+    let r; try { r = await run('doneFgAfter', id, d.after[i].k, on ? todayS : '', S.asEmail); } catch (e) { return; }
+    toast(r.completed ? 'すべて済みました。案件が完了しました' : on ? '済みにしました' : '取り消しました'); openFuguai(id);
+  }));
   const pb = $('#fgPdf');
   if (pb) pb.addEventListener('click', async () => {
     pb.disabled = true; toast('PDFを作っています…（しばらくかかります）');
