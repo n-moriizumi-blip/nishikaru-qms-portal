@@ -1205,7 +1205,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.60.4" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.61.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3455,7 +3455,7 @@ async function openKaizen(formNo, recordId) {
   let d; try { d = await run('getKaizen', formNo, recordId, S.asEmail); } catch (e) { return; }
   const qs = d.def[d.stage - 1];
   const ans = d.all[d.stage] || {};
-  qs.forEach(q => { if (ans[q.id] === undefined) ans[q.id] = kzDefault(q); });
+  qs.forEach(q => { if (ans[q.id] === undefined) ans[q.id] = d.stage === 3 && d.all && d.all[2] && d.all[2][q.id] !== undefined ? d.all[2][q.id] : kzDefault(q); }); // 昔の案件は、恒久策の完了確認の答えが段階2にある
   if (!Array.isArray(ans.why_tanto)) ans.why_tanto = ['', ''];
   if (d.stage === 1 && !ans.e_n) ans.e_n = '3'; // ロット数の標準は3
   if (d.stage === 3 && Array.isArray(ans.e_lots)) { // 計画で決めたロット数ぶんの行を最初から出し、確認内容に恒久策を入れる（v0.58.0）
@@ -7129,7 +7129,7 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-due{text-align:right}.fg-due .t{font-weight:900;font-size:15px}.fg-due small{display:block;color:var(--muted);font-size:12px}
 .fg-bdg{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:2px;margin-bottom:4px;background:#ECEEEB;color:var(--muted)}
 .fg-bdg.hot{background:var(--shu,#BE3A22);color:#fff}.fg-bdg.ok{background:#E1EFE6;color:#256546}
-.fg-trail{display:grid;grid-template-columns:repeat(6,1fr);margin:16px 0 14px;border-top:3px solid var(--ink)}
+.fg-trail{display:grid;grid-template-columns:repeat(5,1fr);margin:16px 0 14px;border-top:3px solid var(--ink)}
 .fg-trail div{padding:9px 6px 9px 0;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
 .fg-trail .n{display:block;font-size:11px;font-weight:900;letter-spacing:.1em}
 .fg-trail .d{color:#256546}.fg-trail .d .n::after{content:" ✔"}
@@ -7220,8 +7220,8 @@ function fgDueHtml(it) {
   return badge + '<div class="t">―</div><small>' + esc(it.stageLabel) + '</small>';
 }
 function fgTrack(cur, done) {
-  const nm = ['受付', '初動対応', '計画', '恒久策', '有効性', '完了'];
-  let h = '<div class="fg-track">'; for (let i = 0; i < 6; i++) h += '<div class="' + (done || i < cur ? 'd' : i === cur ? 'c' : '') + '"><span>' + nm[i] + '</span><i></i></div>'; return h + '</div>';
+  const nm = ['受付', '初動対応', '計画', '恒久策', '有効性', '完了']; // 恒久策の完了確認は計画と同時に印がつくので、進み具合には出さない（v0.61.0）
+  let h = '<div class="fg-track">'; for (let i = 0; i < 6; i++) { if (i === 3) continue; h += '<div class="' + (done || i < cur ? 'd' : i === cur ? 'c' : '') + '"><span>' + nm[i] + '</span><i></i></div>'; } return h + '</div>';
 }
 function fgRenderList() {
   const d = S.fg.list, f = S.fg.filter || 'all', its = d.items;
@@ -7608,7 +7608,7 @@ async function openFuguai(id) {
   const num = x => (x === '' || x == null ? '―' : esc(Number(x).toLocaleString()));
   const at = String(r['受付日時']).slice(5, 16).replace('-', '/');
   const stepNames = ['受付', '初動対応', '計画', '恒久策', '有効性', '完了'], stepSub = ['', '品質保証課', '不適合改善計画書', '完了確認', '確認', '社長承認'];
-  const trail = '<div class="fg-trail">' + stepNames.map((n, i) => '<div class="' + (v.done || i < v.stage ? 'd' : i === v.stage ? 'c' : '') + '"><span class="n">' + (i + 1) + ' ' + n + '</span>' + (i === 0 ? esc(fgMd(v.at)) : stepSub[i]) + '</div>').join('') + '</div>';
+  const trail = '<div class="fg-trail">' + stepNames.map((n, i) => i === 3 ? '' : '<div class="' + (v.done || i < v.stage ? 'd' : i === v.stage ? 'c' : '') + '"><span class="n">' + (i > 3 ? i : i + 1) + ' ' + n + '</span>' + (i === 0 ? esc(fgMd(v.at)) : stepSub[i]) + '</div>').join('') + '</div>';
   const turnNames = v.turn.length ? '（' + esc(v.turnLabel) + ' ' + esc(v.turn.join('・')) + '）' : '';
   const turn = v.done ? '<div class="fg-turn done"><div><small>この案件は</small><b>完了しました</b></div></div>'
     : '<div class="fg-turn' + (v.late ? ' late' : '') + '"><div><small>' + (v.mine && !v.wait ? '現在、対応をお願いします' : '現在の対応') + '</small><b>' + esc(v.stageLabel) + (v.wait ? '　次回加工待ち（' + v.lots.done + '／' + v.lots.need + 'ロット完了）' : '') + turnNames + '</b></div>' +
