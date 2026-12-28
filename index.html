@@ -1205,7 +1205,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.60.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.60.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3581,8 +3581,10 @@ function kzBody(q) {
     case 'nums': return '<div class="kz-stack">' + q.fields.map((f, i) => '<label>' + esc(f[0]) + '<span class="kz-row"><input class="kz-inp mono" id="kzN' + i + '" inputmode="numeric" value="' + esc(v[i]) + '" style="max-width:180px"><span class="kz-unit">' + esc(f[1]) + '</span></span></label>').join('') +
       '<label>' + esc(q.extra[0]) + '<input class="kz-inp mono" id="kzN2" value="' + esc(v[2]) + '" placeholder="' + esc(q.extra[1]) + '" style="max-width:300px"></label></div>';
     case 'photo': return '<div class="zs-fl" id="fgFl"></div>';
-    case 'datenext': { const nx = v === '次回加工時', ln = String(z.ans.e_n || '3'); return '<div class="kz-stack"><div><div class="kz-lbl">何ロットで確認しますか？<small>標準は3ロット</small></div><div class="kz-choices" role="group" aria-label="確認するロット数">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="kz-choice" data-lotn="' + n + '" aria-pressed="' + (ln === String(n)) + '">' + n + 'ロット</button>').join('') + '</div></div><div class="kz-lbl">いつ確認しますか？</div><label>日付で決める<input class="kz-inp" id="kzIn" type="date" value="' + esc(nx ? '' : v) + '"' + (nx ? ' disabled' : '') + ' style="max-width:260px"></label>' +
-      '<div><button type="button" class="kz-choice multi" id="kzNextTime" aria-pressed="' + nx + '">次回加工時<small>日付は決まっていない</small></button></div></div>'; }
+    case 'datenext': { const nx = v === '次回加工時', ln = String(z.ans.e_n || '3'); // いつ確認するか → 何ロットで確認するか の順（v0.60.3）
+      return '<div class="kz-stack"><div class="kz-lbl">いつ確認しますか？</div><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end"><label>日付で決める<input class="kz-inp" id="kzIn" type="date" value="' + esc(nx ? '' : v) + '"' + (nx ? ' disabled' : '') + ' style="max-width:260px"></label>' +
+      '<button type="button" class="kz-choice multi" id="kzNextTime" aria-pressed="' + nx + '" style="margin:0">次回加工時<small>日付は決まっていない</small></button></div>' +
+      '<div class="kz-lbl" style="margin-top:8px">何ロットで確認しますか？<small>標準は3ロット</small></div><div class="kz-choices" role="group" aria-label="確認するロット数">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="kz-choice" data-lotn="' + n + '" aria-pressed="' + (ln === String(n)) + '">' + n + 'ロット</button>').join('') + '</div></div>'; }
     case 'btn': return v && v.at ? '<p class="kz-done">✔ 押しました：' + esc(v.by) + '　' + esc(fmtDates(v.at)) + '</p><button type="button" class="linkbtn" id="kzBtnUndo">取り消す</button>' :
       '<button type="button" class="btn primary big" id="kzBtn">' + esc(q.btn) + '</button><p class="kz-unit" style="margin-top:8px">押した日が、台帳の記録として残ります。</p>';
     case 'lots': return '<p class="kz-lotpg"><b>' + v.slice(0, kzLotNeed()).filter(r => r && String(r.what || '').trim() && r.ok).length + '／' + kzLotNeed() + ' ロット完了</b>　次の加工を待っているロットは、空のまま保存して構いません。加工が始まったら、続きを入れてください。</p><div class="kz-lots">' + v.map((r, i) => '<div class="kz-lot' + (r.ok === '合' ? ' lot-ok' : r.ok === '否' ? ' lot-ng' : '') + '"><div class="kz-lh"><b class="kz-ln">' + (i + 1) + '</b><span class="kz-lw">ロット目</span><i class="kz-lt' + (i < kzLotNeed() ? '' : ' add') + '">' + (i < kzLotNeed() ? '必須' : '追加') + '</i><em class="kz-ls">' + (r.ok === '合' ? '合格' : r.ok === '否' ? '不合格' : (r.what && r.ok) ? '' : '未入力') + '</em>' +
