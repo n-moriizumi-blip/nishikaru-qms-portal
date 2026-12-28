@@ -382,6 +382,7 @@ textarea.kz-inp{max-width:none;min-height:150px;font-size:16px;line-height:1.7}
 .kz-plan-row input,.kz-plan-row select,.kz-plan-row textarea{width:100%;padding:9px 10px;border:1.5px solid var(--line);background:var(--surface);border-radius:3px}
 .kz-plan-row textarea{min-height:44px;resize:vertical}
 .kz-plan-chk{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:8px;border-top:1px dashed var(--line)}.kz-plan-chk>b{font-size:13px}.kz-plan-chk input{width:auto;max-width:200px}.kz-plan-chk .kz-choice{margin:0}
+.kz-plan-row input:disabled{background:#E4E4DF;color:#8A8A84;cursor:not-allowed}
 .kz-del{all:unset;cursor:pointer;color:var(--muted);text-align:center;padding:6px}
 @media (max-width:640px){.kz-plan-row,.kz-plan-head{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kz-plan-row .n,.kz-plan-head span:first-child,.kz-plan-head span:last-child{display:none}.kz-plan-row textarea{grid-column:1/-1}}
 .kz-sys{display:grid;gap:8px}
@@ -1206,7 +1207,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.63.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.63.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3425,7 +3426,7 @@ async function openKaizenStart(formNo) {
   go('entry');
 }
 
-// 計画で決めたロット数（決めていなければ標準の3）と、確認内容の最初の文（恒久策から）
+// 計画で決めたロット数（決めていなければ標準の3）と、確認内容の最初の文（恒久対策から）
 function kzLotNeed() { const a1 = (S.kz && S.kz.d && S.kz.d.all && S.kz.d.all[1]) || (S.kz && S.kz.stage === 1 ? S.kz.ans : {}) || {}; return Math.max(1, Math.min(5, Number(a1.e_n) || 3)); }
 function kzLotWhat(a1) { return [...(a1.k_h || []), ...(a1.k_r || [])].filter(r => r && String(r.t || '').trim()).map(r => String(r.t).trim()).join('／'); }
 // 画面の真ん中に出す案内（見落としやすい下の通知の代わり）。押すか、5秒で消える
@@ -3457,10 +3458,10 @@ async function openKaizen(formNo, recordId) {
   let d; try { d = await run('getKaizen', formNo, recordId, S.asEmail); } catch (e) { return; }
   const qs = d.def[d.stage - 1];
   const ans = d.all[d.stage] || {};
-  qs.forEach(q => { if (ans[q.id] === undefined) ans[q.id] = d.stage === 3 && d.all && d.all[2] && d.all[2][q.id] !== undefined ? d.all[2][q.id] : kzDefault(q); }); // 昔の案件は、恒久策の完了確認の答えが段階2にある
+  qs.forEach(q => { if (ans[q.id] === undefined) ans[q.id] = d.stage === 3 && d.all && d.all[2] && d.all[2][q.id] !== undefined ? d.all[2][q.id] : kzDefault(q); }); // 昔の案件は、恒久対策の完了確認の答えが段階2にある
   if (!Array.isArray(ans.why_tanto)) ans.why_tanto = ['', ''];
   if (d.stage === 1 && !ans.e_n) ans.e_n = '3'; // ロット数の標準は3
-  if (d.stage === 3 && Array.isArray(ans.e_lots)) { // 計画で決めたロット数ぶんの行を最初から出し、確認内容に恒久策を入れる（v0.58.0）
+  if (d.stage === 3 && Array.isArray(ans.e_lots)) { // 計画で決めたロット数ぶんの行を最初から出し、確認内容に恒久対策を入れる（v0.58.0）
     const a1 = (d.all && d.all[1]) || {}, need = Math.max(1, Math.min(5, Number(a1.e_n) || 3)), w = kzLotWhat(a1);
     while (ans.e_lots.length < need) ans.e_lots.push(kzLotNew());
     ans.e_lots.forEach((r, i) => { if (i < need && !r.what && w) r.what = w; });
@@ -3752,7 +3753,7 @@ function kzRender() {
   if (nm) qs.forEach(q => { if (q.type === 'why') { const t = nm + (q.kind === '流出' ? 'を見逃した' : 'が発生した'); if (z.ans[q.id][0] !== t) { if (z.ans[q.id].length) z.ans[q.id][0] = t; else z.ans[q.id].push(t); } } });
   const a1 = z.d.all[1] || {}, cu = a1.cust || [];
   const head = '<header class="kz-top"><span class="eb">' + esc(a1.kubun === 'クレーム' ? '客先クレーム（CC）　' : '') + esc(z.d.form.name) + '　' + esc(z.d.form.code) + '</span><div class="kz-tl"><span class="kz-no mono">' + esc(a1.ledger || '新規') + '</span><span><span class="kz-cu">' + esc(cu[0] || '') + '</span><span class="kz-pt">' + esc([cu[1], a1.name].filter(Boolean).join('　')) + '</span></span></div></header>' +
-    '<div class="kz-stages">' + z.d.stageNames.map((n, i) => [n, i]).filter(x => x[1] !== 1).map((x, k) => { const n = x[0], i = x[1]; return '<span class="' + (i + 1 === z.stage ? 'on' : i + 1 < z.stage ? 'past' : '') + '"><i class="nn">0' + (k + 1) + '</i>' + esc(n.replace(/^[①②③]\s*/, '')) + (i + 1 < z.stage ? '　承認済み' : i + 1 === z.stage ? '　記入中' : '') + '</span>'; }).join('') + '</div>' + // 恒久策の完了確認は記入する問いがないので、バーには出さない（v0.63.0）
+    '<div class="kz-stages">' + z.d.stageNames.map((n, i) => [n, i]).filter(x => x[1] !== 1).map((x, k) => { const n = x[0], i = x[1]; return '<span class="' + (i + 1 === z.stage ? 'on' : i + 1 < z.stage ? 'past' : '') + '"><i class="nn">0' + (k + 1) + '</i>' + esc(n.replace(/^[①②③]\s*/, '')) + (i + 1 < z.stage ? '　承認済み' : i + 1 === z.stage ? '　記入中' : '') + '</span>'; }).join('') + '</div>' + // 恒久対策の完了確認は記入する問いがないので、バーには出さない（v0.63.0）
     (z.d.returnComment ? '<div class="alert" style="margin:0 0 16px"><b>差し戻されました：</b>' + esc(z.d.returnComment) + '</div>' : '');
   let card;
   if (z.idx >= qs.length) card = kzReview();
@@ -7226,7 +7227,7 @@ function fgDueHtml(it) {
   return badge + '<div class="t">―</div><small>' + esc(it.stageLabel) + '</small>';
 }
 function fgTrack(cur, done) {
-  const nm = ['受付', '初動対応', '計画', '恒久策', '有効性', '完了']; // 恒久策の完了確認は計画と同時に印がつくので、進み具合には出さない（v0.61.0）
+  const nm = ['受付', '初動対応', '計画', '恒久対策', '有効性', '完了']; // 恒久対策の完了確認は計画と同時に印がつくので、進み具合には出さない（v0.61.0）
   let h = '<div class="fg-track">'; for (let i = 0; i < 6; i++) { if (i === 3) continue; h += '<div class="' + (done || i < cur ? 'd' : i === cur ? 'c' : '') + '"><span>' + nm[i] + '</span><i></i></div>'; } return h + '</div>';
 }
 function fgRenderList() {
@@ -7613,7 +7614,7 @@ async function openFuguai(id) {
   const dash = x => (x === '' || x == null ? '―' : esc(x));
   const num = x => (x === '' || x == null ? '―' : esc(Number(x).toLocaleString()));
   const at = String(r['受付日時']).slice(5, 16).replace('-', '/');
-  const stepNames = ['受付', '初動対応', '計画', '恒久策', '有効性', '完了'], stepSub = ['', '品質保証課', '不適合改善計画書', '完了確認', '確認', '社長承認'];
+  const stepNames = ['受付', '初動対応', '計画', '恒久対策', '有効性', '完了'], stepSub = ['', '品質保証課', '不適合改善計画書', '完了確認', '確認', '社長承認'];
   const trail = '<div class="fg-trail">' + stepNames.map((n, i) => i === 3 ? '' : '<div class="' + (v.done || i < v.stage ? 'd' : i === v.stage ? 'c' : '') + '"><span class="n">' + (i > 3 ? i : i + 1) + ' ' + n + '</span>' + (i === 0 ? esc(fgMd(v.at)) : stepSub[i]) + '</div>').join('') + '</div>';
   const turnNames = v.turn.length ? '（' + esc(v.turnLabel) + ' ' + esc(v.turn.join('・')) + '）' : '';
   const turn = v.done ? '<div class="fg-turn done"><div><small>この案件は</small><b>完了しました</b></div></div>'
