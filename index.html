@@ -1190,7 +1190,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.58.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.58.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3562,7 +3562,7 @@ function kzBody(q) {
     case 'btn': return v && v.at ? '<p class="kz-done">✔ 押しました：' + esc(v.by) + '　' + esc(fmtDates(v.at)) + '</p><button type="button" class="linkbtn" id="kzBtnUndo">取り消す</button>' :
       '<button type="button" class="btn primary big" id="kzBtn">' + esc(q.btn) + '</button><p class="kz-unit" style="margin-top:8px">押した日が、台帳の記録として残ります。</p>';
     case 'lots': return '<div class="kz-lots">' + v.map((r, i) => '<div class="kz-lot"><b class="n">' + (i + 1) + 'ロット目' + (i < kzLotNeed() ? '（必須）' : '（追加）') + '</b>' +
-      '<label class="w2">製造番号<span class="kz-row"><input class="kz-inp mono" data-lk="no" data-i="' + i + '" value="' + esc(r.no) + '" placeholder="例：H261100140" style="max-width:240px"><button type="button" class="btn" data-lip="' + i + '">I-Proから入れる</button></span></label>' +
+      '<label class="w2">製造番号<span class="kz-row"><input class="kz-inp mono" data-lk="no" data-i="' + i + '" value="' + esc(r.no) + '" placeholder="例：H261100140" style="max-width:240px"><button type="button" class="btn" data-lqr="' + i + '">QRを読む</button><button type="button" class="btn" data-lip="' + i + '">I-Proから入れる</button></span></label>' +
       '<label>確認日<input class="kz-inp" type="date" data-lk="date" data-i="' + i + '" value="' + esc(r.date) + '" style="max-width:200px"></label>' +
       '<label class="wide">確認内容<textarea class="kz-inp" data-lk="what" data-i="' + i + '" style="min-height:70px" placeholder="例：ねじ部を全数目視、打痕なし">' + esc(r.what) + '</textarea></label>' +
       '<label>加工者<select class="kz-inp" data-lk="worker" data-i="' + i + '"><option value="">選んでください</option>' + (r.worker && people.indexOf(r.worker) < 0 ? '<option selected>' + esc(r.worker) + '</option>' : '') + people.map(p => '<option' + (p === r.worker ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select></label>' +
@@ -3601,7 +3601,7 @@ function kzBody(q) {
 function kzWire(q) {
   const z = S.kz, root = $('#v-entry');
   const touch = () => { const t = $('#kzToc'); if (t) { t.innerHTML = kzToc(); kzWireToc(); } };
-  root.querySelectorAll('.kz-choice').forEach(b => b.addEventListener('click', () => {
+  root.querySelectorAll('.kz-choice[data-val]').forEach(b => b.addEventListener('click', () => { // 合否ボタン（data-lok）は別の処理。ここに巻き込むと答えが消える（v0.58.1で修正）
     if (q.type === 'multi') { const s = new Set(z.ans[q.id]); s.has(b.dataset.val) ? s.delete(b.dataset.val) : s.add(b.dataset.val); z.ans[q.id] = [...s]; kzRender(); }
     else { z.ans[q.id] = b.dataset.val; kzRender(); setTimeout(kzNext, 220); }
   }));
@@ -3648,14 +3648,16 @@ function kzWire(q) {
     root.querySelectorAll('[data-lok]').forEach(b => b.addEventListener('click', () => { const r = z.ans[q.id][+b.dataset.lok]; r.ok = r.ok === b.dataset.v ? '' : b.dataset.v; kzRender(); kzSave(false); }));
     root.querySelectorAll('[data-ldel]').forEach(b => b.addEventListener('click', () => { z.ans[q.id].splice(+b.dataset.ldel, 1); kzRender(); kzSave(false); }));
     const ad = $('#kzLotAdd'); if (ad) ad.addEventListener('click', () => { z.ans[q.id].push(kzLotNew()); kzRender(); });
-    root.querySelectorAll('[data-lip]').forEach(b => b.addEventListener('click', async () => {
-      const r = z.ans[q.id][+b.dataset.lip], no = String(r.no || '').trim();
+    const lookup = async i => {
+      const r = z.ans[q.id][i], no = String(r.no || '').trim();
       if (!no) { toast('製造番号を入れてください', true); return; }
       let d; try { d = await run('kzIproLookup', no, S.asEmail); } catch (e) { return; }
       if (!d.ok) { toast(d.error, true); return; }
       r.no = d.mfgNo; if (d.worker) r.worker = d.worker; if (d.inspector) r.insp = d.inspector;
       kzRender(); kzSave(false); toast(d.mfgNo + ' の加工者・検査員を入れました。違っていれば直してください');
-    }));
+    };
+    root.querySelectorAll('[data-lip]').forEach(b => b.addEventListener('click', () => lookup(+b.dataset.lip)));
+    root.querySelectorAll('[data-lqr]').forEach(b => b.addEventListener('click', () => fgScanQr(no => { z.ans[q.id][+b.dataset.lqr].no = no; lookup(+b.dataset.lqr); }))); // 作業票のQRから（客先クレームの受付と同じ読み取り）
   }
   if (q.type === 'done') root.querySelectorAll('[id^=kzD]').forEach(el => el.addEventListener('input', e => { z.ans[q.id][e.target.dataset.i] = e.target.value; touch(); }));
   if (q.type === 'done2') root.querySelectorAll('[id^=kzS]').forEach(el => el.addEventListener('input', e => { z.ans[q.id][e.target.dataset.k] = e.target.value; touch(); }));
@@ -7398,7 +7400,7 @@ function fgBeep() {
     o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.18);
   } catch (e) { /* 音が鳴らせなくても読み取りは続ける */ }
 }
-async function fgScanQr() {
+async function fgScanQr(onFound) { // onFound＝読めた製造番号を渡す先（なければ客先クレームの受付の入力欄へ）
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('この端末のブラウザでは、カメラが使えません。製造番号を手で入れてください', true); return; }
   const ov = document.createElement('div'); ov.className = 'fg-scan';
   ov.innerHTML = '<div class="vf"><video id="fgVid" playsinline muted></video><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><i class="sl"></i></div><p id="fgScanMsg">QRコードを枠内に合わせてください</p><button type="button" class="fg-stop" id="fgScanStop">← 受付の画面にもどる</button>';
@@ -7422,7 +7424,7 @@ async function fgScanQr() {
     } catch (e) { /* 読めなかったらもう一度 */ }
     if (text) {
       const no = fgPickMfg(text);
-      if (no) { fgBeep(); stop(); S.fg.st.v = Object.assign(S.fg.st.v || {}, { mfgNo: no }); const inp = document.getElementById('fgMfg'); if (inp) inp.value = no; fgLoadIpro(); return; }
+      if (no) { fgBeep(); stop(); if (typeof onFound === 'function') { onFound(no); return; } S.fg.st.v = Object.assign(S.fg.st.v || {}, { mfgNo: no }); const inp = document.getElementById('fgMfg'); if (inp) inp.value = no; fgLoadIpro(); return; }
       if (text !== last) { last = text; const m = $('#fgScanMsg'); if (m) m.textContent = '読み取れましたが、製造番号が見つかりません（QRの中身：' + text.slice(0, 40) + '）。作業票のQRか確かめてください。'; }
     }
     setTimeout(tick, 250);
@@ -7590,9 +7592,18 @@ async function openFuguai(id) {
   const kzBox = d.kz ? '<section class="fg-box"><h2>不適合改善計画書<small>' + esc(d.kz.stageName) + '</small></h2><p class="fg-note" style="margin:0 0 12px">' + esc(d.kz.msg) + '</p><div class="fg-pdfrow" style="border:0;margin:0;padding:0"><button type="button" class="btn' + (d.kz.canWrite ? ' primary' : '') + '" id="fgKz">' + (d.kz.canWrite ? (d.kz.state === '差し戻し' ? '直す' : '記入する') : '内容を見る') + '</button></div></section>' : '';
   const respBox = '<section class="fg-box"><h2>対応者<small>現在対応中の方は朱色</small></h2>' + rv('r-prod', '生産管理', resp.prod) + rv('r-ship', '出荷', resp.ship) + rv('r-qa', '品質保証課', resp.qa) + rv('r-mf', '製造課（加工者）', resp.mf) + rv('r-boss', '社長', resp.boss) + '</section>';
   const ipBox = '<section class="fg-box"><h2>I-Proから入った内容<small>台帳に入ります</small></h2><dl class="fg-kv2"><dt>加工者</dt><dd>' + dash(ip.worker) + (ip.worker ? ipTag : '') + '</dd><dt>機械</dt><dd>' + dash(((ip.machine || '') + (ip.machineNo ? '　' + ip.machineNo : '')).trim()) + (ip.machine ? ipTag : '') + '</dd><dt>検査員</dt><dd>' + dash(ip.inspector) + (ip.inspector ? ipTag : '') + '</dd><dt>単価</dt><dd>' + (ip.unit ? esc(Number(ip.unit).toLocaleString()) + ipTag : '―') + '</dd><dt>台帳</dt><dd>' + (d.ledgerRow ? (d.test ? '(テスト)CC台帳 ' : '台帳 ') + d.ledgerRow + '行目' : '―') + '</dd></dl></section>';
-  const logBox = '<section class="fg-box"><h2>経過の記録</h2><ul class="fg-log">' +
-    (ini.submittedAt ? '<li class="now"><time>' + esc(ini.submittedAt.slice(5).replace('-', '/')) + '</time>初動対応を提出しました（' + esc(ini.submittedBy) + '）。' + (ini.plan === 'yes' ? '不適合改善計画書の記入をお願いしました。' : '不適合改善計画書は不要のため、完了しました。') + '</li>' : '') +
-    '<li' + (ini.submittedAt ? '' : ' class="now"') + '><time>' + esc(at) + '</time>受付しました（' + esc(r['受付者名']) + '）。品質保証課へチャットで知らせました。</li>' + (d.ledgerRow ? '<li><time>' + esc(at) + '</time>台帳 ' + esc(v.no) + ' に行を足しました。</li>' : '') + '</ul></section>';
+  // 経過の記録（新しい順）：計画書の提出・確認・承認・差し戻し → 初動対応 → 受付 → 台帳（v0.58.1）
+  const kzLine = l => {
+    const m = String(l.op).match(/：(提出|確認|承認|差し戻し)（(.+)）/); if (!m) return '';
+    const what = m[2] === '計画' ? '不適合改善計画書' : '不適合改善計画書の' + m[2], who = l.name ? '（' + esc(l.name) + '）' : '';
+    return what.replace(/^/, '') + (m[1] === '差し戻し' ? 'が差し戻されました' : 'を' + m[1] + 'しました') + who + '。' + (m[1] === '差し戻し' && l.comment ? '理由：' + esc(l.comment) : '');
+  };
+  const logs = [];
+  (d.klog || []).slice().reverse().forEach(l => { const t = kzLine(l); if (t) logs.push({ at: String(l.at).slice(5, 16).replace('-', '/'), t: t }); });
+  if (ini.submittedAt) logs.push({ at: ini.submittedAt.slice(5).replace('-', '/'), t: '初動対応を提出しました（' + esc(ini.submittedBy) + '）。' + (ini.plan === 'yes' ? '不適合改善計画書の記入をお願いしました。' : '不適合改善計画書は不要のため、完了しました。') });
+  logs.push({ at: at, t: '受付しました（' + esc(r['受付者名']) + '）。品質保証課へチャットで知らせました。' });
+  if (d.ledgerRow) logs.push({ at: at, t: '台帳 ' + esc(v.no) + ' に行を足しました。' });
+  const logBox = '<section class="fg-box"><h2>経過の記録</h2><ul class="fg-log">' + logs.map((x, i) => '<li' + (i === 0 ? ' class="now"' : '') + '><time>' + esc(x.at) + '</time>' + x.t + '</li>').join('') + '</ul></section>';
   const editing = v.stage === 1 && !v.done && d.perm.any;
   const head = fgBack('案件の一覧へもどる') + '<div class="eyebrow">客先クレーム（CC）　受付 ' + esc(at) + '　生産管理 ' + esc(r['受付者名']) + '</div><h1>' + esc(v.no) + '　' + esc(v.cust) + '</h1>' + fgTestBanner(d.test) + trail + turn;
   if (editing) {
