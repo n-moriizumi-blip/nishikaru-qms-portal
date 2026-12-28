@@ -1123,6 +1123,7 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-inp:focus{border-color:var(--ai);outline:3px solid var(--ai-soft)}
 .kz-nav{position:sticky;bottom:0;background:var(--surface);margin:28px calc(-1 * clamp(18px,3vw,34px)) calc(-1 * clamp(18px,3vw,34px));padding:14px clamp(18px,3vw,34px);border-top:1px solid var(--line);box-shadow:0 -10px 20px -16px rgba(20,44,69,.4)}
 @media (max-width:820px){.kz-toc{border-right:0;max-height:none}.kz-toc>button,.kz-toc h4{display:none}.kz-toc .kz-pg{display:block}}
+.kz-lotpg{margin:0 0 14px;font-size:13px;color:var(--muted)}.kz-lotpg b{color:var(--ink);font-size:16px;margin-right:4px}
 </style>
 
 
@@ -1196,7 +1197,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.58.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.59.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1513,16 +1514,17 @@ function renderHome() {
   const BTN = { fg: '開く', kgTop: '開く', kgInput: '入れる', draft: '続きを書く', entryMulti: 'まとめて記入', entry: '記入する', kaizen: '記入する', ijou: '記入する', zesei: '開く', qms: '報告へ', qmsC: '確認へ', qmsA: '承認へ', detail: '入れる', ijouYear: '台帳を見る', pmPlan: '予定表へ', returned: '直す', confirm: '確認へ', zeseiC: '確認へ', bulkConfirm: 'まとめて確認へ', participate: '押印へ', approve: '承認へ', zeseiA: '承認へ', bulkApprove: 'まとめて承認へ' };
   const list = { entry: [], check: [], approve: [] };
   todos.forEach((t, i) => list[colOf(t)].push(i));
-  const nBack = todos.filter(t => t.kind === 'returned').length;
+  const nBack = todos.filter(t => t.kind === 'returned').length, nWait = todos.filter(t => t.wait).length;
   const parts = [];
-  if (list.entry.length - nBack) parts.push('記入が ' + (list.entry.length - nBack) + '件');
+  if (list.entry.length - nBack - nWait) parts.push('記入が ' + (list.entry.length - nBack - nWait) + '件');
   if (list.check.length) parts.push('確認が ' + list.check.length + '件');
   if (list.approve.length) parts.push('承認が ' + list.approve.length + '件');
   if (nBack) parts.push('差し戻しが ' + nBack + '件');
+  if (nWait) parts.push('次回加工待ちが ' + nWait + '件');
   const headline = parts.length ? parts.join('、') + ' あります' : '今日やることはありません';
   const row = i => {
-    const t = todos[i], tag = TAG[t.kind] || ['c', ''];
-    const cls = colOf(t) === 'entry' ? (t.kind === 'returned' ? 'back' : '') : 'wait';
+    const t = todos[i], tag = t.wait ? ['b', '次回加工待ち'] : (TAG[t.kind] || ['c', '']);
+    const cls = t.wait ? 'wait' : colOf(t) === 'entry' ? (t.kind === 'returned' ? 'back' : '') : 'wait';
     return '<div class="todo-row ' + cls + '"><span class="stripe"></span><div><strong><span class="tag ' + tag[0] + '">' + tag[1] + '</span>' + esc(t.title) + '</strong><small>' + esc(t.sub) + '</small></div>' +
       '<button class="btn' + (cls === '' ? ' primary' : '') + '" data-todo="' + i + '">' + (BTN[t.kind] || '開く') + '</button></div>';
   };
@@ -3567,7 +3569,7 @@ function kzBody(q) {
       '<div><button type="button" class="kz-choice multi" id="kzNextTime" aria-pressed="' + nx + '">次回加工時<small>日付は決まっていない</small></button></div></div>'; }
     case 'btn': return v && v.at ? '<p class="kz-done">✔ 押しました：' + esc(v.by) + '　' + esc(fmtDates(v.at)) + '</p><button type="button" class="linkbtn" id="kzBtnUndo">取り消す</button>' :
       '<button type="button" class="btn primary big" id="kzBtn">' + esc(q.btn) + '</button><p class="kz-unit" style="margin-top:8px">押した日が、台帳の記録として残ります。</p>';
-    case 'lots': return '<div class="kz-lots">' + v.map((r, i) => '<div class="kz-lot' + (r.ok === '合' ? ' lot-ok' : r.ok === '否' ? ' lot-ng' : '') + '"><div class="kz-lh"><b class="kz-ln">' + (i + 1) + '</b><span class="kz-lw">ロット目</span><i class="kz-lt' + (i < kzLotNeed() ? '' : ' add') + '">' + (i < kzLotNeed() ? '必須' : '追加') + '</i><em class="kz-ls">' + (r.ok === '合' ? '合格' : r.ok === '否' ? '不合格' : (r.what && r.ok) ? '' : '未入力') + '</em>' +
+    case 'lots': return '<p class="kz-lotpg"><b>' + v.slice(0, kzLotNeed()).filter(r => r && String(r.what || '').trim() && r.ok).length + '／' + kzLotNeed() + ' ロット完了</b>　次の加工を待っているロットは、空のまま保存して構いません。加工が始まったら、続きを入れてください。</p><div class="kz-lots">' + v.map((r, i) => '<div class="kz-lot' + (r.ok === '合' ? ' lot-ok' : r.ok === '否' ? ' lot-ng' : '') + '"><div class="kz-lh"><b class="kz-ln">' + (i + 1) + '</b><span class="kz-lw">ロット目</span><i class="kz-lt' + (i < kzLotNeed() ? '' : ' add') + '">' + (i < kzLotNeed() ? '必須' : '追加') + '</i><em class="kz-ls">' + (r.ok === '合' ? '合格' : r.ok === '否' ? '不合格' : (r.what && r.ok) ? '' : '未入力') + '</em>' +
       (i >= kzLotNeed() ? '<button type="button" class="kz-del" data-ldel="' + i + '" aria-label="このロットを消す">✕</button>' : '') + '</div>' +
       '<label class="w2">製造番号<span class="kz-row"><input class="kz-inp mono" data-lk="no" data-i="' + i + '" value="' + esc(r.no) + '" placeholder="例：H261100140" style="max-width:240px"><button type="button" class="btn" data-lqr="' + i + '">QRを読む</button><button type="button" class="btn" data-lip="' + i + '">I-Proから入れる</button></span></label>' +
       '<label>確認日<input class="kz-inp" type="date" data-lk="date" data-i="' + i + '" value="' + esc(r.date) + '" style="max-width:200px"></label>' +
@@ -3652,7 +3654,8 @@ function kzWire(q) {
   }
   if (q.type === 'lots') {
     root.querySelectorAll('[data-lk]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', e => { z.ans[q.id][+e.target.dataset.i][e.target.dataset.lk] = e.target.value; touch(); }));
-    root.querySelectorAll('[data-lok]').forEach(b => b.addEventListener('click', () => { const r = z.ans[q.id][+b.dataset.lok]; r.ok = r.ok === b.dataset.v ? '' : b.dataset.v; kzRender(); kzSave(false); }));
+    root.querySelectorAll('[data-lok]').forEach(b => b.addEventListener('click', () => { const r = z.ans[q.id][+b.dataset.lok]; r.ok = r.ok === b.dataset.v ? '' : b.dataset.v; kzRender(); kzSave(false);
+      if (r.ok && String(r.what || '').trim()) { const need = kzLotNeed(), dn = z.ans[q.id].slice(0, need).filter(x => x && String(x.what || '').trim() && x.ok).length; toast(dn >= need ? 'すべてのロットがそろいました。「次へ」から提出できます' : (+b.dataset.lok + 1) + 'ロット目を記録しました。次は ' + (dn + 1) + 'ロット目です。次の加工が予定に入ったら、続きを入れてください'); } }));
     root.querySelectorAll('[data-ldel]').forEach(b => b.addEventListener('click', () => { z.ans[q.id].splice(+b.dataset.ldel, 1); kzRender(); kzSave(false); }));
     const ad = $('#kzLotAdd'); if (ad) ad.addEventListener('click', () => { z.ans[q.id].push(kzLotNew()); kzRender(); });
     const lookup = async i => {
@@ -7587,7 +7590,7 @@ async function openFuguai(id) {
   const trail = '<div class="fg-trail">' + stepNames.map((n, i) => '<div class="' + (v.done || i < v.stage ? 'd' : i === v.stage ? 'c' : '') + '"><span class="n">' + (i + 1) + ' ' + n + '</span>' + (i === 0 ? esc(fgMd(v.at)) : stepSub[i]) + '</div>').join('') + '</div>';
   const turnNames = v.turn.length ? '（' + esc(v.turnLabel) + ' ' + esc(v.turn.join('・')) + '）' : '';
   const turn = v.done ? '<div class="fg-turn done"><div><small>この案件は</small><b>完了しました</b></div></div>'
-    : '<div class="fg-turn' + (v.late ? ' late' : '') + '"><div><small>' + (v.mine ? '現在、対応をお願いします' : '現在の対応') + '</small><b>' + esc(v.stageLabel) + turnNames + '</b></div>' +
+    : '<div class="fg-turn' + (v.late ? ' late' : '') + '"><div><small>' + (v.mine && !v.wait ? '現在、対応をお願いします' : '現在の対応') + '</small><b>' + esc(v.stageLabel) + (v.wait ? '　次回加工待ち（' + v.lots.done + '／' + v.lots.need + 'ロット完了）' : '') + turnNames + '</b></div>' +
       (v.due ? '<div class="dl"><small>期限 ' + esc(fgMd(v.due)) + '</small><b>' + (v.late ? Math.abs(v.left) + '営業日 超過' : v.left === 0 ? '今日が期限' : 'あと ' + v.left + '営業日') + '</b></div>' : '') + '</div>';
   const rv = (cls, label, a) => '<div class="fg-rv ' + cls + '"><b>' + label + '</b><span>' + ((a || []).length ? a.map(n => '<span class="fg-nt ' + (!v.done && (v.turnRoles || []).indexOf(cls.slice(2)) >= 0 ? 'hot' : 'plain') + '">' + esc(n) + '</span>').join('') : '―') + '</span></div>';
   const ipTag = '<span class="fg-ip" style="margin-left:6px">I-PRO</span>';
