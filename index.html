@@ -1127,7 +1127,9 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-cm{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(15,29,40,.32);cursor:pointer}
 .kz-cm>div{max-width:min(86vw,460px);padding:26px 30px 18px;background:var(--surface);border:1.5px solid var(--ink);border-top:6px solid #256546;box-shadow:8px 8px 0 rgba(15,29,40,.18)}
 .kz-cm b{display:block;font-size:20px;letter-spacing:.04em;color:var(--ink)}.kz-cm p{margin:10px 0 12px;font-size:15px;line-height:1.7}.kz-cm small{color:var(--muted);font-size:12px}
-.kz-after{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap}.kz-sys-more input[type=date]:disabled{opacity:.4}
+.kz-after{display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:700;white-space:nowrap;padding:10px 16px;min-height:44px;box-sizing:border-box;border:1.5px solid var(--ink);border-radius:999px;background:var(--surface);cursor:pointer}
+.kz-after input{width:22px;height:22px;margin:0;accent-color:var(--ai);cursor:pointer}.kz-after:has(input:checked){background:var(--ai);color:#fff}.kz-after:has(input:checked) input{accent-color:#fff}
+.kz-sys-more .kz-after{grid-column:1/-1;justify-self:start}.kz-sys-more input[type=date]:disabled{opacity:.4}
 .fg-after{width:100%;border-collapse:collapse;font-size:14px}.fg-after th{text-align:left;font-size:12px;color:var(--muted);padding:6px 8px;border-bottom:1.5px solid var(--ink)}.fg-after td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}.fg-after small{color:var(--muted)}.fg-after .fg-ok{color:#256546}.fg-after .fg-muted{color:var(--muted)}
 </style>
 
@@ -1202,7 +1204,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.60.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.60.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
