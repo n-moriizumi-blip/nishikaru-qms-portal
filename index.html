@@ -1206,7 +1206,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.62.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.63.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3439,10 +3439,11 @@ function kzCenterMsg(title, body) {
 function kzLotNew() { return { no: '', date: '', what: '', worker: '', insp: '', ok: '' }; }
 function kzDefault(q) {
   switch (q.type) {
+    case 'lotn': return '3';
     case 'multi': case 'photo': case 'why': return [];
     case 'pair': case 'pairArea': case 'pairPeople': return ['', ''];
     case 'nums': return ['', '', ''];
-    case 'plan': return [{ t: '', p: '', d: '', c: '' }];
+    case 'plan': return [{ t: '', p: '', d: '' }];
     case 'lots': return [kzLotNew()];
     case 'btn': return '';
     case 'm4': return { 材料: '', 人: '', 方法: '', 設備: '' };
@@ -3479,7 +3480,7 @@ function kzAnswered(q, v) {
     case 'btn': return !!(v && v.at);
     case 'lots': { const need = kzLotNeed(); return Array.isArray(v) && v.length >= need && v.slice(0, need).every(r => r && String(r.what || '').trim() && r.ok); }
     case 'why': return v.length >= 4 && (q.tanto === undefined || !S.kz || !S.kz.ans.why_tanto || !!S.kz.ans.why_tanto[q.tanto]);
-    case 'plan': return v.some(r => r && String(r.t || '').trim()) && (!q.chk || v.filter(r => r && String(r.t || '').trim()).every(r => String(r.c || '').trim()));
+    case 'plan': return v.some(r => r && String(r.t || '').trim()) && (!q.nx || v.filter(r => r && String(r.t || '').trim()).every(r => String(r.d || '').trim()));
     case 'm4': return Object.keys(v).some(k => v[k]);
     case 'sys': return Object.keys(v).every(k => v[k] && v[k][0]);
     case 'done': case 'done2': return Object.keys(v).some(k => v[k]);
@@ -3542,13 +3543,13 @@ function kzToc() {
     '<p class="kz-save' + (z.saveNg ? ' ng' : '') + '" id="kzSaved">' + esc(z.saveMsg || (z.savedAt ? '途中保存しました（' + fmtAt(z.savedAt) + '）' : '「次へ」を押すたびに途中保存します。あとから続きを記入できます。')) + '</p>';
 }
 
-function kzPlanHtml(rows, people, chk) {
+function kzPlanHtml(rows, people, nx) {
   return '<div class="kz-plan-head"><span></span><span>対策の内容</span><span>担当</span><span>期限</span><span></span></div><div class="kz-plan">' + rows.map((r, i) =>
     '<div class="kz-plan-row"><span class="n">' + (i + 1) + '</span><textarea id="kp_t' + i + '" aria-label="対策の内容 ' + (i + 1) + '" data-i="' + i + '" data-k="t">' + esc(r.t) + '</textarea>' +
     '<select id="kp_p' + i + '" aria-label="担当" data-i="' + i + '" data-k="p"><option value="">担当</option>' + people.map(p => '<option' + (p === r.p ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select>' +
-    '<input id="kp_d' + i + '" type="date" aria-label="期限" data-i="' + i + '" data-k="d" value="' + esc(r.d) + '">' +
+    '<input id="kp_d' + i + '" type="date" aria-label="期限" data-i="' + i + '" data-k="d" value="' + esc(r.d === '次回加工時' ? '' : r.d) + '"' + (r.d === '次回加工時' ? ' disabled' : '') + '>' +
     '<button class="kz-del" data-del="' + i + '" aria-label="この行を消す">✕</button>' +
-    (chk ? '<div class="kz-plan-chk"><b>効果を確認する時期</b><input id="kp_c' + i + '" type="date" aria-label="確認の時期" data-i="' + i + '" data-k="c" value="' + esc(r.c === '次回加工時' ? '' : (r.c || '')) + '"' + (r.c === '次回加工時' ? ' disabled' : '') + '><button type="button" class="kz-choice multi" data-nx="' + i + '" aria-pressed="' + (r.c === '次回加工時') + '">次回加工時<small>日付は決まっていない</small></button></div>' : '') + '</div>').join('') +
+    (nx ? '<div class="kz-plan-chk"><b>期限が決まっていないとき</b><button type="button" class="kz-choice multi" data-nx="' + i + '" aria-pressed="' + (r.d === '次回加工時') + '">次回加工時<small>日付は決まっていない</small></button></div>' : '') + '</div>').join('') +
     '</div><button class="btn" id="kzAddRow" style="margin-top:10px">＋ 対策を1行ふやす</button>';
 }
 
@@ -3612,7 +3613,8 @@ function kzBody(q) {
         '<div class="kz-why-btns"><button class="btn primary" id="kzWhyNext">' + (n === 0 ? '現象を決めて「なぜ？」へ' : '次の「なぜ？」へ') + '</button>' + (n >= 3 ? '<button class="btn" id="kzWhyStop">ここが真の原因（終わる）</button>' : '') + '</div>' +
         '<p class="hint" style="margin-top:10px">「なぜ」を5回くり返します。3W まで答えたら、原因に届いたところで終われます。</p>') + tn;
     }
-    case 'plan': return kzPlanHtml(v, people, q.chk) + (q.lotn ? '<div class="kz-lbl" style="margin-top:18px">何ロットで確認しますか？<small>標準は3ロット。決めた数だけ、有効性確認で必ず入れます</small></div><div class="kz-choices" role="group" aria-label="確認するロット数">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="kz-choice" data-lotn="' + n + '" aria-pressed="' + (String(z.ans.e_n || '3') === String(n)) + '">' + n + 'ロット</button>').join('') + '</div>' : '');
+    case 'plan': return kzPlanHtml(v, people, q.nx);
+    case 'lotn': return '<div class="kz-choices" role="group" aria-label="確認するロット数">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="kz-choice" data-lotn="' + n + '" aria-pressed="' + (String(z.ans.e_n || '3') === String(n)) + '">' + n + 'ロット</button>').join('') + '</div>';
     case 'sys': return '<div class="kz-sys">' + q.items.map((k, i) => { const r = v[k] || ['', '', '', '']; const on = r[0] === '要'; return '<div class="kz-sys-row' + (on ? ' on' : '') + '"><b>' + esc(k) + '</b><div class="kz-yn" role="group" aria-label="' + esc(k) + 'の要否"><button class="y" data-i="' + i + '" data-v="要" aria-pressed="' + on + '">要</button><button class="n" data-i="' + i + '" data-v="否" aria-pressed="' + (r[0] === '否') + '">否</button></div>' +
       (on ? '<div class="kz-sys-more"><input id="kzSys' + i + '" data-i="' + i + '" data-j="1" value="' + esc(r[1]) + '" placeholder="内容（文書番号）"><select id="kzSysP' + i + '" data-i="' + i + '" data-j="2" aria-label="担当"><option value="">担当</option>' + people.map(p => '<option' + (p === r[2] ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select><input type="date" id="kzSysD' + i + '" data-i="' + i + '" data-j="3" value="' + esc(r[3] === '有効性確認のあと' ? '' : (r[3] || '')) + '" aria-label="期限"' + (r[3] === '有効性確認のあと' ? ' disabled' : '') + '><label class="kz-after"><input type="checkbox" data-after="' + i + '"' + (r[3] === '有効性確認のあと' ? ' checked' : '') + '> 有効性確認のあと</label></div>' : '<span></span>') + '</div>'; }).join('') + '</div>';
     case 'done': {
@@ -3661,9 +3663,9 @@ function kzWire(q) {
   }
   if (q.type === 'plan') {
     root.querySelectorAll('.kz-plan [data-k]').forEach(el => el.addEventListener('input', e => { z.ans[q.id][+e.target.dataset.i][e.target.dataset.k] = e.target.value; touch(); }));
-    root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { z.ans[q.id].splice(+b.dataset.del, 1); if (!z.ans[q.id].length) z.ans[q.id].push({ t: '', p: '', d: '', c: '' }); kzRender(); }));
-    $('#kzAddRow').addEventListener('click', () => { z.ans[q.id].push({ t: '', p: '', d: '', c: '' }); kzRender(); });
-    root.querySelectorAll('[data-nx]').forEach(b => b.addEventListener('click', () => { const r = z.ans[q.id][+b.dataset.nx]; r.c = r.c === '次回加工時' ? '' : '次回加工時'; kzRender(); kzSave(false); })); // 次回加工時（日付は決まっていない）
+    root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { z.ans[q.id].splice(+b.dataset.del, 1); if (!z.ans[q.id].length) z.ans[q.id].push({ t: '', p: '', d: '' }); kzRender(); }));
+    $('#kzAddRow').addEventListener('click', () => { z.ans[q.id].push({ t: '', p: '', d: '' }); kzRender(); });
+    root.querySelectorAll('[data-nx]').forEach(b => b.addEventListener('click', () => { const r = z.ans[q.id][+b.dataset.nx]; r.d = r.d === '次回加工時' ? '' : '次回加工時'; kzRender(); kzSave(false); })); // 次回加工時（日付は決まっていない）
   }
   if (q.type === 'sys') {
     const row = i => { const k = q.items[i]; if (!z.ans[q.id][k]) z.ans[q.id][k] = ['', '', '', '']; while (z.ans[q.id][k].length < 4) z.ans[q.id][k].push(''); return z.ans[q.id][k]; };
@@ -3711,7 +3713,7 @@ function kzValText(q, v, all) {
     case 'multi': return v.join('、');
     case 'photo': return v.length + '枚';
     case 'why': return v.map((t, i) => (i === 0 ? '現象' : i + 'W') + '：' + t).join('\n');
-    case 'plan': return v.filter(r => r && r.t).map((r, i) => (i + 1) + '. ' + r.t + '（' + (r.p || '担当未定') + '・' + fmtDates(r.d || '期限未定') + (r.c ? '・確認 ' + (r.c === '次回加工時' ? r.c : fmtDates(r.c)) : '') + '）').join('\n');
+    case 'plan': return v.filter(r => r && r.t).map((r, i) => (i + 1) + '. ' + r.t + '（' + (r.p || '担当未定') + '・' + fmtDates(r.d || '期限未定') + '）').join('\n');
     case 'm4': return Object.keys(v).filter(k => v[k]).map(k => k + '：' + v[k]).join('\n');
     case 'sys': return Object.keys(v).map(k => k + '：' + v[k][0] + (v[k][0] === '要' ? '（' + [v[k][1], v[k][2] ? '担当 ' + v[k][2] : '', v[k][3] ? '期限 ' + fmtDates(v[k][3]) : ''].filter(Boolean).join('・') + '）' : '')).join('\n');
     case 'done': {
@@ -3723,6 +3725,7 @@ function kzValText(q, v, all) {
     case 'btn': return '押しました：' + v.by + '　' + fmtDates(v.at);
     case 'lots': return v.filter(r => r && (r.no || r.what)).map((r, i) => (i + 1) + 'ロット目　' + [r.no, r.date && fmtDates(r.date), r.what, [r.worker, r.insp].filter(Boolean).join('／'), r.ok].filter(Boolean).join('　')).join('\n');
     case 'date': return fmtDates(v);
+    case 'lotn': return v + 'ロットで確認';
     case 'datenext': return fmtDates(v) + '　（' + ((S.kz && S.kz.stage === 1 ? S.kz.ans.e_n : (all && all[1] || {}).e_n) || '3') + 'ロットで確認）';
   }
   return String(v);
@@ -3749,7 +3752,7 @@ function kzRender() {
   if (nm) qs.forEach(q => { if (q.type === 'why') { const t = nm + (q.kind === '流出' ? 'を見逃した' : 'が発生した'); if (z.ans[q.id][0] !== t) { if (z.ans[q.id].length) z.ans[q.id][0] = t; else z.ans[q.id].push(t); } } });
   const a1 = z.d.all[1] || {}, cu = a1.cust || [];
   const head = '<header class="kz-top"><span class="eb">' + esc(a1.kubun === 'クレーム' ? '客先クレーム（CC）　' : '') + esc(z.d.form.name) + '　' + esc(z.d.form.code) + '</span><div class="kz-tl"><span class="kz-no mono">' + esc(a1.ledger || '新規') + '</span><span><span class="kz-cu">' + esc(cu[0] || '') + '</span><span class="kz-pt">' + esc([cu[1], a1.name].filter(Boolean).join('　')) + '</span></span></div></header>' +
-    '<div class="kz-stages">' + z.d.stageNames.map((n, i) => '<span class="' + (i + 1 === z.stage ? 'on' : i + 1 < z.stage ? 'past' : '') + '"><i class="nn">0' + (i + 1) + '</i>' + esc(n.replace(/^[①②③]\s*/, '')) + (i + 1 < z.stage ? '　承認済み' : i + 1 === z.stage ? '　記入中' : '') + '</span>').join('') + '</div>' +
+    '<div class="kz-stages">' + z.d.stageNames.map((n, i) => [n, i]).filter(x => x[1] !== 1).map((x, k) => { const n = x[0], i = x[1]; return '<span class="' + (i + 1 === z.stage ? 'on' : i + 1 < z.stage ? 'past' : '') + '"><i class="nn">0' + (k + 1) + '</i>' + esc(n.replace(/^[①②③]\s*/, '')) + (i + 1 < z.stage ? '　承認済み' : i + 1 === z.stage ? '　記入中' : '') + '</span>'; }).join('') + '</div>' + // 恒久策の完了確認は記入する問いがないので、バーには出さない（v0.63.0）
     (z.d.returnComment ? '<div class="alert" style="margin:0 0 16px"><b>差し戻されました：</b>' + esc(z.d.returnComment) + '</div>' : '');
   let card;
   if (z.idx >= qs.length) card = kzReview();
