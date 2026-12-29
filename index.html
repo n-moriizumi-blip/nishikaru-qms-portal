@@ -1273,7 +1273,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.73.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.73.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3551,7 +3551,7 @@ function kzAnswered(q, v) {
     case 'why': return v.length >= 4 && (q.tanto === undefined || !S.kz || !S.kz.ans.why_tanto || !!S.kz.ans.why_tanto[q.tanto]);
     case 'plan': return v.some(r => r && String(r.t || '').trim()) && (!q.nx || v.filter(r => r && String(r.t || '').trim()).every(r => String(r.d || '').trim()));
     case 'm4': return Object.keys(v).some(k => v[k]);
-    case 'sys': return Object.keys(v).every(k => v[k] && v[k][0]);
+    case 'sys': return Object.keys(v).every(k => v[k] && v[k][0] && (v[k][0] !== '要' || String(v[k][1] || '').trim())); // 「要」は内容も必須（v0.73.2）
     case 'done': case 'done2': return Object.keys(v).some(k => v[k]);
   }
   return !!String(v).trim();
@@ -3875,9 +3875,15 @@ function kzRender() {
   const sk = $('#kzSkip'); if (sk) sk.addEventListener('click', () => { z.idx++; kzSave(false); kzRender(); });
 }
 
+// 先へ進めない理由を、実際に足りないものに合わせて伝える（v0.73.2）
+function kzNeedMsg(q, v) {
+  if (q.type === 'why') return (v || []).length < 4 ? 'なぜなぜは 3W 以上まで答えます' : (q.tanto ? '流出' : '発生') + 'の原因分析の担当を選んでください';
+  if (q.type === 'sys') return '「要」にした項目は、内容（文書番号など）を書いてください';
+  return 'この問いは必須です';
+}
 function kzNext() {
   const z = S.kz, q = z.qs[z.idx];
-  if (q && q.req && !kzAnswered(q, z.ans[q.id])) { toast(q.type === 'why' ? 'なぜなぜは 3W 以上まで答えます' : 'この問いは必須です', true); return; }
+  if (q && q.req && !kzAnswered(q, z.ans[q.id])) { toast(kzNeedMsg(q, z.ans[q.id]), true); return; }
   z.idx++; kzSave(false); kzRender(); window.scrollTo(0, 0);
 }
 
