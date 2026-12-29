@@ -1273,7 +1273,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.74.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.74.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3535,7 +3535,10 @@ async function openKaizen(formNo, recordId) {
     ans.e_lots.forEach((r, i) => { if (i < need && !r.what && w) r.what = w; });
   }
   qs.forEach(q => { if (q.type === 'photo') ans[q.id] = (ans[q.id] || []).map(p => Object.assign({ fileId: p.id, mime: 'image/jpeg' }, p)); });
-  const first = qs.findIndex(q => q.req && !kzAnswered(q, ans[q.id]));
+  let first = qs.findIndex(q => q.req && !kzAnswered(q, ans[q.id]));
+  // 初動対応から自動で入った「不具合の名称」は、一度は本人が見て直せるように、最初にここから開く（v0.74.1）
+  const ni = qs.findIndex(q => q.id === 'name');
+  if (d.stage === 1 && ni >= 0 && !ans._nameOk && (first < 0 || ni < first)) first = ni;
   S.kz = { d: d, formNo: formNo, recordId: d.recordId, stage: d.stage, reQ: reQ, qs: qs, ans: ans, idx: first < 0 ? qs.length : first, inFlight: null, pending: false, savedAt: '', saveMsg: '', saveNg: false };
   kzRender();
   go('entry');
@@ -3884,6 +3887,7 @@ function kzNeedMsg(q, v) {
 function kzNext() {
   const z = S.kz, q = z.qs[z.idx];
   if (q && q.req && !kzAnswered(q, z.ans[q.id])) { toast(kzNeedMsg(q, z.ans[q.id]), true); return; }
+  if (q && q.id === 'name') z.ans._nameOk = true;
   z.idx++; kzSave(false); kzRender(); window.scrollTo(0, 0);
 }
 
@@ -7657,7 +7661,7 @@ function fgIniCollect() {
   const pl = document.querySelector('input[name="fgPlan"]:checked'); if (pl) ini.plan = pl.value;
 }
 function fgIniStamp(o, label) {
-  return o && o.by ? '<div class="stamp">✔ ' + label + '<small>' + esc(fgMd(o.at)) + '　' + esc(o.by) + '</small></div>' : '';
+  return o && o.by ? '<div class="stamp">✔ ' + label + '<small>' + esc(String(o.at || '').length >= 10 ? Number(o.at.slice(5, 7)) + '/' + Number(o.at.slice(8, 10)) : o.at) + '　' + esc(o.by) + '</small></div>' : '';
 }
 function fgIniRender() {
   const d = S.fg.iniD, ini = S.fg.ini, P = d.perm, en = ok => ok ? '' : ' disabled';
