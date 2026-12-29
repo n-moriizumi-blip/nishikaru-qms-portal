@@ -1184,6 +1184,13 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-pv-r i{font-style:normal;font-weight:700;font-size:12px;letter-spacing:.06em;color:#fff;background:#4D5A65;text-align:center;padding:2px 0;margin-top:2px}
 .kz-pv-r p,.kz-pv-none{margin:0;line-height:1.6;white-space:pre-wrap}.kz-pv-none{padding:8px 12px;color:var(--shu);font-weight:700}
 .kz-pv-r span{font-size:13px;color:#5C666D;white-space:nowrap}
+.kz-sv{display:grid;border:1px solid #C9D1D8;background:#fff}
+.kz-sv-r{display:grid;grid-template-columns:minmax(8em,13em) 3.4em minmax(0,1fr);gap:12px;align-items:start;padding:8px 12px;border-top:1px solid #E3E8EC}.kz-sv-r:first-child{border-top:0}
+.kz-sv-r b{font-size:14px}
+.kz-sv-r em{font-style:normal;font-weight:700;font-size:13px;text-align:center;padding:2px 0;border:1.5px solid #8A96A0;color:#5C666D}
+.kz-sv-r em.y{background:var(--ai);border-color:var(--ai);color:#fff}
+.kz-sv-r:not(.on) b{color:#5C666D;font-weight:400}
+.kz-sv-r p{margin:0;line-height:1.6;white-space:pre-wrap}.kz-sv-r p span{display:block;font-size:13px;color:#5C666D;margin-top:2px}
 /* 入力欄の枠を濃くして、白い面の上でも欄だと分かるようにした（v0.65.2） */
 body .field input[type=text],
 body .field input[type=date],
@@ -1295,7 +1302,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.77.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.77.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3702,7 +3709,7 @@ function kzBody(q) {
       return '<div class="kz-stack"><div class="kz-lbl">いつ確認しますか？</div><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end"><label>日付で決める<input class="kz-inp" id="kzIn" type="date" value="' + esc(nx ? '' : v) + '"' + (nx ? ' disabled' : '') + ' style="max-width:260px"></label>' +
       '<button type="button" class="kz-choice multi" id="kzNextTime" aria-pressed="' + nx + '" style="margin:0">次回加工時<small>日付は決まっていない</small></button></div>' +
       '<div class="kz-lbl" style="margin-top:8px">何ロットで確認しますか？<small>標準は3ロット</small></div><div class="kz-choices" role="group" aria-label="確認するロット数">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="kz-choice" data-lotn="' + n + '" aria-pressed="' + (ln === String(n)) + '">' + n + 'ロット</button>').join('') + '</div></div>'; }
-    case 'btn': return v && v.at ? '<p class="kz-done">✔ 押しました：' + esc(v.by) + '　' + esc(fmtDates(v.at)) + '</p><button type="button" class="linkbtn" id="kzBtnUndo">取り消す</button>' :
+    case 'btn': return v && v.at ? '<p class="kz-done">✔ ' + esc(q.btn) + '：' + esc(v.by) + '　' + esc(fmtDates(v.at)) + '</p><button type="button" class="linkbtn" id="kzBtnUndo">取り消す</button>' :
       (q.id === 'zumen' && z.d.fgId ? '<div class="kz-pdfrow"><b>貼り付ける連絡票のPDF</b>' + (z.d.pdfUrl ? '<a href="' + esc(z.d.pdfUrl) + '" target="_blank" rel="noopener">最後に作ったPDFを開く ↗</a>' : '<small>まだ作っていません</small>') + '<button type="button" class="btn" id="kzPdfMake">' + (z.d.pdfUrl ? '作り直して開く' : '作って開く') + '</button></div>' : '') +
       '<button type="button" class="btn primary big" id="kzBtn">' + esc(q.btn) + '</button><p class="kz-unit" style="margin-top:8px">押した日が、台帳の記録として残ります。</p>';
     case 'lots': return '<p class="kz-lotpg"><b>' + v.slice(0, kzLotNeed()).filter(r => kzLotDone_(r)).length + '／' + kzLotNeed() + ' ロット完了</b>　次の加工を待っているロットは、空のまま保存して構いません。加工が始まったら、続きを入れてください。</p><div class="kz-lots">' + v.map((r, i) => '<div class="kz-lot' + (kzLotJudge_(r) === '合' ? ' lot-ok' : kzLotJudge_(r) === '否' ? ' lot-ng' : '') + '"><div class="kz-lh"><b class="kz-ln">' + (i + 1) + '</b><span class="kz-lw">ロット目</span><i class="kz-lt' + (i < kzLotNeed() ? '' : ' add') + '">' + (i < kzLotNeed() ? '必須' : '追加') + '</i><em class="kz-ls">' + (kzLotJudge_(r) === '合' ? '合格' : kzLotJudge_(r) === '否' ? '不合格' : '未入力') + '</em>' +
@@ -3839,6 +3846,13 @@ function kzProbHtml(v, rows) {
   return '<div class="kz-pv"><span class="kz-pv-s ' + (ng ? 'ng' : 'ok') + '">' + esc(String(v || '').trim()) + '</span>' +
     (ng ? '<div class="kz-pv-l">' + (list.length ? list.map((r, i) => '<div class="kz-pv-r"><i>再対策 ' + (i + 1) + '</i><p>' + esc(r.t) + '</p><span>' + esc([r.p, r.d && fmtDates(r.d)].filter(Boolean).join('　')) + '</span></div>').join('') : '<p class="kz-pv-none">再対策は、まだ書かれていません</p>') + '</div>' : '') + '</div>';
 }
+// 「文書や教育に反映することは」を、項目ごとの行（要・否の札＋内容・担当・期限）で見せる（v0.77.1）
+function kzSysHtml(v) {
+  const ks = Object.keys(v || {});
+  return '<div class="kz-sv">' + ks.map(k => { const r = v[k] || [], on = r[0] === '要';
+    return '<div class="kz-sv-r' + (on ? ' on' : '') + '"><b>' + esc(k) + '</b><em class="' + (on ? 'y' : r[0] === '否' ? 'n' : '') + '">' + esc(r[0] || '未') + '</em>' +
+      (on ? '<p>' + esc(r[1] || '（内容なし）') + '<span>' + esc([r[2] ? '担当 ' + r[2] : '', r[3] ? '期限 ' + fmtDates(r[3]) : ''].filter(Boolean).join('　')) + '</span></p>' : '<p></p>') + '</div>'; }).join('') + '</div>';
+}
 function kzValText(q, v, all) {
   if (!kzAnswered(q, v)) return null;
   switch (q.type) {
@@ -3858,7 +3872,7 @@ function kzValText(q, v, all) {
       return rows.map((r, i) => r.t + '：' + (v[i] ? '完了 ' + fmtDates(v[i]) : 'まだ')).join('\n');
     }
     case 'done2': return Object.keys(v).filter(k => v[k]).map(k => k + '：完了 ' + fmtDates(v[k])).join('\n');
-    case 'btn': return '押しました：' + v.by + '　' + fmtDates(v.at);
+    case 'btn': return (q.btn || '済み') + '：' + v.by + '　' + fmtDates(v.at);
     case 'lots': return v.filter(r => r && (r.no || kzHas_(r))).map((r, i) => (i + 1) + 'ロット目　' + [r.no, r.date && fmtDates(r.date), r.what && '発生：' + r.what + (r.ok ? '（' + r.ok + '）' : ''), r.whatR && '流出：' + r.whatR + (r.okR ? '（' + r.okR + '）' : ''), [r.worker, r.insp].filter(Boolean).join('／')].filter(Boolean).join('　')).join('\n');
     case 'date': return fmtDates(v);
     case 'lotn': return v + 'ロットで確認';
@@ -3882,7 +3896,7 @@ function kzReview() {
       let t = kzValText(q, z.ans[q.id], z.d.all); const none = t == null;
       if (!none && q.id === 'e_prob' && z.reQ && /あり/.test(String(z.ans.e_prob || ''))) { const rt = kzValText(z.reQ, z.ans.e_re, z.d.all); t = t + '\n再対策：' + (rt == null ? '（未記入）' : rt); }
       return '<div class="kz-rv-row ' + (none ? (q.req ? 'ng' : 'no') : 'ok') + '"><div class="kz-rv-q">' + esc(q.q.replace(/[？?].*$/, '').replace(/^なぜなぜ分析：/, '')) + '</div><div class="kz-rv-a">' +
-        (none ? '<span class="kz-rv-pill' + (q.req ? ' req' : '') + '">' + (q.req ? '未回答（必須）' : '未回答') + '</span>' : q.type === 'lots' ? kzLotsHtml(z.ans[q.id]) : q.id === 'e_prob' ? kzProbHtml(z.ans.e_prob, z.reQ ? z.ans.e_re : null) : linkText(t).replace(/<br>/g, '\n')) + '</div><button type="button" class="kz-rv-fix" data-go="' + i + '">' + (none ? '答える' : '直す') + '</button></div>';
+        (none ? '<span class="kz-rv-pill' + (q.req ? ' req' : '') + '">' + (q.req ? '未回答（必須）' : '未回答') + '</span>' : q.type === 'lots' ? kzLotsHtml(z.ans[q.id]) : q.id === 'e_prob' ? kzProbHtml(z.ans.e_prob, z.reQ ? z.ans.e_re : null) : q.type === 'sys' ? kzSysHtml(z.ans[q.id]) : linkText(t).replace(/<br>/g, '\n')) + '</div><button type="button" class="kz-rv-fix" data-go="' + i + '">' + (none ? '答える' : '直す') + '</button></div>';
     }).join('') + '</section>';
   }).join('');
   return '<div class="kz-sec">見直し</div><h2 class="kz-q">答えを見直して、提出します</h2>' + sum + '<div class="kz-review kz-rv">' + body + '</div>' +
@@ -3968,7 +3982,7 @@ function kaizenViewHtml(rec) {
         const v = s.answers[q.id];
         let html;
         if (q.type === 'photo' && v && v.length) html = '<div class="kz-thumbs">' + v.map(p => '<a href="https://drive.google.com/' + (p.mime === ZS_DIR_MIME ? 'drive/folders/' : 'file/d/') + encodeURIComponent(p.id) + (p.mime === ZS_DIR_MIME ? '' : '/view') + '" target="_blank" rel="noopener" class="kz-thumb">' + (!p.mime || /^image\//.test(p.mime) ? '<img src="' + kzPhotoUrl(p.id) + '" alt="' + esc(p.name) + '">' : '<span class="kz-unit" style="padding:8px">' + esc(p.name) + '</span>') + '</a>').join('') + '</div>';
-        else { const t = kzValText(q, v, all); html = t == null ? '<span class="kz-unit">―</span>' : q.type === 'lots' ? kzLotsHtml(v) : q.id === 'e_prob' ? kzProbHtml(v, null) : esc(t).replace(/\n/g, '<br>'); }
+        else { const t = kzValText(q, v, all); html = t == null ? '<span class="kz-unit">―</span>' : q.type === 'lots' ? kzLotsHtml(v) : q.id === 'e_prob' ? kzProbHtml(v, null) : q.type === 'sys' ? kzSysHtml(v) : esc(t).replace(/\n/g, '<br>'); }
         return '<dt>' + esc(q.q.replace(/[？?].*$/, '').replace(/^なぜなぜ分析：/, '')) + '</dt><dd>' + html + '</dd>';
       }).join('') + '</dl>').join('')) + '</section>';
   }).join('');
