@@ -1207,6 +1207,10 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-sv-r p{grid-column:2;grid-row:2}.kz-sv-r p:empty{display:none}
 .kz-pv-r{grid-template-columns:6.4em minmax(0,1fr);row-gap:2px}
 .kz-pv-r i{grid-column:1;grid-row:1}.kz-pv-r p{grid-column:2;grid-row:1}.kz-pv-r span{grid-column:2;grid-row:2;white-space:normal}
+.kz-sys-done .kz-sys-row{grid-template-columns:minmax(0,11em) minmax(0,1fr) auto}
+.kz-sys-done .kz-sys-row label{display:flex;flex-direction:column;gap:2px;font-size:.85em}
+.kz-sys-done .kz-sys-row input[type=date]{width:11.5em}
+@media (max-width:640px){.kz-sys-done .kz-sys-row{grid-template-columns:minmax(0,1fr)}.kz-sys-done .kz-sys-row input[type=date]{width:100%}}
 /* 入力欄の枠を濃くして、白い面の上でも欄だと分かるようにした（v0.65.2） */
 body .field input[type=text],
 body .field input[type=date],
@@ -1318,7 +1322,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.79.5" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.79.6" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3764,7 +3768,7 @@ function kzBody(q) {
     }
     case 'done2': {
       const rows = Object.keys(st1.sys || {}).filter(k => st1.sys[k][0] === '要');
-      return '<div class="kz-sys">' + (rows.length ? rows.map((k, i) => st1.sys[k][3] === '有効性確認のあと' ? '<div class="kz-sys-row"><b>' + esc(k) + '</b><span class="kz-sys-what">' + (st1.sys[k][1] ? '内容：' + esc(st1.sys[k][1]) : '内容：（未記入）') + (st1.sys[k][2] ? '<small class="kz-sys-who">担当：' + esc(st1.sys[k][2]) + '</small>' : '') + '</span><span class="kz-unit">有効性確認のあとに行います。ここでは待たずに提出できます</span></div>' : '<div class="kz-sys-row"><b>' + esc(k) + '</b><span class="kz-sys-what">' + (st1.sys[k][1] ? '内容：' + esc(st1.sys[k][1]) : '内容：（未記入）') + (st1.sys[k][2] ? '<small class="kz-sys-who">担当：' + esc(st1.sys[k][2]) + '</small>' : '') + '</span><label>完了日 <input type="date" id="kzS' + i + '" data-k="' + esc(k) + '" value="' + esc(v[k] || '') + '"></label></div>').join('') : '<p>「要」の項目はありません。</p>') + '</div>';
+      return '<div class="kz-sys kz-sys-done">' + (rows.length ? rows.map((k, i) => st1.sys[k][3] === '有効性確認のあと' ? '<div class="kz-sys-row"><b>' + esc(k) + '</b><span class="kz-sys-what">' + (st1.sys[k][1] ? '内容：' + esc(st1.sys[k][1]) : '内容：（未記入）') + (st1.sys[k][2] ? '<small class="kz-sys-who">担当：' + esc(st1.sys[k][2]) + '</small>' : '') + '</span><span class="kz-unit">有効性確認のあとに行います。ここでは待たずに提出できます</span></div>' : '<div class="kz-sys-row"><b>' + esc(k) + '</b><span class="kz-sys-what">' + (st1.sys[k][1] ? '内容：' + esc(st1.sys[k][1]) : '内容：（未記入）') + (st1.sys[k][2] ? '<small class="kz-sys-who">担当：' + esc(st1.sys[k][2]) + '</small>' : '') + '</span><label>完了日 <input type="date" id="kzS' + i + '" data-k="' + esc(k) + '" value="' + esc(v[k] || '') + '"></label></div>').join('') : '<p>「要」の項目はありません。</p>') + '</div>';
     }
   }
   return '';
