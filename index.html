@@ -1322,7 +1322,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.83.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.83.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3413,7 +3413,7 @@ function renderBulkConfirmAll(d) {
 }
 function renderBulkApprove(d) {
   // 全部の機械の一ヶ月（縦に機械・横に1〜31日、マスの色で結果）。行を押すと紙と同じ月の表が開く（v0.16.0）
-  const rows = d.issues.map(x => Object.assign({ st: 'bad' }, x)).concat(d.ok.map(x => Object.assign({ st: 'ok' }, x)), (d.wait || []).map(x => Object.assign({ st: 'wait' }, x)))
+  const rows = d.issues.map(x => Object.assign({ st: 'bad' }, x)).concat(d.ok.map(x => Object.assign({ st: 'ok' }, x)), (d.wait || []).map(x => Object.assign({ st: 'wait' }, x)), (d.missing || []).map(x => Object.assign({ st: 'miss' }, x)))
     .sort((p, q) => (d.all && p.formNo !== q.formNo ? p.formNo - q.formNo : p.period > q.period ? 1 : p.period < q.period ? -1 : String(p.no).localeCompare(String(q.no), 'ja', { numeric: true })));
   S.bkPick = S.bkPick || {};
   d.ok.forEach(x => { if (S.bkPick[x.recordId] === undefined) S.bkPick[x.recordId] = true; });
@@ -3421,7 +3421,7 @@ function renderBulkApprove(d) {
   const title = periods.length === 1 ? (+periods[0].slice(0, 4)) + '年' + (+periods[0].slice(5, 7)) + '月の承認' : '月の承認';
   $('#v-bulk').innerHTML = '<button class="linkbtn" id="bkBack">← 確認・承認へもどる</button><div class="eyebrow" style="margin-top:8px">まとめて承認</div><h1>' + esc(d.form.name) + '　' + title + '</h1>' +
     (d.all ? '<p class="hint">' + d.forms.map(f => esc(f.short)).join('・') + ' の' + d.forms.length + '帳票をまとめて（紺の帯＝帳票の区切り）</p>' : '') +
-    '<p class="hint">承認できる月：<b class="ng">要確認 ' + d.issues.length + S.bkU + '</b>・問題なし ' + d.ok.length + S.bkU + (d.waitingCheck ? '　／　' + esc(d.checker) + ' さんの確認待ちでまだ承認できない機械 ' + d.waitingCheck + '台' : '') + '</p>' +
+    '<p class="hint">承認できる月：<b class="ng">要確認 ' + d.issues.length + S.bkU + '</b>・問題なし ' + d.ok.length + S.bkU + ((d.missing || []).length ? '　／　記入のない日があり、まだ承認できない' + S.bkN + ' ' + d.missing.length + S.bkU : '') + (d.waitingCheck ? '　／　' + esc(d.checker) + ' さんの確認待ちでまだ承認できない機械 ' + d.waitingCheck + '台' : '') + '</p>' +
     (rows.length ? '<div class="bkc-box"><div class="bkc-h"><b>全部の' + S.bkN + 'の一ヶ月</b><span>行を押すと、その' + S.bkN + 'の月の表（紙と同じ形）が開きます</span>' +
       '<div class="bkc-lg"><span><i class="k"></i>' + S.bkOk + '</span><span><i class="t"></i>△・備考あり</span><span><i class="x"></i>×</span><span><i class="n"></i>稼働なし</span><span><i class="m"></i>記入なし</span><span><i class="u"></i>確認まだ</span></div></div>' +
       '<div class="bkc-wrap"><table class="bkc" id="bkCal"></table></div></div>' +
@@ -3446,7 +3446,7 @@ function bkcRender(d, rows) {
       const f = d.forms.find(y => y.no === x.formNo) || { name: x.formShort }, oks = d.ok.filter(y => y.formNo === x.formNo), on = oks.filter(y => S.bkPick[y.recordId]).length;
       h += '<tr class="bkc-gh"><td class="bkc-mc" colspan="2"><label>' + (oks.length ? '<input type="checkbox" data-pg="' + x.formNo + '"' + (on === oks.length ? ' checked' : '') + ' aria-label="' + esc(f.name) + 'をまとめて承認に入れる">' : '<span class="bkc-cbsp"></span>') + '<b>' + esc(f.name) + '</b><small>' + rows.filter(y => y.formNo === x.formNo).length + '台</small></label></td><td colspan="' + last + '"></td></tr>';
     }
-    const st = x.st === 'wait' ? '<span class="bkc-tag wait">確認待ち</span>' : x.st === 'bad' ? '<span class="bkc-tag bad">要確認</span>' : '<span class="bkc-tag ok">問題なし</span>';
+    const st = x.st === 'miss' ? '<span class="bkc-tag wait" title="' + esc((x.miss || []).map(jpDate).join('、')) + '">記入もれ</span>' : x.st === 'wait' ? '<span class="bkc-tag wait">確認待ち</span>' : x.st === 'bad' ? '<span class="bkc-tag bad">要確認</span>' : '<span class="bkc-tag ok">問題なし</span>';
     const cb = x.st === 'ok' ? '<input type="checkbox" data-pk="' + esc(x.recordId) + '"' + (S.bkPick[x.recordId] ? ' checked' : '') + ' aria-label="' + esc(x.label) + 'をまとめて承認に入れる">' : '<span class="bkc-cbsp"></span>';
     const open = S.bkOpen === x.recordId;
     h += '<tr class="bkc-row' + (open ? ' open' : '') + '" data-row="' + esc(x.recordId) + '" tabindex="0"><td class="bkc-mc"><label>' + cb + '<span><b>' + esc(x.label) + '</b><small>' + esc(x.inspector || '') + (periods_(rows) ? '　' + esc(x.period) : '') + '</small></span></label></td><td class="bkc-st">' + st + '</td>' +
