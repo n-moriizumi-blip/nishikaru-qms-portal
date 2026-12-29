@@ -1199,6 +1199,12 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-sys-row .kz-sys-more input[type=date]{flex:0 0 11.5em;width:11.5em}
 .kz-sys-row .kz-sys-more .kz-after{flex:0 0 auto}
 .dt-clear{white-space:nowrap;writing-mode:horizontal-tb;flex:0 0 auto}
+/* 見直し・記録の画面の「文書や教育への反映」「問題・再発」の行：幅の狭い画面でも文字が縦に折れないよう、札を左・項目名を右上・内容を右下に積む（v0.79.2） */
+.kz-sv-r{grid-template-columns:3.4em minmax(0,1fr);column-gap:12px;row-gap:2px}
+.kz-sv-r em{grid-column:1;grid-row:1}.kz-sv-r b{grid-column:2;grid-row:1;align-self:center}
+.kz-sv-r p{grid-column:2;grid-row:2}.kz-sv-r p:empty{display:none}
+.kz-pv-r{grid-template-columns:6.4em minmax(0,1fr);row-gap:2px}
+.kz-pv-r i{grid-column:1;grid-row:1}.kz-pv-r p{grid-column:2;grid-row:1}.kz-pv-r span{grid-column:2;grid-row:2;white-space:normal}
 /* 入力欄の枠を濃くして、白い面の上でも欄だと分かるようにした（v0.65.2） */
 body .field input[type=text],
 body .field input[type=date],
@@ -1310,7 +1316,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.79.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.79.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
