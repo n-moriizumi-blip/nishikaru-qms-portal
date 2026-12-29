@@ -1273,7 +1273,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.71.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.72.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7288,6 +7288,31 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 @media(max-width:700px){.fg-chk .nums,.fg-ask,.fg-lv{grid-template-columns:1fr}}
 .fg-wait{background:#EEF1F5;border:1px dashed var(--ai);border-radius:6px;padding:14px 16px;font-size:14px}
 @media(max-width:760px){.fg-row{grid-template-columns:1fr}.fg-grid,.fg-grid3{grid-template-columns:1fr}}
+/* 受付画面の見た目を整える（v0.72.0） */
+.fg-steps2{gap:0;border:1.5px solid var(--ink);background:#fff;margin:16px 0 22px}
+.fg-steps2 button{padding:11px 16px;border:0;border-bottom:0;border-right:1.5px solid var(--ink);background:#fff;color:var(--muted)}
+.fg-steps2 button:last-child{border-right:0}
+.fg-steps2 button.cur{background:var(--ink);color:#fff;border-bottom:0}
+.fg-steps2 button.cur .n{color:#FFD3C9}
+.fg-steps2 .n{font-size:20px}
+.fg-box[id^="fgSec"]{border-top:4px solid var(--ai);padding:0 0 18px;box-shadow:0 1px 0 var(--line)}
+.fg-box[id^="fgSec"]>h2{margin:0 0 16px;padding:14px 18px;background:#EEF1F4;border-bottom:1px solid #D3D9DE;font-size:18px;align-items:center}
+.fg-box[id^="fgSec"]>h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;background:var(--shu,#BE3A22);color:#fff;font-size:16px;border-radius:2px}
+.fg-box[id^="fgSec"]>*:not(h2){margin-left:18px;margin-right:18px}
+.fg-f>span{font-size:13.5px;margin-bottom:5px}
+.fg-f input,.fg-f textarea,.fg-f select,.fg-mfg input{border:1.5px solid #8A96A0;background:#EDF0F3;border-radius:3px}
+.fg-f input:focus,.fg-f textarea:focus,.fg-f select:focus,.fg-mfg input:focus,.fg-ipc input:focus{background:#fff;border-color:var(--ai)}
+.fg-f input.auto{background:#FFF6DC;border-color:#D9A40F}
+.fg-mfg input{font-size:22px;padding:11px 14px}
+.fg-qrbtn{border-radius:3px;font-size:15px;padding:0 20px}
+.fg-ipc{border:1.5px solid #8A96A0;margin-top:16px;background:#fff}
+.fg-ipc .r{grid-template-columns:140px minmax(0,1fr);border-bottom:1px solid #D3D9DE}
+.fg-ipc .r:nth-child(even) .v{background:#F6F8F9}
+.fg-ipc .k{background:#E1E7EC;padding:11px 12px;color:var(--ink);font-weight:700;font-size:13px;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.fg-ipc .v{padding:7px 10px}
+.fg-ipc input{border:1.5px solid #8A96A0;border-radius:3px;background:#EDF0F3;padding:8px 10px}
+.fg-ipc input.auto{background:#FFF6DC;border-color:#D9A40F}
+.fg-bar{border-top:4px solid var(--ink);box-shadow:0 -6px 14px rgba(23,33,42,.08);padding:12px 20px}
 </style>
 <script>
 /* ================= 不具合対応（客先クレーム CC）段階1：一覧・受付・案件カード（v0.46.0） =================
