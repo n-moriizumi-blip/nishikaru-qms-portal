@@ -1191,6 +1191,7 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-sv-r em.y{background:var(--ai);border-color:var(--ai);color:#fff}
 .kz-sv-r:not(.on) b{color:#5C666D;font-weight:400}
 .kz-sv-r p{margin:0;line-height:1.6;white-space:pre-wrap}.kz-sv-r p span{display:block;font-size:13px;color:#5C666D;margin-top:2px}
+.fg-aftdt{max-width:150px;margin-left:8px}.fg-aftor{font-size:12px;color:var(--muted);margin-left:10px}
 /* 入力欄の枠を濃くして、白い面の上でも欄だと分かるようにした（v0.65.2） */
 body .field input[type=text],
 body .field input[type=date],
@@ -1302,7 +1303,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.78.4" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.78.5" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7824,7 +7825,12 @@ async function openFuguai(id) {
   const attach = '<section class="fg-box"><h2>連絡票・写真</h2><div class="zs-fl" id="fgFl"></div>' + (d.canFile ? '<div class="fg-pdfrow"><button type="button" class="btn" id="fgPdf">🖨 連絡票のPDFを作る</button>' + (d.pdfUrl ? '<a href="' + esc(d.pdfUrl) + '" target="_blank" rel="noopener">最後に作ったPDFを開く ↗</a>' : '<small>印刷して加工図のいちばん裏に付けます</small>') + '</div>' : (d.pdfUrl ? '<div class="fg-pdfrow"><a href="' + esc(d.pdfUrl) + '" target="_blank" rel="noopener">連絡票のPDFを開く ↗</a></div>' : '')) + '</section>';
   const kzBox = d.kz ? '<section class="fg-box"><h2>不適合改善計画書<small>' + esc(d.kz.stageName) + '</small></h2><p class="fg-note" style="margin:0 0 12px">' + esc(d.kz.msg) + '</p><div class="fg-pdfrow" style="border:0;margin:0;padding:0"><button type="button" class="btn' + (d.kz.canWrite ? ' primary' : '') + '" id="fgKz">' + (d.kz.canWrite ? (d.kz.state === '差し戻し' ? '直す' : '記入する') : '内容を見る') + '</button></div></section>' : '';
   const todayS = S.boot.today;
-  const aftCell = (x, i) => x.doneAt ? '<b class="fg-ok">済み ' + esc(fgMd(x.doneAt)) + '</b>' + (x.canDone && !v.done ? '　<button type="button" class="linkbtn" data-afu="' + i + '">取り消す</button>' : '') : (x.canDone ? '<button type="button" class="btn" data-afd="' + i + '">済み（今日）</button>' : '<span class="fg-muted">これから</span>');
+  // 反映の「済み」：ボタン（今日）と、日付を選んで入れる欄の両方（v0.78.5）。日付を消すと取り消し
+  const aftCell = (x, i) => {
+    const dt = '<input type="date" class="fg-aftdt" data-afdt="' + i + '" value="' + esc(x.doneAt || '') + '" max="' + esc(todayS) + '" aria-label="済みにした日">';
+    if (!x.canDone || (x.doneAt && v.done)) return x.doneAt ? '<b class="fg-ok">済み ' + esc(fgMd(x.doneAt)) + '</b>' : '<span class="fg-muted">これから</span>';
+    return x.doneAt ? '<b class="fg-ok">済み</b> ' + dt + '　<button type="button" class="linkbtn" data-afu="' + i + '">取り消す</button>' : '<button type="button" class="btn" data-afd="' + i + '">済み（今日）</button><span class="fg-aftor">または日付を選ぶ</span>' + dt;
+  };
   const afterBox = d.after ? '<section class="fg-box"><h2>文書・教育の反映<small>計画で「要」にした作業</small></h2>' +
     '<p class="fg-note" style="margin:0 0 12px">' + (v.done ? 'すべて済みました。' : 'どの項目も、計画が承認されたときに担当者へ知らせてあります。期限が「有効性確認のあと」の項目は、有効性確認の承認後に、担当者が期限を入れます。担当者は、済んだら「済み」を押します。有効性確認も済んで、全部済むと、案件が完了します。') + '</p>' +
     '<table class="fg-after"><thead><tr><th>項目と内容</th><th>担当</th><th>期限</th><th>反映</th></tr></thead><tbody>' + d.after.map((x, i) =>
@@ -7877,14 +7883,17 @@ async function openFuguai(id) {
     finally { el.disabled = false; }
   }));
   // 「済み」：幕は出さず、その行の表示だけを入れ替える（案件が完了したときだけ、画面を開き直す、v0.78.4）
-  const bindAft = root => root.querySelectorAll('[data-afd],[data-afu]').forEach(b => b.addEventListener('click', async () => {
-    const i = +(b.dataset.afd !== undefined ? b.dataset.afd : b.dataset.afu), on = b.dataset.afd !== undefined, x = d.after[i];
-    b.disabled = true; let r;
-    try { r = await api('doneFgAfter', id, x.k, on ? todayS : '', S.asEmail); } catch (e) { b.disabled = false; toast((e && e.message) || String(e), true); return; }
-    toast(r.completed ? 'すべて済みました。案件が完了しました' : on ? '済みにしました' : '取り消しました');
-    if (r.completed) { openFuguai(id); return; }
-    x.doneAt = on ? todayS : ''; const cell = $('#fgAftC' + i); cell.innerHTML = aftCell(x, i); bindAft(cell);
-  }));
+  const bindAft = root => {
+    const save = async (el, i, doneAt) => {
+      const x = d.after[i]; el.disabled = true; let r;
+      try { r = await api('doneFgAfter', id, x.k, doneAt, S.asEmail); } catch (e) { el.disabled = false; toast((e && e.message) || String(e), true); const c0 = $('#fgAftC' + i); c0.innerHTML = aftCell(x, i); bindAft(c0); return; }
+      toast(r.completed ? 'すべて済みました。案件が完了しました' : doneAt ? '済みにしました' : '取り消しました');
+      if (r.completed) { openFuguai(id); return; }
+      x.doneAt = doneAt; const cell = $('#fgAftC' + i); cell.innerHTML = aftCell(x, i); bindAft(cell);
+    };
+    root.querySelectorAll('[data-afd],[data-afu]').forEach(b => b.addEventListener('click', () => { const on = b.dataset.afd !== undefined; save(b, +(on ? b.dataset.afd : b.dataset.afu), on ? todayS : ''); }));
+    root.querySelectorAll('[data-afdt]').forEach(el => el.addEventListener('change', () => save(el, +el.dataset.afdt, el.value)));
+  };
   bindAft(document);
   const pb = $('#fgPdf');
   if (pb) pb.addEventListener('click', async () => {
