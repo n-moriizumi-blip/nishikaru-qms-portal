@@ -1250,6 +1250,13 @@ body .gen-c input[type=date]:focus,
 body .gen-c textarea:focus,
 body .gen-c select:focus{border-color:var(--ai);background-color:#fff}
 body .kz-plan-row input:disabled{background-color:#DDE0DC;color:#8A8A84}
+/* 水平展開の行ごとの実施日（v0.85.0） */
+.kz-yoko{margin:0 0 16px;display:grid;gap:8px}
+.kz-yoko-row{display:grid;grid-template-columns:minmax(12em,1fr) auto auto;gap:10px;align-items:end;padding:10px 12px;border:1px solid var(--line);background:var(--paper)}
+.kz-yoko-what{line-height:1.5;align-self:center}
+.kz-yoko-row label{display:flex;flex-direction:column;gap:2px;font-size:.85em}
+.kz-yoko-row input[type=date]{width:11.5em;padding:8px 10px;border:1.5px solid var(--line);background:var(--surface);border-radius:3px}
+@media (max-width:640px){.kz-yoko-row{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 
@@ -1323,7 +1330,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.84.4" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.85.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3657,6 +3664,13 @@ function kzPayload(submit) {
   const z = S.kz;
   return { formNo: z.formNo, recordId: z.recordId, stage: z.stage, answers: z.ans, submit: !!submit };
 }
+// 水平展開の行ごとの実施日（v0.85.0）。計画の水平展開の行（内容・担当・期限）に、実際に実施した日を入れる。必須ではない（期限が先のものは、あとから入れる）
+function kzYokoRows(z) { return ((z.d.all[1] || {}).k_y || []).map((r, i) => ({ i: i, r: r })).filter(x => x.r && String(x.r.t || '').trim()); }
+function kzYokoBlock(z) {
+  const rows = kzYokoRows(z); if (!rows.length) return '';
+  const yd = z.ans.yoko_d || {};
+  return '<div class="kz-yoko"><p class="kz-unit"><b>水平展開の実施日</b>　実際にやった日を入れます。まだの行は空のままで構いません（あとから入れられます）。</p>' + rows.map(x => '<div class="kz-yoko-row"><span class="kz-yoko-what">' + esc(x.r.t) + '<small class="kz-sys-who">担当：' + esc(x.r.p || '―') + '　期限：' + esc(fmtDates(x.r.d || '―')) + '</small></span><label>実施日<input type="date" data-yd="' + x.i + '" value="' + esc(yd[x.i] || '') + '"></label><button type="button" class="btn" data-ydt="' + x.i + '">今日</button></div>').join('') + '</div>';
+}
 // 途中保存：同時に1つだけ送る。送っている間に次の保存が来たら、終わってからもう一度送る
 function kzSave() {
   const z = S.kz;
@@ -3752,9 +3766,9 @@ function kzBody(q) {
       return '<div class="kz-stack"><div class="kz-lbl">いつ確認しますか？</div><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end"><label>日付で決める<input class="kz-inp" id="kzIn" type="date" value="' + esc(nx ? '' : v) + '"' + (nx ? ' disabled' : '') + ' style="max-width:260px"></label>' +
       '<button type="button" class="kz-choice multi" id="kzNextTime" aria-pressed="' + nx + '" style="margin:0">次回加工時<small>日付は決まっていない</small></button></div>' +
       '<div class="kz-lbl" style="margin-top:8px">何ロットで確認しますか？<small>標準は3ロット</small></div><div class="kz-choices" role="group" aria-label="確認するロット数">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="kz-choice" data-lotn="' + n + '" aria-pressed="' + (ln === String(n)) + '">' + n + 'ロット</button>').join('') + '</div></div>'; }
-    case 'btn': return v && v.at ? '<p class="kz-done">✔ ' + esc(q.btn) + '：' + esc(v.by) + '　' + esc(fmtDates(v.at)) + '</p><button type="button" class="linkbtn" id="kzBtnUndo">取り消す</button>' :
+    case 'btn': return (q.id === 'yoko' ? kzYokoBlock(z) : '') + (v && v.at ? '<p class="kz-done">✔ ' + esc(q.btn) + '：' + esc(v.by) + '　' + esc(fmtDates(v.at)) + '</p><button type="button" class="linkbtn" id="kzBtnUndo">取り消す</button>' :
       (q.id === 'zumen' && z.d.fgId ? '<div class="kz-pdfrow"><b>貼り付ける連絡票のPDF</b>' + (z.d.pdfUrl ? '<a href="' + esc(z.d.pdfUrl) + '" target="_blank" rel="noopener">最後に作ったPDFを開く ↗</a>' : '<small>まだ作っていません</small>') + '<button type="button" class="btn" id="kzPdfMake">' + (z.d.pdfUrl ? '作り直して開く' : '作って開く') + '</button></div>' : '') +
-      '<button type="button" class="btn primary big" id="kzBtn">' + esc(q.btn) + '</button><p class="kz-unit" style="margin-top:8px">押した日が、台帳の記録として残ります。</p>';
+      '<button type="button" class="btn primary big" id="kzBtn">' + esc(q.btn) + '</button><p class="kz-unit" style="margin-top:8px">押した日が、台帳の記録として残ります。</p>');
     case 'lots': return '<p class="kz-lotpg"><b>' + v.slice(0, kzLotNeed()).filter(r => kzLotDone_(r)).length + '／' + kzLotNeed() + ' ロット完了</b>　次の加工を待っているロットは、空のまま保存して構いません。加工が始まったら、続きを入れてください。</p><div class="kz-lots">' + v.map((r, i) => '<div class="kz-lot' + (kzLotJudge_(r) === '合' ? ' lot-ok' : kzLotJudge_(r) === '否' ? ' lot-ng' : '') + '"><div class="kz-lh"><b class="kz-ln">' + (i + 1) + '</b><span class="kz-lw">ロット目</span><i class="kz-lt' + (i < kzLotNeed() ? '' : ' add') + '">' + (i < kzLotNeed() ? '必須' : '追加') + '</i><em class="kz-ls">' + (kzLotJudge_(r) === '合' ? '合格' : kzLotJudge_(r) === '否' ? '不合格' : '未入力') + '</em>' +
       (i >= kzLotNeed() ? '<button type="button" class="kz-del" data-ldel="' + i + '" aria-label="このロットを消す">✕</button>' : '') + '</div>' +
       '<label class="w2">製造番号<span class="kz-row"><input class="kz-inp mono" data-lk="no" data-i="' + i + '" value="' + esc(r.no) + '" placeholder="例：H261100140" style="max-width:240px"><button type="button" class="btn" data-lqr="' + i + '">QRを読む</button><button type="button" class="btn" data-lip="' + i + '">I-Proから入れる</button></span></label>' +
@@ -3848,6 +3862,8 @@ function kzWire(q) {
       z.d.pdfUrl = r.url; kzRender();
       toast('PDFができました　<a href="' + esc(r.url) + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">開く ↗</a>');
     });
+    root.querySelectorAll('[data-yd]').forEach(el => el.addEventListener('change', () => { z.ans.yoko_d = z.ans.yoko_d || {}; z.ans.yoko_d[el.dataset.yd] = el.value; kzSave(false); }));
+    root.querySelectorAll('[data-ydt]').forEach(b => b.addEventListener('click', () => { z.ans.yoko_d = z.ans.yoko_d || {}; z.ans.yoko_d[b.dataset.ydt] = S.boot.today; kzRender(); kzSave(false); }));
     const b = $('#kzBtn'); if (b) b.addEventListener('click', () => { z.ans[q.id] = { by: z.d.me, at: S.boot.today }; kzRender(); kzSave(false); });
     const u = $('#kzBtnUndo'); if (u) u.addEventListener('click', () => { z.ans[q.id] = ''; kzRender(); kzSave(false); });
   }
@@ -3915,7 +3931,7 @@ function kzValText(q, v, all) {
       return rows.map((r, i) => r.t + '：' + (v[i] ? '完了 ' + fmtDates(v[i]) : 'まだ')).join('\n');
     }
     case 'done2': return Object.keys(v).filter(k => v[k]).map(k => k + '：完了 ' + fmtDates(v[k])).join('\n');
-    case 'btn': return (q.btn || '済み') + '：' + v.by + '　' + fmtDates(v.at);
+    case 'btn': { const yd = q.id === 'yoko' && S.kz && S.kz.ans.yoko_d ? kzYokoRows(S.kz).filter(x => S.kz.ans.yoko_d[x.i]).map(x => '\n　' + x.r.t + '：実施 ' + fmtDates(S.kz.ans.yoko_d[x.i])).join('') : ''; return (q.btn || '済み') + '：' + v.by + '　' + fmtDates(v.at) + yd; }
     case 'lots': return v.filter(r => r && (r.no || kzHas_(r))).map((r, i) => (i + 1) + 'ロット目　' + [r.no, r.date && fmtDates(r.date), r.what && '発生：' + r.what + (r.ok ? '（' + r.ok + '）' : ''), r.whatR && '流出：' + r.whatR + (r.okR ? '（' + r.okR + '）' : ''), [r.worker, r.insp].filter(Boolean).join('／')].filter(Boolean).join('　')).join('\n');
     case 'date': return fmtDates(v);
     case 'lotn': return v + 'ロットで確認';
