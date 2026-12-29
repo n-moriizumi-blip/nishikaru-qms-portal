@@ -1163,6 +1163,11 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-stages.st2 span.on{background:var(--ink);color:#fff}.kz-stages.st2 span.on::after{display:none}.kz-stages.st2 span.on .nn{color:#FFD3C9}
 .kz-stages.st2 span .nn{font-size:22px}
 .kz-pdfrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 14px;padding:12px 16px;background:#EEF1F4;border-left:4px solid var(--ai)}.kz-pdfrow a{font-weight:700}
+.kz-lf{display:grid;gap:8px;align-content:start}
+.kz-lf .kz-jd{display:flex;flex-wrap:nowrap;gap:8px}
+.kz-lf .kz-jd .kz-choice,.kz-lf .kz-jd .kz-choice:first-child,.kz-lf .kz-jd .kz-choice:last-child{margin:0;border-radius:3px;border:1.5px solid #8A96A0;background:#fff;color:var(--ink);padding:8px 0;min-height:40px;min-width:92px;text-align:center;box-shadow:none}
+.kz-lf .kz-jd .kz-choice[aria-pressed="true"][data-v="合"]{background:#256546;border-color:#256546;color:#fff;box-shadow:none}
+.kz-lf .kz-jd .kz-choice[aria-pressed="true"][data-v="否"]{background:var(--shu);border-color:var(--shu);color:#fff;box-shadow:none}
 /* 入力欄の枠を濃くして、白い面の上でも欄だと分かるようにした（v0.65.2） */
 body .field input[type=text],
 body .field input[type=date],
@@ -1274,7 +1279,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.75.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.76.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3498,6 +3503,9 @@ async function openKaizenStart(formNo) {
 function kzLotNeed() { const a1 = (S.kz && S.kz.d && S.kz.d.all && S.kz.d.all[1]) || (S.kz && S.kz.stage === 1 ? S.kz.ans : {}) || {}; return Math.max(1, Math.min(5, Number(a1.e_n) || 3)); }
 // 確認内容の下書き：発生と流出の恒久対策を、それぞれの欄へ（v0.75.0）
 function kzLotWhat(a1) { const f = rows => (rows || []).filter(r => r && String(r.t || '').trim()).map(r => String(r.t).trim()).join('／'); return [f(a1.k_h), f(a1.k_r)]; }
+// ロット1行が済んだか：書いてある欄（発生・流出）は、それぞれに合否が要る（v0.76.0）
+const kzLotDone_ = r => { const a = !!(r && String(r.what || '').trim()), b = !!(r && String(r.whatR || '').trim()); return (a || b) && (!a || !!r.ok) && (!b || !!r.okR); };
+const kzLotJudge_ = r => r && (r.ok === '否' || r.okR === '否') ? '否' : kzLotDone_(r) ? '合' : '';
 const kzHas_ = r => !!(r && (String(r.what || '').trim() || String(r.whatR || '').trim()));
 // 画面の真ん中に出す案内（見落としやすい下の通知の代わり）。押すか、5秒で消える
 function kzCenterMsg(title, body) {
@@ -3507,7 +3515,8 @@ function kzCenterMsg(title, body) {
   el.addEventListener('click', () => el.remove()); document.body.appendChild(el);
   setTimeout(() => el.remove(), 5000);
 }
-function kzLotNew() { return { no: '', date: '', what: '', whatR: '', worker: '', insp: '', ok: '' }; }
+function kzJudgeHtml_(i, f, cur) { return '<div class="kz-choices kz-jd" role="group" aria-label="合否">' + ['合', '否'].map(o => '<button type="button" class="kz-choice" data-lok="' + i + '" data-f="' + f + '" data-v="' + o + '" aria-pressed="' + (cur === o) + '">' + o + '</button>').join('') + '</div>'; }
+function kzLotNew() { return { no: '', date: '', what: '', whatR: '', worker: '', insp: '', ok: '', okR: '' }; }
 function kzDefault(q) {
   switch (q.type) {
     case 'lotn': return '3';
@@ -3554,7 +3563,7 @@ function kzAnswered(q, v) {
     case 'pair': case 'pairArea': case 'nums': case 'pairPeople': return !!(v[0] && v[1]);
     case 'multi': case 'photo': return v.length > 0;
     case 'btn': return !!(v && v.at);
-    case 'lots': { const need = kzLotNeed(); return Array.isArray(v) && v.length >= need && v.slice(0, need).every(r => r && kzHas_(r) && r.ok); }
+    case 'lots': { const need = kzLotNeed(); return Array.isArray(v) && v.length >= need && v.slice(0, need).every(r => kzLotDone_(r)); }
     case 'why': return v.length >= 4 && (q.tanto === undefined || !S.kz || !S.kz.ans.why_tanto || !!S.kz.ans.why_tanto[q.tanto]);
     case 'plan': return v.some(r => r && String(r.t || '').trim()) && (!q.nx || v.filter(r => r && String(r.t || '').trim()).every(r => String(r.d || '').trim()));
     case 'm4': return Object.keys(v).some(k => v[k]);
@@ -3675,15 +3684,14 @@ function kzBody(q) {
     case 'btn': return v && v.at ? '<p class="kz-done">✔ 押しました：' + esc(v.by) + '　' + esc(fmtDates(v.at)) + '</p><button type="button" class="linkbtn" id="kzBtnUndo">取り消す</button>' :
       (q.id === 'zumen' && z.d.fgId ? '<div class="kz-pdfrow"><b>貼り付ける連絡票のPDF</b>' + (z.d.pdfUrl ? '<a href="' + esc(z.d.pdfUrl) + '" target="_blank" rel="noopener">最後に作ったPDFを開く ↗</a>' : '<small>まだ作っていません</small>') + '<button type="button" class="btn" id="kzPdfMake">' + (z.d.pdfUrl ? '作り直して開く' : '作って開く') + '</button></div>' : '') +
       '<button type="button" class="btn primary big" id="kzBtn">' + esc(q.btn) + '</button><p class="kz-unit" style="margin-top:8px">押した日が、台帳の記録として残ります。</p>';
-    case 'lots': return '<p class="kz-lotpg"><b>' + v.slice(0, kzLotNeed()).filter(r => r && kzHas_(r) && r.ok).length + '／' + kzLotNeed() + ' ロット完了</b>　次の加工を待っているロットは、空のまま保存して構いません。加工が始まったら、続きを入れてください。</p><div class="kz-lots">' + v.map((r, i) => '<div class="kz-lot' + (r.ok === '合' ? ' lot-ok' : r.ok === '否' ? ' lot-ng' : '') + '"><div class="kz-lh"><b class="kz-ln">' + (i + 1) + '</b><span class="kz-lw">ロット目</span><i class="kz-lt' + (i < kzLotNeed() ? '' : ' add') + '">' + (i < kzLotNeed() ? '必須' : '追加') + '</i><em class="kz-ls">' + (r.ok === '合' ? '合格' : r.ok === '否' ? '不合格' : (r.what && r.ok) ? '' : '未入力') + '</em>' +
+    case 'lots': return '<p class="kz-lotpg"><b>' + v.slice(0, kzLotNeed()).filter(r => kzLotDone_(r)).length + '／' + kzLotNeed() + ' ロット完了</b>　次の加工を待っているロットは、空のまま保存して構いません。加工が始まったら、続きを入れてください。</p><div class="kz-lots">' + v.map((r, i) => '<div class="kz-lot' + (kzLotJudge_(r) === '合' ? ' lot-ok' : kzLotJudge_(r) === '否' ? ' lot-ng' : '') + '"><div class="kz-lh"><b class="kz-ln">' + (i + 1) + '</b><span class="kz-lw">ロット目</span><i class="kz-lt' + (i < kzLotNeed() ? '' : ' add') + '">' + (i < kzLotNeed() ? '必須' : '追加') + '</i><em class="kz-ls">' + (kzLotJudge_(r) === '合' ? '合格' : kzLotJudge_(r) === '否' ? '不合格' : '未入力') + '</em>' +
       (i >= kzLotNeed() ? '<button type="button" class="kz-del" data-ldel="' + i + '" aria-label="このロットを消す">✕</button>' : '') + '</div>' +
       '<label class="w2">製造番号<span class="kz-row"><input class="kz-inp mono" data-lk="no" data-i="' + i + '" value="' + esc(r.no) + '" placeholder="例：H261100140" style="max-width:240px"><button type="button" class="btn" data-lqr="' + i + '">QRを読む</button><button type="button" class="btn" data-lip="' + i + '">I-Proから入れる</button></span></label>' +
       '<label>確認日<input class="kz-inp" type="date" data-lk="date" data-i="' + i + '" value="' + esc(r.date) + '" style="max-width:200px"></label>' +
-      '<label class="w2">発生の確認<textarea class="kz-inp" data-lk="what" data-i="' + i + '" style="min-height:70px" placeholder="発生に対する恒久対策の確認（例：ねじ部を全数目視、打痕なし）">' + esc(r.what) + '</textarea></label>' +
-      '<label class="w2">流出の確認<textarea class="kz-inp" data-lk="whatR" data-i="' + i + '" style="min-height:70px" placeholder="流出に対する恒久対策の確認（例：出荷検査で寸法を全数測定）">' + esc(r.whatR) + '</textarea></label>' +
+      '<div class="wide kz-lf"><label>発生の確認<textarea class="kz-inp" data-lk="what" data-i="' + i + '" style="min-height:70px" placeholder="発生に対する恒久対策の確認（例：ねじ部を全数目視、打痕なし）">' + esc(r.what) + '</textarea></label>' + kzJudgeHtml_(i, 'ok', r.ok) + '</div>' +
+      '<div class="wide kz-lf"><label>流出の確認<textarea class="kz-inp" data-lk="whatR" data-i="' + i + '" style="min-height:70px" placeholder="流出に対する恒久対策の確認（例：出荷検査で寸法を全数測定）">' + esc(r.whatR) + '</textarea></label>' + kzJudgeHtml_(i, 'okR', r.okR) + '</div>' +
       '<label>加工者<select class="kz-inp" data-lk="worker" data-i="' + i + '"><option value="">選んでください</option>' + (r.worker && people.indexOf(r.worker) < 0 ? '<option selected>' + esc(r.worker) + '</option>' : '') + people.map(p => '<option' + (p === r.worker ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select></label>' +
       '<label>検査員<select class="kz-inp" data-lk="insp" data-i="' + i + '"><option value="">選んでください</option>' + (r.insp && people.indexOf(r.insp) < 0 ? '<option selected>' + esc(r.insp) + '</option>' : '') + people.map(p => '<option' + (p === r.insp ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select></label>' +
-      '<div class="kz-choices" style="align-self:end">' + ['合', '否'].map(o => '<button type="button" class="kz-choice" data-lok="' + i + '" data-v="' + o + '" aria-pressed="' + (r.ok === o) + '">' + o + '</button>').join('') + '</div>' +
       '</div>').join('') + '</div>' +
       (v.length < 6 ? '<button type="button" class="btn" id="kzLotAdd" style="margin-top:10px">＋ ロットを足す</button>' : '');
     case 'm4': return '<div class="kz-m4">' + [['材料', 'Material'], ['人', 'Man（作業者）'], ['方法', 'Method'], ['設備', 'Machine（製造設備）']].map(([k, e]) =>
@@ -3774,8 +3782,8 @@ function kzWire(q) {
   }
   if (q.type === 'lots') {
     root.querySelectorAll('[data-lk]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', e => { z.ans[q.id][+e.target.dataset.i][e.target.dataset.lk] = e.target.value; touch(); }));
-    root.querySelectorAll('[data-lok]').forEach(b => b.addEventListener('click', () => { const r = z.ans[q.id][+b.dataset.lok]; r.ok = r.ok === b.dataset.v ? '' : b.dataset.v; kzRender(); kzSave(false);
-      if (r.ok && kzHas_(r)) { const need = kzLotNeed(), dn = z.ans[q.id].slice(0, need).filter(x => x && kzHas_(x) && x.ok).length; kzCenterMsg(dn >= need ? 'すべてのロットがそろいました' : (+b.dataset.lok + 1) + 'ロット目を記録しました', dn >= need ? '「次へ」から提出できます。' : '次は ' + (dn + 1) + 'ロット目です。次の加工が予定に入ったら、続きを入れてください。'); } }));
+    root.querySelectorAll('[data-lok]').forEach(b => b.addEventListener('click', () => { const r = z.ans[q.id][+b.dataset.lok]; const fl = b.dataset.f || 'ok'; r[fl] = r[fl] === b.dataset.v ? '' : b.dataset.v; kzRender(); kzSave(false);
+      if (kzLotDone_(r)) { const need = kzLotNeed(), dn = z.ans[q.id].slice(0, need).filter(x => kzLotDone_(x)).length; kzCenterMsg(dn >= need ? 'すべてのロットがそろいました' : (+b.dataset.lok + 1) + 'ロット目を記録しました', dn >= need ? '「次へ」から提出できます。' : '次は ' + (dn + 1) + 'ロット目です。次の加工が予定に入ったら、続きを入れてください。'); } }));
     root.querySelectorAll('[data-ldel]').forEach(b => b.addEventListener('click', () => { z.ans[q.id].splice(+b.dataset.ldel, 1); kzRender(); kzSave(false); }));
     const ad = $('#kzLotAdd'); if (ad) ad.addEventListener('click', () => { z.ans[q.id].push(kzLotNew()); kzRender(); });
     const lookup = async i => {
@@ -3818,7 +3826,7 @@ function kzValText(q, v, all) {
     }
     case 'done2': return Object.keys(v).filter(k => v[k]).map(k => k + '：完了 ' + fmtDates(v[k])).join('\n');
     case 'btn': return '押しました：' + v.by + '　' + fmtDates(v.at);
-    case 'lots': return v.filter(r => r && (r.no || kzHas_(r))).map((r, i) => (i + 1) + 'ロット目　' + [r.no, r.date && fmtDates(r.date), r.what && '発生：' + r.what, r.whatR && '流出：' + r.whatR, [r.worker, r.insp].filter(Boolean).join('／'), r.ok].filter(Boolean).join('　')).join('\n');
+    case 'lots': return v.filter(r => r && (r.no || kzHas_(r))).map((r, i) => (i + 1) + 'ロット目　' + [r.no, r.date && fmtDates(r.date), r.what && '発生：' + r.what + (r.ok ? '（' + r.ok + '）' : ''), r.whatR && '流出：' + r.whatR + (r.okR ? '（' + r.okR + '）' : ''), [r.worker, r.insp].filter(Boolean).join('／')].filter(Boolean).join('　')).join('\n');
     case 'date': return fmtDates(v);
     case 'lotn': return v + 'ロットで確認';
     case 'datenext': return fmtDates(v) + '　（' + ((S.kz && S.kz.stage === 1 ? S.kz.ans.e_n : (all && all[1] || {}).e_n) || '3') + 'ロットで確認）';
@@ -3886,6 +3894,8 @@ function kzRender() {
   }
   kzWire(qs[z.idx]);
   if (!kzCanEdit(qs[z.idx])) $('#v-entry').querySelectorAll('#kzQ input,#kzQ textarea,#kzQ select,#kzQ button').forEach(el => { el.disabled = true; });
+  const kzGrow = t => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }; // 文章の量に合わせて枠を大きくする（v0.76.0）
+  $('#kzQ').querySelectorAll('textarea').forEach(t => { t.style.overflow = 'hidden'; t.style.resize = 'none'; kzGrow(t); t.addEventListener('input', () => kzGrow(t)); });
   $('#kzNext').addEventListener('click', kzNext);
   const sk = $('#kzSkip'); if (sk) sk.addEventListener('click', () => { z.idx++; kzSave(false); kzRender(); });
 }
