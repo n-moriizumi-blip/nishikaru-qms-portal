@@ -1322,7 +1322,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.84.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.84.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1612,7 +1612,7 @@ async function autoRefresh_() {
   try {
     const y = window.scrollY;
     if (S.view === 'home') await boot(true);
-    else if (S.view === 'entry' && typeof renderMine === 'function') { S.mine = await api('getMine', S.asEmail); renderMine(); window.scrollTo(0, y); }
+    else if (S.view === 'entry' && typeof renderMine === 'function' && /^マイタスク/.test(($('#v-entry .eyebrow') || {}).textContent || '')) { S.mine = await api('getMine', S.asEmail); renderMine(); window.scrollTo(0, y); }
     else if (S.view === 'fuguai' && S.fgIsList && typeof fgRenderList === 'function') { const d = await api('getFuguaiList', S.asEmail); if (S.view === 'fuguai' && S.fgIsList) { S.fg = Object.assign(S.fg || {}, { list: d }); fgRenderList(); window.scrollTo(0, y); } }
   } catch (e) { /* 次の回に */ }
   S.autoBusy = false;
