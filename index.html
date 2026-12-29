@@ -476,7 +476,7 @@ table.rec{border-collapse:collapse;width:100%;font-size:14px}
 .logs li{margin:2px 0}
 .pdf-link{display:inline-block;margin-left:10px;font-weight:700;color:var(--ai)}
 
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:6px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:20;max-width:calc(100vw - 32px)}
+.toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:var(--paper);padding:20px 30px;border-radius:6px;font-weight:700;font-size:16px;line-height:1.7;text-align:center;cursor:pointer;box-shadow:0 10px 32px rgba(0,0,0,.35);z-index:95;max-width:min(86vw,520px)} /* メッセージは画面の中央に出す（v0.74.2） */
 .toast.err{background:var(--shu)}
 .busy{position:fixed;inset:0;background:rgba(243,244,241,.6);display:grid;place-items:center;z-index:30}
 .busy span{background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:6px;font-weight:700}
@@ -1273,7 +1273,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.74.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.74.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1411,6 +1411,7 @@ async function run(fn, ...args) {
 function toast(msg, err) {
   const t = $('#toast');
   t.innerHTML = msg; t.className = 'toast' + (err ? ' err' : ''); t.hidden = false;
+  t.onclick = () => { t.hidden = true; }; // 押すと閉じる（画面の中央に出るので、邪魔なときすぐ消せる）
   clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, err ? 6000 : 3500);
 }
 // 確認の窓（画面の中央に出す。ブラウザの confirm は画面の上に出るため使わない、v0.20.1）
@@ -7661,7 +7662,7 @@ function fgIniCollect() {
   const pl = document.querySelector('input[name="fgPlan"]:checked'); if (pl) ini.plan = pl.value;
 }
 function fgIniStamp(o, label) {
-  return o && o.by ? '<div class="stamp">✔ ' + label + '<small>' + esc(String(o.at || '').length >= 10 ? Number(o.at.slice(5, 7)) + '/' + Number(o.at.slice(8, 10)) : o.at) + '　' + esc(o.by) + '</small></div>' : '';
+  return o && o.by ? '<div class="stamp">✔ ' + label + '<small>' + esc(fgMd(o.at)) + '　' + esc(o.by) + '</small></div>' : '';
 }
 function fgIniRender() {
   const d = S.fg.iniD, ini = S.fg.ini, P = d.perm, en = ok => ok ? '' : ' disabled';
@@ -7738,7 +7739,7 @@ async function openFuguai(id) {
   const r = d.row, v = d.view, mail = d.mail || {}, ip = d.ipro || {}, resp = d.resp || {}, ini = d.initial || {};
   const dash = x => (x === '' || x == null ? '―' : esc(x));
   const num = x => (x === '' || x == null ? '―' : esc(Number(x).toLocaleString()));
-  const at = String(r['受付日時']).slice(5, 16).replace('-', '/');
+  const at = String(r['受付日時']).slice(0, 16).replace(/-/g, '/');
   const stepNames = ['受付', '初動対応', '計画', '恒久対策', '有効性', '完了'], stepSub = ['', '品質保証課', '不適合改善計画書', '完了確認', '確認', '社長承認'];
   const trail = '<div class="fg-trail">' + stepNames.map((n, i) => i === 3 ? '' : '<div class="' + (v.done || i < v.stage ? 'd' : i === v.stage ? 'c' : '') + '"><span class="n">' + (i > 3 ? i : i + 1) + ' ' + n + '</span>' + (i === 0 ? esc(fgMd(v.at)) : stepSub[i]) + '</div>').join('') + '</div>';
   const turnNames = v.turn.length ? '（' + esc(v.turnBy || (v.turnLabel + ' ' + v.turn.join('・'))) + '）' : '';
@@ -7771,8 +7772,8 @@ async function openFuguai(id) {
     return what.replace(/^/, '') + (m[1] === '差し戻し' ? 'が差し戻されました' : 'を' + m[1] + 'しました') + who + '。' + (m[1] === '差し戻し' && l.comment ? '理由：' + esc(l.comment) : '');
   };
   const logs = [];
-  (d.klog || []).slice().reverse().forEach(l => { const t = kzLine(l); if (t) logs.push({ at: String(l.at).slice(5, 16).replace('-', '/'), t: t }); });
-  if (ini.submittedAt) logs.push({ at: ini.submittedAt.slice(5).replace('-', '/'), t: '初動対応を提出しました（' + esc(ini.submittedBy) + '）。' + (ini.plan === 'yes' ? '不適合改善計画書の記入をお願いしました。' : '不適合改善計画書は不要のため、完了しました。') });
+  (d.klog || []).slice().reverse().forEach(l => { const t = kzLine(l); if (t) logs.push({ at: String(l.at).slice(0, 16).replace(/-/g, '/'), t: t }); });
+  if (ini.submittedAt) logs.push({ at: String(ini.submittedAt).slice(0, 16).replace(/-/g, '/'), t: '初動対応を提出しました（' + esc(ini.submittedBy) + '）。' + (ini.plan === 'yes' ? '不適合改善計画書の記入をお願いしました。' : '不適合改善計画書は不要のため、完了しました。') });
   logs.push({ at: at, t: '受付しました（' + esc(r['受付者名']) + '）。品質保証課へチャットで知らせました。' });
   if (d.ledgerRow) logs.push({ at: at, t: '台帳 ' + esc(v.no) + ' に行を足しました。' });
   const logBox = '<section class="fg-box"><h2>経過の記録</h2><ul class="fg-log">' + logs.map((x, i) => '<li' + (i === 0 ? ' class="now"' : '') + '><time>' + esc(x.at) + '</time>' + x.t + '</li>').join('') + '</ul></section>';
