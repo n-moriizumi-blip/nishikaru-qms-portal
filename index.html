@@ -1135,6 +1135,43 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-sys-more .kz-after{grid-column:1/-1;justify-self:start}.kz-sys-more input[type=date]:disabled{opacity:.4}
 .fg-after{width:100%;border-collapse:collapse;font-size:14px}.fg-after th{text-align:left;font-size:12px;color:var(--muted);padding:6px 8px;border-bottom:1.5px solid var(--ink)}.fg-after td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}.fg-after small{color:var(--muted)}.fg-after .fg-ok{color:#256546}.fg-after .fg-muted{color:var(--muted)}
 .kz-lbl{font-size:14px;font-weight:700;margin:2px 0 8px}.kz-lbl small{margin-left:10px;font-weight:400;color:var(--muted);font-size:12px}
+/* 入力欄の枠を濃くして、白い面の上でも欄だと分かるようにした（v0.65.2） */
+body .field input[type=text],
+body .field input[type=date],
+body .field select,
+body .field textarea,
+body .notes textarea,
+body .num,
+body .led-grid input,
+body .kz-inp,
+body .kz-plan-row input,
+body .kz-plan-row select,
+body .kz-plan-row textarea,
+body .kz-sys-more select,
+body .kz-sys-row input,
+body .kz-m4-row input,
+body .filters select,
+body .filters input,
+body .mt-in,
+body .mt-note,
+body .gen-c input[type=text],
+body .gen-c input[type=date],
+body .gen-c input[type=search],
+body .gen-c textarea,
+body .gen-c select,
+body .led-filters input{border-color:#8A96A0;border-width:1.5px;border-style:solid}
+body .kz-inp:focus,
+body .kz-plan-row input:focus,
+body .kz-plan-row select:focus,
+body .kz-plan-row textarea:focus,
+body .field input[type=text]:focus,
+body .field input[type=date]:focus,
+body .field select:focus,
+body .field textarea:focus,
+body .gen-c input[type=text]:focus,
+body .gen-c input[type=date]:focus,
+body .gen-c textarea:focus,
+body .gen-c select:focus{border-color:var(--ai)}
 </style>
 
 
@@ -1208,7 +1245,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.65.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.65.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
