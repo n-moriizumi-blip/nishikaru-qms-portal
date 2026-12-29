@@ -1192,6 +1192,13 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-sv-r:not(.on) b{color:#5C666D;font-weight:400}
 .kz-sv-r p{margin:0;line-height:1.6;white-space:pre-wrap}.kz-sv-r p span{display:block;font-size:13px;color:#5C666D;margin-top:2px}
 .fg-aftdt{max-width:150px;margin-left:8px}.fg-aftor{font-size:12px;color:var(--muted);margin-left:10px}
+/* 仕組みへの反映の行：幅の狭い画面（タブレット）でも、内容の欄を細くしない。内容は1段目いっぱい、担当・日付・チェックは2段目に並べる（v0.79.1） */
+.kz-sys-row .kz-sys-more{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.kz-sys-row .kz-sys-more input[data-j="1"]{flex:1 1 100%;width:100%}
+.kz-sys-row .kz-sys-more select{flex:1 1 9em;min-width:9em;max-width:15em}
+.kz-sys-row .kz-sys-more input[type=date]{flex:0 0 11.5em;width:11.5em}
+.kz-sys-row .kz-sys-more .kz-after{flex:0 0 auto}
+.dt-clear{white-space:nowrap;writing-mode:horizontal-tb;flex:0 0 auto}
 /* 入力欄の枠を濃くして、白い面の上でも欄だと分かるようにした（v0.65.2） */
 body .field input[type=text],
 body .field input[type=date],
@@ -1303,7 +1310,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.79.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.79.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
