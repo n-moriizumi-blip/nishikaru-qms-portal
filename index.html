@@ -470,7 +470,7 @@ table.rec{border-collapse:collapse;width:100%;font-size:14px}
 .st.back{background:var(--shu-soft);color:var(--shu)}
 .kv{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);border-top:1px solid var(--line)}
 .kv dt,.kv dd{margin:0;padding:10px 14px;border-bottom:1px solid var(--line)}
-.kv dt{color:var(--muted);font-size:13px;background:var(--paper)}
+.kv dt{color:var(--muted);font-size:13px;background:#E6EBEF}.kv dt:nth-of-type(even){background:#DDE3E8}.kv dd:nth-of-type(even){background:#F4F7F9}
 .kv dd{white-space:pre-wrap}
 .logs{font-size:13px;color:var(--muted);margin-top:14px}
 .logs li{margin:2px 0}
@@ -1246,7 +1246,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.66.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.67.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7191,11 +7191,12 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-tile.ng{border-color:var(--shu,#BE3A22);background:#F8E6E1}.fg-tile.ng b{color:var(--shu,#BE3A22)}.fg-tile i{font-style:normal;font-size:12px;color:var(--muted);margin-left:4px}
 .fg-kv2{display:grid;grid-template-columns:104px minmax(0,1fr);border:1px solid var(--line);font-size:14px}
 .fg-kv2 dt,.fg-kv2 dd{margin:0;padding:7px 10px;border-bottom:1px solid var(--line)}.fg-kv2 dt{background:var(--paper,#F3F4F1);color:var(--muted);font-size:12.5px}
+.fg-kv2 dt{background:#E6EBEF}.fg-kv2 dt:nth-of-type(even){background:#DDE3E8}.fg-kv2 dd:nth-of-type(even){background:#F4F7F9}
 .fg-kv2 dt:nth-last-of-type(1),.fg-kv2 dd:last-of-type{border-bottom:0}.fg-kv2 dd{white-space:pre-wrap}
 .fg-log{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
-.fg-log li{position:relative;padding:0 0 14px 14px;font-size:14px}
-.fg-log li::before{content:"";position:absolute;left:-21px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--ai);border:2px solid var(--surface)}
-.fg-log li.now::before{background:var(--shu,#BE3A22)}.fg-log time{display:block;font-size:12px;color:var(--muted)}
+.fg-log li{position:relative;padding:9px 12px 9px 14px;margin:0 0 8px;background:#EDF0F3;border-radius:2px;font-size:14px}
+.fg-log li::before{content:"";position:absolute;left:-21px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--ai);border:2px solid var(--surface)}
+.fg-log li.now::before{background:var(--shu,#BE3A22)}.fg-log li.now{background:var(--shu-soft,#F8E6E1)}.fg-log time{display:block;font-size:12px;color:var(--muted)}
 .fg-rv{border-left:4px solid var(--ai);padding:2px 0 2px 12px;margin-bottom:12px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .fg-rv.r-ship{border-left-color:#5B7FA3}.fg-rv.r-qa{border-left-color:var(--shu,#BE3A22)}.fg-rv.r-mf{border-left-color:#2F7D4F}.fg-rv.r-boss{border-left-color:var(--ink)}
 .fg-rv>b{font-size:13px;width:9.5em;flex:none}
