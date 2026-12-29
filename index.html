@@ -1302,7 +1302,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.77.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.78.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7823,8 +7823,8 @@ async function openFuguai(id) {
   const attach = '<section class="fg-box"><h2>連絡票・写真</h2><div class="zs-fl" id="fgFl"></div>' + (d.canFile ? '<div class="fg-pdfrow"><button type="button" class="btn" id="fgPdf">🖨 連絡票のPDFを作る</button>' + (d.pdfUrl ? '<a href="' + esc(d.pdfUrl) + '" target="_blank" rel="noopener">最後に作ったPDFを開く ↗</a>' : '<small>印刷して加工図のいちばん裏に付けます</small>') + '</div>' : (d.pdfUrl ? '<div class="fg-pdfrow"><a href="' + esc(d.pdfUrl) + '" target="_blank" rel="noopener">連絡票のPDFを開く ↗</a></div>' : '')) + '</section>';
   const kzBox = d.kz ? '<section class="fg-box"><h2>不適合改善計画書<small>' + esc(d.kz.stageName) + '</small></h2><p class="fg-note" style="margin:0 0 12px">' + esc(d.kz.msg) + '</p><div class="fg-pdfrow" style="border:0;margin:0;padding:0"><button type="button" class="btn' + (d.kz.canWrite ? ' primary' : '') + '" id="fgKz">' + (d.kz.canWrite ? (d.kz.state === '差し戻し' ? '直す' : '記入する') : '内容を見る') + '</button></div></section>' : '';
   const todayS = S.boot.today;
-  const afterBox = d.after ? '<section class="fg-box"><h2>文書・教育の反映<small>有効性確認のあとに行う作業</small></h2>' +
-    '<p class="fg-note" style="margin:0 0 12px">' + (v.done ? 'すべて済みました。' : '品質保証課が期限を入れると、担当者に知らせます。担当者は、済んだら「済み」を押します。全部済むと、案件が完了します。') + '</p>' +
+  const afterBox = d.after ? '<section class="fg-box"><h2>文書・教育の反映<small>計画で「要」にした作業</small></h2>' +
+    '<p class="fg-note" style="margin:0 0 12px">' + (v.done ? 'すべて済みました。' : '計画で日付を決めた項目は、計画が承認されたときに担当者へ知らせてあります。期限が「有効性確認のあと」の項目は、有効性確認の承認後に、品質保証課が期限を入れて担当者へ知らせます。担当者は、済んだら「済み」を押します。有効性確認も済んで、全部済むと、案件が完了します。') + '</p>' +
     '<table class="fg-after"><thead><tr><th>項目と内容</th><th>担当</th><th>期限</th><th>反映</th></tr></thead><tbody>' + d.after.map((x, i) =>
       '<tr><td><b>' + esc(x.k) + '</b><br><small>' + esc(x.doc || '') + '</small></td><td>' + esc(x.who || '―') + '</td><td>' +
       (x.canDue && !v.done ? '<input type="date" data-aft="' + i + '" value="' + esc(x.due) + '" aria-label="期限">' : (x.due ? esc(fgMd(x.due)) : '<span class="fg-muted">未入力</span>')) + '</td><td>' +
