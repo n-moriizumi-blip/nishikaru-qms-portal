@@ -1322,7 +1322,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.81.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.82.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4298,6 +4298,7 @@ async function openPm(machineNo, fy, recordId) {
   if (d.notMine) { toast(d.machine.label + ' の12ヶ月設備点検を記入できるのは、担当の ' + (d.person || '（担当なし）') + ' さんです', true); if (d.recordId) openDetail(d.recordId, 'home'); return; }
   if (d.recordId && !d.canEdit) { openDetail(d.recordId, 'home'); return; }
   d.data.marks = d.data.marks || {}; d.data.nums = d.data.nums || {}; d.data.notes = d.data.notes || {};
+  (d.none || []).forEach(k => { d.data.marks[k] = '━'; delete d.data.nums[k]; }); // 設備が無い項目は ━ に固定（v0.82.0）
   S.pm = d;
   renderPm();
   go('entry');
@@ -4321,7 +4322,7 @@ function pmMissing(d) {
 }
 function renderPm() {
   const d = S.pm, f = d.form, data = d.data;
-  const markBtns = (k, it) => '<div class="pm-mk" role="group">' + PM_MARKS.map(m => '<button type="button" class="' + m[2] + '" data-k="' + k + '" data-v="' + m[0] + '" aria-pressed="' + (data.marks[k] === m[0]) + '" title="' + m[1] + '"' + (m[0] === 'レ' && it.num && pmNumOut(it.num, data.nums[k]) ? ' disabled' : '') + '>' + m[0] + '</button>').join('') + '</div>';
+  const markBtns = (k, it) => '<div class="pm-mk" role="group">' + PM_MARKS.map(m => '<button type="button" class="' + m[2] + '" data-k="' + k + '" data-v="' + m[0] + '" aria-pressed="' + (data.marks[k] === m[0]) + '" title="' + m[1] + '"' + ((d.none || []).indexOf(k) >= 0 || (m[0] === 'レ' && it.num && pmNumOut(it.num, data.nums[k])) ? ' disabled' : '') + '>' + m[0] + '</button>').join('') + '</div>';
   const part = (it, pt, pi) => {
     const k = it.no + '.' + pi, n = data.nums[k];
     const j = it.num && n !== undefined && n !== '' && !isNaN(parseFloat(n)) ? (pmNumOut(it.num, n) ? 'out' : 'in') : '';
@@ -4372,7 +4373,7 @@ function pmRefresh(keepKey) {
   document.querySelectorAll('#pmForm .pm-mk button').forEach(b => {
     const k = b.dataset.k, it = pmItemOf(k);
     b.setAttribute('aria-pressed', String(data.marks[k] === b.dataset.v));
-    b.disabled = b.dataset.v === 'レ' && !!it.num && pmNumOut(it.num, data.nums[k]);
+    b.disabled = (d.none || []).indexOf(k) >= 0 || (b.dataset.v === 'レ' && !!it.num && pmNumOut(it.num, data.nums[k]));
   });
   document.querySelectorAll('#pmForm [data-n]').forEach(i => {
     const k = i.dataset.n, it = pmItemOf(k), n = data.nums[k], ok = n !== undefined && n !== '' && !isNaN(parseFloat(n));
