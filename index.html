@@ -1279,7 +1279,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.76.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.76.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3545,7 +3545,12 @@ async function openKaizen(formNo, recordId) {
   if (d.stage === 3 && Array.isArray(ans.e_lots)) { // 計画で決めたロット数ぶんの行を最初から出し、確認内容に恒久対策を入れる（v0.58.0）
     const a1 = (d.all && d.all[1]) || {}, need = Math.max(1, Math.min(5, Number(a1.e_n) || 3)), w = kzLotWhat(a1);
     while (ans.e_lots.length < need) ans.e_lots.push(kzLotNew());
-    ans.e_lots.forEach((r, i) => { if (i < need && !kzHas_(r)) { r.what = w[0]; r.whatR = w[1]; } });
+    ans.e_lots.forEach((r, i) => {
+      if (i >= need) return;
+      if (!kzHas_(r)) { r.what = w[0]; r.whatR = w[1]; return; }
+      // 分ける前（v0.75.0より前）に自動で入った「発生＋流出」の1本の文は、2つの欄に分け直す（合否は両方に引き継ぐ）
+      if (w[1] && !r.whatR && r.what === [w[0], w[1]].filter(Boolean).join('／')) { r.what = w[0]; r.whatR = w[1]; if (r.ok && !r.okR) r.okR = r.ok; }
+    });
   }
   qs.forEach(q => { if (q.type === 'photo') ans[q.id] = (ans[q.id] || []).map(p => Object.assign({ fileId: p.id, mime: 'image/jpeg' }, p)); });
   let first = qs.findIndex(q => q.req && !kzAnswered(q, ans[q.id]));
