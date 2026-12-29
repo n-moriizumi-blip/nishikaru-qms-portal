@@ -1302,7 +1302,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.78.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.78.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7869,8 +7869,11 @@ async function openFuguai(id) {
   const kb = $('#fgKz');
   if (kb) kb.addEventListener('click', () => { if (d.kz.canWrite) openKaizen(d.kz.formNo, d.kz.id); else openDetail(d.kz.id, 'forms'); });
   document.querySelectorAll('[data-aft]').forEach(el => el.addEventListener('change', async () => {
-    try { await run('setFgAfterDue', id, d.after[+el.dataset.aft].k, el.value, S.asEmail); } catch (e) { return; }
-    toast(el.value ? '期限を入れました。担当者に知らせました' : '期限を消しました'); openFuguai(id);
+    // 期限だけを保存する：「処理中」の幕は出さず、画面も開き直さない（通知を送らなくなったので、待たせる理由がない、v0.78.3）
+    const x = d.after[+el.dataset.aft], old = x.due; el.disabled = true;
+    try { await api('setFgAfterDue', id, x.k, el.value, S.asEmail); x.due = el.value; toast(el.value ? '期限を入れました' : '期限を消しました'); }
+    catch (e) { el.value = old; toast((e && e.message) || String(e), true); }
+    finally { el.disabled = false; }
   }));
   document.querySelectorAll('[data-afd],[data-afu]').forEach(b => b.addEventListener('click', async () => {
     const i = +(b.dataset.afd !== undefined ? b.dataset.afd : b.dataset.afu), on = b.dataset.afd !== undefined;
