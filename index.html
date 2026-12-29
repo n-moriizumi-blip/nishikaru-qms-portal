@@ -1273,7 +1273,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.73.3" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.74.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -5608,7 +5608,7 @@ async function openQms(keep, focus) {
   if (focus && focus.planId) qpOpenOcc(focus.planId, focus.key);
 }
 function qpDays(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5); }
-function qpMd(s) { return s ? (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) : ''; }
+function qpMd(s) { return s ? s.slice(0, 4) + '/' + s.slice(5, 7) + '/' + s.slice(8, 10) : ''; }
 // 処置の行の状態：実施済み／遅れ／近い（1ヶ月以内）／予定／予定日なし
 function qpState(a, today) {
   if (a.done) return '実施済み';
@@ -6605,7 +6605,7 @@ function kgWireRows_() {
 const KG_TOP_CLS = { '未着手': 'todo', '技術検討会で検討予定': 'plan', '技術検討会で検討中': 'tech', '対応中': 'doing', '完了': 'ok' };
 function kgTopToday() { return (S.boot && S.boot.today) || new Date().toISOString().slice(0, 10); }
 function kgTopDays(due) { return /^\d{4}-\d{2}-\d{2}$/.test(due || '') ? Math.round((new Date(due + 'T00:00:00') - new Date(kgTopToday() + 'T00:00:00')) / 864e5) : null; }
-function kgSlash(d) { return /^\d{4}-\d{2}-\d{2}/.test(d || '') ? Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) : ''; }
+function kgSlash(d) { return /^\d{4}-\d{2}-\d{2}/.test(d || '') ? d.slice(0, 4) + '/' + d.slice(5, 7) + '/' + d.slice(8, 10) : ''; }
 function kgTopDue(t) {
   if (!t.due) return '<span class="kg-muted">―</span>';
   const n = kgTopDays(t.due);
@@ -7334,7 +7334,7 @@ function fgBack(label) { return '<button class="linkbtn" id="fgBack">← ' + lab
 function fgSteps(steps, cur) {
   return '<div class="fg-steps">' + steps.map((s, i) => '<span class="fg-step ' + (i < cur ? 'done' : i === cur ? 'cur' : '') + '">' + (i < cur ? '✔ ' : '') + esc(s) + '</span>').join('') + '</div>';
 }
-function fgMd(s) { s = String(s || ''); return s.length >= 10 ? Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10)) : s; }
+function fgMd(s) { s = String(s || ''); return s.length >= 10 ? s.slice(0, 4) + '/' + s.slice(5, 7) + '/' + s.slice(8, 10) : s; }
 
 /* ---------- 一覧 ---------- */
 const FG_FILTERS = [['all', 'すべて'], ['mine', '自分の対応分'], ['late', '期限をすぎている'], ['s1', '初動対応'], ['plan', '不適合改善計画書'], ['done', '完了']];
