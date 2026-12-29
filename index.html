@@ -1157,6 +1157,11 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-rv-route{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:22px;padding:14px 18px;border:1.5px solid var(--ink);background:#fff}
 .kz-rv-flow{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}.kz-rv-flow i{font-style:normal;font-size:11.5px;font-weight:700;letter-spacing:.08em;padding:1px 8px;background:var(--ink);color:#fff;border-radius:2px;margin-right:2px}.kz-rv-flow u{text-decoration:none;color:var(--muted);margin:0 4px}
 @media (max-width:640px){.kz-rv-row{grid-template-columns:minmax(0,1fr) auto}.kz-rv-q{grid-column:1/-1}}
+.kz-stages.st2{display:inline-flex;flex-wrap:nowrap;border:1.5px solid var(--ink);border-radius:2px;background:#fff;margin:0 0 22px}
+.kz-stages.st2 span{flex:0 0 auto;align-items:center;gap:12px;padding:10px 28px 10px 18px;border:0;color:var(--muted)}
+.kz-stages.st2 span+span{border-left:1.5px solid var(--ink)}
+.kz-stages.st2 span.on{background:var(--ink);color:#fff}.kz-stages.st2 span.on::after{display:none}.kz-stages.st2 span.on .nn{color:#FFD3C9}
+.kz-stages.st2 span .nn{font-size:22px}
 /* 入力欄の枠を濃くして、白い面の上でも欄だと分かるようにした（v0.65.2） */
 body .field input[type=text],
 body .field input[type=date],
@@ -1268,7 +1273,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.70.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.71.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3593,6 +3598,12 @@ async function kzSubmit() {
   }
 }
 
+// 左の目次は、いま開いている問いが縦の真ん中にくるように自動でスクロールする（v0.71.0）
+function kzCenterToc(smooth) {
+  const tb = $('#kzToc'), on = tb && tb.querySelector('button.on'); if (!tb || !on) return;
+  const top = Math.max(0, on.offsetTop - (tb.clientHeight - on.offsetHeight) / 2);
+  if (smooth && tb.scrollTo) tb.scrollTo({ top: top, behavior: 'smooth' }); else tb.scrollTop = top;
+}
 function kzToc() {
   const z = S.kz, qs = z.qs;
   const nd = qs.filter(q => kzAnswered(q, z.ans[q.id])).length;
@@ -3697,7 +3708,7 @@ function kzBody(q) {
 
 function kzWire(q) {
   const z = S.kz, root = $('#v-entry');
-  const touch = () => { const t = $('#kzToc'); if (t) { t.innerHTML = kzToc(); kzWireToc(); } };
+  const touch = () => { const t = $('#kzToc'); if (t) { t.innerHTML = kzToc(); kzWireToc(); kzCenterToc(false); } };
   root.querySelectorAll('.kz-choice[data-val]').forEach(b => b.addEventListener('click', () => { // 合否ボタン（data-lok）は別の処理。ここに巻き込むと答えが消える（v0.58.1で修正）
     if (q.type === 'multi') { const s = new Set(z.ans[q.id]); s.has(b.dataset.val) ? s.delete(b.dataset.val) : s.add(b.dataset.val); z.ans[q.id] = [...s]; kzRender(); }
     else if (q.id === 'e_prob' && z.reQ) { z.ans[q.id] = b.dataset.val; if (/あり/.test(b.dataset.val)) { if (!Array.isArray(z.ans.e_re) || !z.ans.e_re.length) z.ans.e_re = kzDefault(z.reQ); kzRender(); kzSave(false); } else { z.ans.e_re = kzDefault(z.reQ); kzRender(); setTimeout(kzNext, 220); } } // あり→下に再対策を出す（自動で進まない）
@@ -3831,7 +3842,7 @@ function kzRender() {
   if (nm) qs.forEach(q => { if (q.type === 'why') { const t = nm + (q.kind === '流出' ? 'を見逃した' : 'が発生した'); if (z.ans[q.id][0] !== t) { if (z.ans[q.id].length) z.ans[q.id][0] = t; else z.ans[q.id].push(t); } } });
   const a1 = z.d.all[1] || {}, cu = a1.cust || [];
   const head = '<header class="kz-top"><span class="eb">' + esc(a1.kubun === 'クレーム' ? '客先クレーム（CC）　' : '') + esc(z.d.form.name) + '　' + esc(z.d.form.code) + '</span><div class="kz-tl"><span class="kz-no mono">' + esc(a1.ledger || '新規') + '</span><span><span class="kz-cu">' + esc(cu[0] || '') + '</span><span class="kz-pt">' + esc([cu[1], a1.name].filter(Boolean).join('　')) + '</span></span></div></header>' +
-    '<div class="kz-stages">' + z.d.stageNames.map((n, i) => [n, i]).filter(x => x[1] !== 1).map((x, k) => { const n = x[0], i = x[1]; return '<span class="' + (i + 1 === z.stage ? 'on' : i + 1 < z.stage ? 'past' : '') + '"><i class="nn">0' + (k + 1) + '</i>' + esc(n.replace(/^[①②③]\s*/, '')) + (i + 1 < z.stage ? '　承認済み' : i + 1 === z.stage ? '　記入中' : '') + '</span>'; }).join('') + '</div>' + // 恒久対策の完了確認は記入する問いがないので、バーには出さない（v0.63.0）
+    '<div class="kz-stages st2">' + z.d.stageNames.map((n, i) => [n, i]).filter(x => x[1] !== 1).map((x, k) => { const n = x[0], i = x[1]; return '<span class="' + (i + 1 === z.stage ? 'on' : i + 1 < z.stage ? 'past' : '') + '"><i class="nn">0' + (k + 1) + '</i>' + esc(n.replace(/^[①②③]\s*/, '')) + (i + 1 < z.stage ? '　承認済み' : i + 1 === z.stage ? '　記入中' : '') + '</span>'; }).join('') + '</div>' + // 恒久対策の完了確認は記入する問いがないので、バーには出さない（v0.63.0）
     (z.d.returnComment ? '<div class="alert" style="margin:0 0 16px"><b>差し戻されました：</b>' + esc(z.d.returnComment) + '</div>' : '');
   let card;
   if (z.idx >= qs.length) card = kzReview();
@@ -3845,7 +3856,7 @@ function kzRender() {
       '<button class="btn primary big" id="kzNext">' + (z.idx === qs.length - 1 ? '見直しへ' : '次へ') + '</button></div>';
   }
   $('#v-entry').innerHTML = head + '<div class="kz-wrap"><aside class="kz-toc" id="kzToc">' + kzToc() + '</aside><section class="kz-card">' + card + '</section></div>';
-  kzWireToc();
+  kzWireToc(); kzCenterToc(true);
   const bk = $('#kzBack'); if (bk) bk.addEventListener('click', () => { if (z.idx > 0) { z.idx--; kzRender(); } });
   if (z.idx >= qs.length) {
     $('#v-entry').querySelectorAll('.kz-review [data-go]').forEach(b => b.addEventListener('click', () => { z.idx = +b.dataset.go; kzRender(); }));
@@ -3876,18 +3887,18 @@ function kaizenStampsHtml(rec) {
   const cell = s => s ? dateStamp(s.info, s.date, 54) : '<div class="hanko"></div>';
   return '<div class="kz-stampsets">' + k.stageNames.map((n, i) => {
     const s = k.stages.find(x => x.no === i + 1);
-    return '<div class="kz-set"><div class="kz-set-t">' + esc(n) + (s ? '<small>' + esc(s.state) + '</small>' : '<small>まだ</small>') + '</div><div class="kz-set-row">' +
+    return '<div class="kz-set"><div class="kz-set-t">' + esc(String(n).replace(/^[①②③]\s*/, '')) + (s ? '<small>' + esc(s.state) + '</small>' : '<small>まだ</small>') + '</div><div class="kz-set-row">' +
       ['approver', 'checker', 'maker'].map((r, j) => '<div class="stamp">' + cell(s && s[r]) + '<span>' + ['承認', '確認', '作成'][j] + '</span></div>').join('') + '</div></div>';
   }).join('') + '</div>';
 }
 function kaizenViewHtml(rec) {
   const k = rec.kaizen, all = {};
   k.stages.forEach(s => { all[s.no] = s.answers; });
-  return k.stages.map(s => {
+  return k.stages.filter(s => !(s.no === 2 && !(k.def[1] || []).some(q => kzAnswered(q, s.answers[q.id])))).map(s => { // 記入する問いのない「恒久対策の完了確認」は、答えがなければ出さない（v0.71.0）
     const qs = k.def[s.no - 1];
     const secs = [...new Set(qs.map(q => q.sec))];
     const empty = !qs.some(q => kzAnswered(q, s.answers[q.id]));
-    return '<section class="kz-view"><h2>' + esc(s.name) + '<small>' + esc(s.state) + '</small></h2>' + (empty ? '<p class="hint">まだ記入されていません。</p>' :
+    return '<section class="kz-view"><h2>' + esc(String(s.name).replace(/^[①②③]\s*/, '')) + '<small>' + esc(s.state) + '</small></h2>' + (empty ? '<p class="hint">まだ記入されていません。</p>' :
       secs.map(sec => '<h3>' + esc(sec) + '</h3><dl class="kv">' + qs.filter(q => q.sec === sec).map(q => {
         const v = s.answers[q.id];
         let html;
