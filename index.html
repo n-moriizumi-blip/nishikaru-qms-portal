@@ -3763,7 +3763,7 @@ function kzBody(q) {
     }
     case 'done2': {
       const rows = Object.keys(st1.sys || {}).filter(k => st1.sys[k][0] === '要');
-      return '<div class="kz-sys">' + (rows.length ? rows.map((k, i) => st1.sys[k][3] === '有効性確認のあと' ? '<div class="kz-sys-row"><b>' + esc(k) + '</b><span>' + esc(st1.sys[k][1]) + '</span><span class="kz-unit">有効性確認のあとに行います。ここでは待たずに提出できます</span></div>' : '<div class="kz-sys-row"><b>' + esc(k) + '</b><span>' + esc(st1.sys[k][1]) + '</span><label>完了日 <input type="date" id="kzS' + i + '" data-k="' + esc(k) + '" value="' + esc(v[k] || '') + '"></label></div>').join('') : '<p>「要」の項目はありません。</p>') + '</div>';
+      return '<div class="kz-sys">' + (rows.length ? rows.map((k, i) => st1.sys[k][3] === '有効性確認のあと' ? '<div class="kz-sys-row"><b>' + esc(k) + '</b><span>' + esc(st1.sys[k][1]) + (st1.sys[k][2] ? '<small class="kz-sys-who">担当：' + esc(st1.sys[k][2]) + '</small>' : '') + '</span><span class="kz-unit">有効性確認のあとに行います。ここでは待たずに提出できます</span></div>' : '<div class="kz-sys-row"><b>' + esc(k) + '</b><span>' + esc(st1.sys[k][1]) + (st1.sys[k][2] ? '<small class="kz-sys-who">担当：' + esc(st1.sys[k][2]) + '</small>' : '') + '</span><label>完了日 <input type="date" id="kzS' + i + '" data-k="' + esc(k) + '" value="' + esc(v[k] || '') + '"></label></div>').join('') : '<p>「要」の項目はありません。</p>') + '</div>';
     }
   }
   return '';
