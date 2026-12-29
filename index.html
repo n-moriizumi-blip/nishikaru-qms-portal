@@ -1322,7 +1322,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.80.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.81.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1601,6 +1601,24 @@ async function boot(quiet) {
   // チャットの「議事録を見る」から（?kaigi=記録ID、v0.42.1）：最初の1回だけその議事録を開く
   if (!S.deepDone) { S.deepDone = true; try { const k = new URLSearchParams(location.search).get('kaigi'); if (k) { history.replaceState(null, '', location.pathname); openKaigi(k, 'home'); } } catch (e) {} }
 }
+/* ---- 見ている画面を、静かに最新にする（v0.81.0）：60秒ごと＋タブに戻ったとき。見えていないときと記入中は止める ---- */
+S.autoBusy = false;
+async function autoRefresh_() {
+  if (document.hidden || S.autoBusy || !S.boot) return;
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; // 入力の途中は入れ替えない
+  if (document.querySelector('.modal:not([hidden]), dialog[open]')) return;
+  S.autoBusy = true;
+  try {
+    const y = window.scrollY;
+    if (S.view === 'home') await boot(true);
+    else if (S.view === 'entry' && typeof renderMine === 'function') { S.mine = await api('getMine', S.asEmail); renderMine(); window.scrollTo(0, y); }
+    else if (S.view === 'fuguai' && S.fgIsList && typeof fgRenderList === 'function') { const d = await api('getFuguaiList', S.asEmail); if (S.view === 'fuguai' && S.fgIsList) { S.fg = Object.assign(S.fg || {}, { list: d }); fgRenderList(); window.scrollTo(0, y); } }
+  } catch (e) { /* 次の回に */ }
+  S.autoBusy = false;
+}
+setInterval(autoRefresh_, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoRefresh_(); });
 function renderTop() {
   const b = S.boot;
   $('#todayLabel').textContent = jpDate(b.today);
@@ -7450,6 +7468,7 @@ function fgTrack(cur, done) {
   let h = '<div class="fg-track">'; for (let i = 0; i < 6; i++) { if (i === 3) continue; h += '<div class="' + (done || i < cur ? 'd' : i === cur ? 'c' : '') + '"><span>' + nm[i] + '</span><i></i></div>'; } return h + '</div>';
 }
 function fgRenderList() {
+  S.fgIsList = true; // 自動更新の対象（一覧を出しているときだけ、v0.81.0）
   const d = S.fg.list, f = S.fg.filter || 'all', its = d.items;
   const n = k => its.filter(it => fgPass(it, k)).length;
   const shown = its.filter(it => fgPass(it, f));
@@ -7493,6 +7512,7 @@ async function openFuguaiStart() {
   try { d = await run('getFuguaiStart', S.asEmail); } catch (e) { return; }
   S.fg = Object.assign(S.fg || {}, { st: { groups: d.groups, resp: { prod: [d.me], ship: d.defaults.ship.slice(), qa: d.defaults.qa.slice(), mf: [], boss: d.defaults.boss.slice() }, working: false, test: d.test, ipro: {} } });
   fgRenderStart();
+  S.fgIsList = false;
   go('fuguai');
 }
 function fgRenderStart() {
@@ -7925,6 +7945,7 @@ async function openFuguai(id) {
     toast('PDFができました　<a href="' + esc(r.url) + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">開く ↗</a>');
     openFuguai(id);
   });
+  S.fgIsList = false;
   go('fuguai');
   $('#fgBack').addEventListener('click', () => openFuguaiList());
 }
