@@ -1246,7 +1246,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.67.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.68.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7282,7 +7282,7 @@ function fgRenderList() {
     (shown.length ? shown.map(it =>
       '<article class="fg-case' + (it.done ? ' done' : it.late ? ' late' : it.mine ? ' mine' : '') + '" data-fgid="' + esc(it.id) + '" role="button" tabindex="0"><div class="no">' + esc(it.no) + '<small>受付 ' + esc(fgMd(it.at)) + (it.test ? '　テスト' : '') + '</small></div>' +
       '<div class="who"><b>' + esc(it.cust) + '</b><small>' + esc(it.part) + '　' + esc(it.name) + '</small><div class="what">' + esc(it.what) + '（NG ' + esc(it.ng) + '個）</div></div>' +
-      '<div>' + fgTrack(it.stage, it.done) + '<div style="font-size:13px"><b>' + esc(it.done ? '完了' : it.stageLabel) + '</b>　<span style="color:var(--muted)">' + (it.turn.length ? esc(it.turnBy || (it.turnLabel + ' ' + it.turn.join('・'))) : '') + '</span></div></div>' +
+      '<div>' + fgTrack(it.stage, it.done) + '<div style="font-size:13px"><b>' + esc(it.done ? '完了' : it.stageLabel) + (it.round > 1 && !it.done ? '（やり直し' + it.round + '回目）' : '') + '</b>　<span style="color:var(--muted)">' + (it.turn.length ? esc(it.turnBy || (it.turnLabel + ' ' + it.turn.join('・'))) : '') + '</span></div></div>' +
       '<div class="fg-due">' + fgDueHtml(it) + '</div></article>').join('')
       : '<p class="empty" style="padding:24px;margin:0">' + (its.length ? 'この絞り込みに当てはまる案件はありません。' : 'まだ案件はありません。「＋ クレームを受付する」から入れます。') + '</p>');
   go('fuguai');
@@ -7659,7 +7659,7 @@ async function openFuguai(id) {
   const trail = '<div class="fg-trail">' + stepNames.map((n, i) => i === 3 ? '' : '<div class="' + (v.done || i < v.stage ? 'd' : i === v.stage ? 'c' : '') + '"><span class="n">' + (i > 3 ? i : i + 1) + ' ' + n + '</span>' + (i === 0 ? esc(fgMd(v.at)) : stepSub[i]) + '</div>').join('') + '</div>';
   const turnNames = v.turn.length ? '（' + esc(v.turnBy || (v.turnLabel + ' ' + v.turn.join('・'))) + '）' : '';
   const turn = v.done ? '<div class="fg-turn done"><div><small>この案件は</small><b>完了しました</b></div></div>'
-    : '<div class="fg-turn' + (v.late ? ' late' : '') + '"><div><small>' + (v.mine && !v.wait ? '現在、対応をお願いします' : '現在の対応') + '</small><b>' + esc(v.stageLabel) + (v.wait ? '　次回加工待ち（' + v.lots.done + '／' + v.lots.need + 'ロット完了）' : '') + turnNames + '</b></div>' +
+    : '<div class="fg-turn' + (v.late ? ' late' : '') + '"><div><small>' + (v.mine && !v.wait ? '現在、対応をお願いします' : '現在の対応') + '</small><b>' + esc(v.stageLabel) + (v.round > 1 ? '（やり直し' + v.round + '回目）' : '') + (v.wait ? '　次回加工待ち（' + v.lots.done + '／' + v.lots.need + 'ロット完了）' : '') + turnNames + '</b></div>' +
       (v.due ? '<div class="dl"><small>期限 ' + esc(fgMd(v.due)) + '</small><b>' + (v.late ? Math.abs(v.left) + '営業日 超過' : v.left === 0 ? '今日が期限' : 'あと ' + v.left + '営業日') + '</b></div>' : '') + '</div>';
   const rv = (cls, label, a) => '<div class="fg-rv ' + cls + '"><b>' + label + '</b><span>' + ((a || []).length ? a.map(n => '<span class="fg-nt ' + (!v.done && (v.turnRoles || []).indexOf(cls.slice(2)) >= 0 ? 'hot' : 'plain') + '">' + esc(n) + '</span>').join('') : '―') + '</span></div>';
   const ipTag = '<span class="fg-ip" style="margin-left:6px">I-PRO</span>';
@@ -7680,6 +7680,7 @@ async function openFuguai(id) {
   const ipBox = '<section class="fg-box"><h2>I-Proから入った内容<small>台帳に入ります</small></h2><dl class="fg-kv2"><dt>加工者</dt><dd>' + dash(ip.worker) + (ip.worker ? ipTag : '') + '</dd><dt>機械</dt><dd>' + dash(((ip.machine || '') + (ip.machineNo ? '　' + ip.machineNo : '')).trim()) + (ip.machine ? ipTag : '') + '</dd><dt>検査員</dt><dd>' + dash(ip.inspector) + (ip.inspector ? ipTag : '') + '</dd><dt>単価</dt><dd>' + (ip.unit ? esc(Number(ip.unit).toLocaleString()) + ipTag : '―') + '</dd><dt>台帳</dt><dd>' + (d.ledgerRow ? (d.test ? '(テスト)CC台帳 ' : '台帳 ') + d.ledgerRow + '行目' : '―') + '</dd></dl></section>';
   // 経過の記録（新しい順）：計画書の提出・確認・承認・差し戻し → 初動対応 → 受付 → 台帳（v0.58.1）
   const kzLine = l => {
+    const rm = String(l.op).match(/：やり直し（(.+)）/); if (rm) return '有効性確認で問題・再発があったため、やり直し（' + esc(rm[1]) + '）を始めました。' + (l.comment ? esc(l.comment) : '');
     const lm = String(l.op).match(/：ロット記録（(.+)）/); if (lm) return '有効性確認：' + esc(lm[1]) + 'を記録しました' + (l.name ? '（' + esc(l.name) + '）' : '') + '。' + (l.comment ? esc(l.comment) : ''); // ロットを記録するたびに1行（v0.66.0）
     const m = String(l.op).match(/：(提出|確認|承認|差し戻し)（(.+)）/); if (!m) return '';
     const what = m[2] === '計画' ? '不適合改善計画書' : '不適合改善計画書の' + m[2], who = l.name ? '（' + esc(l.name) + '）' : '';
