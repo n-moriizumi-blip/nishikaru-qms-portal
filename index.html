@@ -1316,7 +1316,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.79.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.79.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3595,6 +3595,8 @@ async function openKaizen(formNo, recordId) {
   // 初動対応から自動で入った「不具合の名称」は、一度は本人が見て直せるように、最初にここから開く（v0.74.1）
   const ni = qs.findIndex(q => q.id === 'name');
   if (d.stage === 1 && ni >= 0 && !ans._nameOk && (first < 0 || ni < first)) first = ni;
+  // 文書・教育への反映は、案件画面で入れた完了日を写して、必ず一度は見てから進む（v0.79.3）
+  if (d.stage === 3) { const si = qs.findIndex(q => q.id === 'c_sys'); if (si >= 0) { const m = d.afterDone || {}; ans.c_sys = ans.c_sys || {}; Object.keys(m).forEach(k => { if (!ans.c_sys[k]) ans.c_sys[k] = m[k]; }); if (!ans._sysSeen && (first < 0 || si < first)) first = si; } }
   S.kz = { d: d, formNo: formNo, recordId: d.recordId, stage: d.stage, reQ: reQ, qs: qs, ans: ans, idx: first < 0 ? qs.length : first, inFlight: null, pending: false, savedAt: '', saveMsg: '', saveNg: false };
   kzRender();
   go('entry');
@@ -3972,6 +3974,7 @@ function kzNext() {
   const z = S.kz, q = z.qs[z.idx];
   if (q && q.req && !kzAnswered(q, z.ans[q.id])) { toast(kzNeedMsg(q, z.ans[q.id]), true); return; }
   if (q && q.id === 'name') z.ans._nameOk = true;
+  if (q && q.id === 'c_sys') z.ans._sysSeen = true;
   z.idx++; kzSave(false); kzRender(); window.scrollTo(0, 0);
 }
 
