@@ -1322,7 +1322,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.79.6" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.80.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3582,6 +3582,7 @@ async function openKaizen(formNo, recordId) {
   let qs = d.def[d.stage - 1], reQ = null;
   if (d.stage === 3) { const sy = ((d.all && d.all[1]) || {}).sys || {}; if (!Object.keys(sy).some(k => sy[k] && sy[k][0] === '要')) qs = qs.filter(q => q.id !== 'c_sys'); } // 計画で文書・教育を「要」にした項目がなければ、反映の問いは出さない（v0.64.0）
   const ans = d.all[d.stage] || {};
+  if (d.stage === 3) { const ky = ((d.all && d.all[1]) || {}).k_y || []; if (ky.some(r => r && String(r.t || '').trim())) qs = qs.map(q => q.id === 'yoko' ? Object.assign({}, q, { req: true }) : q); } // 水平展開があれば必須（v0.80.0）
   qs.forEach(q => { if (ans[q.id] === undefined) ans[q.id] = d.stage === 3 && d.all && d.all[2] && d.all[2][q.id] !== undefined ? d.all[2][q.id] : kzDefault(q); }); // 昔の案件は、恒久対策の完了確認の答えが段階2にある
   if (d.stage === 3) { reQ = qs.find(q => q.id === 'e_re') || null; if (reQ) qs = qs.filter(q => q.id !== 'e_re'); } // 再対策は、問題・再発ありを選んだ画面の下に出す（v0.70.0）
   if (!Array.isArray(ans.why_tanto)) ans.why_tanto = ['', ''];
