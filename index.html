@@ -1144,8 +1144,10 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-rv-num{display:flex;align-items:baseline;gap:4px;font-family:var(--f-mono)}.kz-rv-num b{font-size:40px;line-height:1}.kz-rv-num span{font-size:14px;opacity:.85}
 .kz-rv-msg b{display:block;font-size:16px}.kz-rv-msg b.ng{color:#FFD3C9}.kz-rv-msg small{display:block;font-size:13px;opacity:.9;margin-top:2px}
 .kz-rv-sec{margin-top:18px;border:1px solid var(--line);background:var(--surface)}
-.kz-rv-sec h3{display:flex;align-items:baseline;gap:10px;margin:0;padding:9px 14px;background:#E6EBEF;font-family:var(--f-display);font-size:16px;border-bottom:1px solid #C7D0D7}
-.kz-rv-sec h3 b{font-family:var(--f-mono);font-size:13px;color:var(--shu)}.kz-rv-sec h3 em{margin-left:auto;font-style:normal;font-size:12px;color:var(--muted)}
+.kz-rv-sec h3{display:flex;align-items:baseline;gap:10px;margin:0;padding:9px 14px;background:var(--ai);color:#fff;font-family:var(--f-display);font-size:16px}
+.kz-rv-sec h3 b{font-family:var(--f-mono);font-size:13px;color:#FFD3C9}.kz-rv-sec h3 em{margin-left:auto;font-style:normal;font-size:12px;color:#C9D6E4}
+.kz-re{margin-top:24px;padding-top:18px;border-top:2px dashed var(--shu)}
+.kz-view h3{background:var(--ai);color:#fff;padding:7px 12px;margin:18px 0 0;font-size:15px}
 .kz-rv-row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) auto;gap:6px 16px;align-items:start;padding:10px 14px 10px 11px;border-left:4px solid var(--ok);border-bottom:1px solid #E4E8EA}
 .kz-rv-row:nth-of-type(even){background:#F4F7F9}.kz-rv-row:last-child{border-bottom:0}
 .kz-rv-row.ng{border-left-color:var(--shu);background:var(--shu-soft)}.kz-rv-row.no{border-left-color:#B8C0C6}
@@ -1266,7 +1268,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.69.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.70.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3515,10 +3517,11 @@ function kzDefault(q) {
 
 async function openKaizen(formNo, recordId) {
   let d; try { d = await run('getKaizen', formNo, recordId, S.asEmail); } catch (e) { return; }
-  let qs = d.def[d.stage - 1];
+  let qs = d.def[d.stage - 1], reQ = null;
   if (d.stage === 3) { const sy = ((d.all && d.all[1]) || {}).sys || {}; if (!Object.keys(sy).some(k => sy[k] && sy[k][0] === '要')) qs = qs.filter(q => q.id !== 'c_sys'); } // 計画で文書・教育を「要」にした項目がなければ、反映の問いは出さない（v0.64.0）
   const ans = d.all[d.stage] || {};
   qs.forEach(q => { if (ans[q.id] === undefined) ans[q.id] = d.stage === 3 && d.all && d.all[2] && d.all[2][q.id] !== undefined ? d.all[2][q.id] : kzDefault(q); }); // 昔の案件は、恒久対策の完了確認の答えが段階2にある
+  if (d.stage === 3) { reQ = qs.find(q => q.id === 'e_re') || null; if (reQ) qs = qs.filter(q => q.id !== 'e_re'); } // 再対策は、問題・再発ありを選んだ画面の下に出す（v0.70.0）
   if (!Array.isArray(ans.why_tanto)) ans.why_tanto = ['', ''];
   if (d.stage === 1 && !ans.e_n) ans.e_n = '3'; // ロット数の標準は3
   if (d.stage === 3 && Array.isArray(ans.e_lots)) { // 計画で決めたロット数ぶんの行を最初から出し、確認内容に恒久対策を入れる（v0.58.0）
@@ -3528,7 +3531,7 @@ async function openKaizen(formNo, recordId) {
   }
   qs.forEach(q => { if (q.type === 'photo') ans[q.id] = (ans[q.id] || []).map(p => Object.assign({ fileId: p.id, mime: 'image/jpeg' }, p)); });
   const first = qs.findIndex(q => q.req && !kzAnswered(q, ans[q.id]));
-  S.kz = { d: d, formNo: formNo, recordId: d.recordId, stage: d.stage, qs: qs, ans: ans, idx: first < 0 ? qs.length : first, inFlight: null, pending: false, savedAt: '', saveMsg: '', saveNg: false };
+  S.kz = { d: d, formNo: formNo, recordId: d.recordId, stage: d.stage, reQ: reQ, qs: qs, ans: ans, idx: first < 0 ? qs.length : first, inFlight: null, pending: false, savedAt: '', saveMsg: '', saveNg: false };
   kzRender();
   go('entry');
 }
@@ -3630,11 +3633,13 @@ function kzGuide(q) {
 }
 function kzPhotoUrl(id) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400'; }
 
+// 問題・再発ありを選んでいるとき、その問いの下に再対策を出す
+function kzReOn(q) { const z = S.kz; return !!(z.reQ && q.id === 'e_prob' && /あり/.test(String(z.ans.e_prob || ''))); }
 function kzBody(q) {
   const z = S.kz, v = z.ans[q.id], people = z.d.people;
   const st1 = z.d.all[1] || {};
   switch (q.type) {
-    case 'choice': return '<div class="kz-choices">' + q.opts.map(o => { const val = Array.isArray(o) ? o[0] : o, sub = Array.isArray(o) ? o[1] : ''; return '<button class="kz-choice" data-val="' + esc(val) + '" aria-pressed="' + (v === val) + '">' + esc(val) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+    case 'choice': return '<div class="kz-choices">' + q.opts.map(o => { const val = Array.isArray(o) ? o[0] : o, sub = Array.isArray(o) ? o[1] : ''; return '<button class="kz-choice" data-val="' + esc(val) + '" aria-pressed="' + (v === val) + '">' + esc(val) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>'; }).join('') + '</div>' + (kzReOn(q) ? '<div class="kz-re"><div class="kz-lbl">問題・再発があった場合の再対策は？<small>期限が決まっていないときは「次回加工時」を選びます</small></div>' + kzPlanHtml(z.ans.e_re, people, true) + '</div>' : '');
     case 'multi': return '<div class="kz-choices">' + q.opts.map(o => '<button class="kz-choice multi" data-val="' + esc(o) + '" aria-pressed="' + (v.indexOf(o) >= 0) + '">' + esc(o) + '</button>').join('') + '</div>';
     case 'text': return '<input class="kz-inp" id="kzIn" value="' + esc(v) + '" placeholder="' + esc(q.ph || '') + '">';
     case 'date': return '<input class="kz-inp" id="kzIn" type="date" value="' + esc(v) + '" style="max-width:260px">';
@@ -3695,6 +3700,7 @@ function kzWire(q) {
   const touch = () => { const t = $('#kzToc'); if (t) { t.innerHTML = kzToc(); kzWireToc(); } };
   root.querySelectorAll('.kz-choice[data-val]').forEach(b => b.addEventListener('click', () => { // 合否ボタン（data-lok）は別の処理。ここに巻き込むと答えが消える（v0.58.1で修正）
     if (q.type === 'multi') { const s = new Set(z.ans[q.id]); s.has(b.dataset.val) ? s.delete(b.dataset.val) : s.add(b.dataset.val); z.ans[q.id] = [...s]; kzRender(); }
+    else if (q.id === 'e_prob' && z.reQ) { z.ans[q.id] = b.dataset.val; if (/あり/.test(b.dataset.val)) { if (!Array.isArray(z.ans.e_re) || !z.ans.e_re.length) z.ans.e_re = kzDefault(z.reQ); kzRender(); kzSave(false); } else { z.ans.e_re = kzDefault(z.reQ); kzRender(); setTimeout(kzNext, 220); } } // あり→下に再対策を出す（自動で進まない）
     else { z.ans[q.id] = b.dataset.val; kzRender(); setTimeout(kzNext, 220); }
   }));
   const one = $('#kzIn'); if (one) one.addEventListener('input', e => { z.ans[q.id] = e.target.value; touch(); });
@@ -3722,12 +3728,14 @@ function kzWire(q) {
     const un = $('#kzUndo'); if (un) un.addEventListener('click', () => { const last = arr.pop(); kzRender(); const w = $('#kzWhy'); if (w) { w.value = last; w.focus(); } });
     const wi = $('#kzWhy'); if (wi) wi.focus();
   }
-  if (q.type === 'plan') {
-    root.querySelectorAll('.kz-plan [data-k]').forEach(el => el.addEventListener('input', e => { z.ans[q.id][+e.target.dataset.i][e.target.dataset.k] = e.target.value; touch(); }));
-    root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { z.ans[q.id].splice(+b.dataset.del, 1); if (!z.ans[q.id].length) z.ans[q.id].push({ t: '', p: '', d: '' }); kzRender(); }));
-    $('#kzAddRow').addEventListener('click', () => { z.ans[q.id].push({ t: '', p: '', d: '' }); kzRender(); });
-    root.querySelectorAll('[data-nx]').forEach(b => b.addEventListener('click', () => { const r = z.ans[q.id][+b.dataset.nx]; r.d = r.d === '次回加工時' ? '' : '次回加工時'; kzRender(); kzSave(false); })); // 次回加工時（日付は決まっていない）
-  }
+  const bindPlan = qid => {
+    root.querySelectorAll('.kz-plan [data-k]').forEach(el => el.addEventListener('input', e => { z.ans[qid][+e.target.dataset.i][e.target.dataset.k] = e.target.value; touch(); }));
+    root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { z.ans[qid].splice(+b.dataset.del, 1); if (!z.ans[qid].length) z.ans[qid].push({ t: '', p: '', d: '' }); kzRender(); }));
+    $('#kzAddRow').addEventListener('click', () => { z.ans[qid].push({ t: '', p: '', d: '' }); kzRender(); });
+    root.querySelectorAll('[data-nx]').forEach(b => b.addEventListener('click', () => { const r = z.ans[qid][+b.dataset.nx]; r.d = r.d === '次回加工時' ? '' : '次回加工時'; kzRender(); kzSave(false); })); // 次回加工時（日付は決まっていない）
+  };
+  if (q.type === 'plan') bindPlan(q.id);
+  if (kzReOn(q)) bindPlan('e_re');
   if (q.type === 'sys') {
     const row = i => { const k = q.items[i]; if (!z.ans[q.id][k]) z.ans[q.id][k] = ['', '', '', '']; while (z.ans[q.id][k].length < 4) z.ans[q.id][k].push(''); return z.ans[q.id][k]; };
     root.querySelectorAll('.kz-yn button').forEach(b => b.addEventListener('click', () => { row(+b.dataset.i)[0] = b.dataset.v; kzRender(); }));
@@ -3795,6 +3803,7 @@ function kzValText(q, v, all) {
 function kzReview() {
   const z = S.kz, qs = z.qs, secs = [...new Set(qs.map(q => q.sec))];
   const missing = qs.filter(q => q.req && !kzAnswered(q, z.ans[q.id]));
+  const reNeed = !!(z.reQ && /あり/.test(String(z.ans.e_prob || '')) && !kzAnswered(z.reQ, z.ans.e_re)); if (reNeed) missing.push({ q: '再対策' }); // 問題・再発ありなら、再対策が要る
   const stageName = String(z.d.stageNames[z.stage - 1]).replace(/^[①②③]\s*/, '');
   const total = qs.length, filled = qs.filter(q => kzValText(q, z.ans[q.id], z.d.all) != null).length;
   const sum = '<div class="kz-rv-sum"><div class="kz-rv-num"><b>' + filled + '</b><span>／' + total + '問</span></div><div class="kz-rv-msg">' +
@@ -3803,7 +3812,8 @@ function kzReview() {
     const list = qs.map((q, i) => ({ q, i })).filter(x => x.q.sec === s);
     const n = list.filter(x => kzValText(x.q, z.ans[x.q.id], z.d.all) != null).length;
     return '<section class="kz-rv-sec"><h3><b>' + String(si + 1).padStart(2, '0') + '</b>' + esc(String(s).replace(/^\d+\.\s*/, '')) + '<em>' + n + '／' + list.length + '</em></h3>' + list.map(({ q, i }) => {
-      const t = kzValText(q, z.ans[q.id], z.d.all), none = t == null;
+      let t = kzValText(q, z.ans[q.id], z.d.all); const none = t == null;
+      if (!none && q.id === 'e_prob' && z.reQ && /あり/.test(String(z.ans.e_prob || ''))) { const rt = kzValText(z.reQ, z.ans.e_re, z.d.all); t = t + '\n再対策：' + (rt == null ? '（未記入）' : rt); }
       return '<div class="kz-rv-row ' + (none ? (q.req ? 'ng' : 'no') : 'ok') + '"><div class="kz-rv-q">' + esc(q.q.replace(/[？?].*$/, '').replace(/^なぜなぜ分析：/, '')) + '</div><div class="kz-rv-a">' +
         (none ? '<span class="kz-rv-pill' + (q.req ? ' req' : '') + '">' + (q.req ? '未回答（必須）' : '未回答') + '</span>' : linkText(t).replace(/<br>/g, '\n')) + '</div><button type="button" class="kz-rv-fix" data-go="' + i + '">' + (none ? '答える' : '直す') + '</button></div>';
     }).join('') + '</section>';
