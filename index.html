@@ -408,6 +408,7 @@ textarea.kz-inp{max-width:none;min-height:150px;font-size:16px;line-height:1.7}
 .kz-thumb .kz-del{position:absolute;top:2px;right:2px;background:var(--surface);border-radius:50%;width:22px;height:22px;padding:0;line-height:22px}
 .kz-nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
 .kz-nav .btn[disabled]{opacity:.4;cursor:default}
+.kz-nav #kzNext,.kz-nav #kzSubmit{flex:0 0 auto;width:auto;min-width:150px}.kz-body #kzBtn,#kzBtn{width:auto;min-width:220px;max-width:100%}
 .kz-review h3{font-family:var(--f-display);font-size:17px;margin:20px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--ink)}
 .kz-review dl{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) auto;gap:6px 14px;margin:0}
 .kz-review dt{color:var(--muted);font-size:14px}
@@ -1207,7 +1208,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.65.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.65.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
