@@ -1330,7 +1330,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.87.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.87.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -6147,7 +6147,7 @@ function qpGantt(rows, occ, d, showZ, showY, showO, cc) {
         const what = i === 3 && c.wait ? '次回の加工を待つ' : QP_CC_STG[i][3];
         const gst = t === '実施済み' ? '<span class="gst ok">✔ ' + (s[1] ? qpMd(s[1]) + ' 実施' : '実施') + '</span>' : t === '遅れ' ? '<span class="gst late">' + qpMd(s[0]) + ' 期限（' + (-qpDays(today, s[0])) + '日遅れ）</span>' : t === '次回加工待ち' ? '<span class="gst wt">次回加工待ち（見張り中）</span>' : s[0] ? '<span class="gst none">' + qpMd(s[0]) + ' 期限</span>' : '';
         const started = s[0] || s[1] || c.done || i === 0 || c.st[i - 1][1];
-        h += cell(rr, 2, 'qp-glab' + (top ? ' gtop' : ''), '<span class="qp-k ' + QP_CC_STG[i][1] + '">' + QP_CC_STG[i][0] + '</span> ' + (started ? what : '<span style="color:var(--muted)">まだ始まっていません</span>') + gst, ' tabindex="0" data-cc="' + esc(c.id) + '" title="' + esc(c.no + '　' + c.cust + ' ' + c.part) + '"');
+        h += cell(rr, 2, 'qp-glab' + (top ? ' gtop' : ''), '<span class="qp-k ' + QP_CC_STG[i][1] + '">' + QP_CC_STG[i][0] + '</span> ' + (started ? what : '<span style="color:var(--muted)">まだ始まっていません</span>') + (started && !c.done && i === tp && c.who ? '<small>' + esc(c.who) + '</small>' : '') + gst, ' tabindex="0" data-cc="' + esc(c.id) + '" title="' + esc(c.no + '　' + c.cust + ' ' + c.part) + '"');
         h += months(rr, j => {
           let x = '';
           if (from >= 0 && j >= Math.min(from, to) && j <= to) x += '<span class="qp-bar ' + (t === '次回加工待ち' ? 'wait' : 'cc' + (t === '遅れ' ? ' late' : t === '実施済み' ? ' done' : '')) + '" style="' + (j === Math.min(from, to) ? 'left:5px;' : '') + (j === to ? 'right:5px;' : '') + '"></span>';
