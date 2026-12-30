@@ -1115,6 +1115,7 @@ a.lnk:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 .kz-lot .kz-lw{font-size:14px;font-weight:700;letter-spacing:.08em;padding:11px 0}
 .kz-lot .kz-lt{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.1em;padding:2px 8px;border:1px solid rgba(255,255,255,.7);border-radius:2px}.kz-lot .kz-lt.add{border-style:dashed}
 .kz-lot .kz-ls{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;letter-spacing:.06em;opacity:.9}
+.kz-lot.lot-miss .kz-ls{color:var(--shu);opacity:1}
 .kz-lot label{display:grid;gap:4px;font-size:13px;font-weight:700}.kz-lot .wide{grid-column:1/-1}.kz-lot .w2{grid-column:span 2}
 .kz-lot .kz-del{position:static;color:#fff;border-color:rgba(255,255,255,.6);background:transparent}
 .kz-choices{gap:0;display:flex;flex-wrap:wrap}
@@ -1330,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.87.5" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.88.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3576,6 +3577,10 @@ function kzLotNeed() { const a1 = (S.kz && S.kz.d && S.kz.d.all && S.kz.d.all[1]
 function kzLotWhat(a1) { const f = rows => (rows || []).filter(r => r && String(r.t || '').trim()).map(r => String(r.t).trim()).join('／'); return [f(a1.k_h), f(a1.k_r)]; }
 // ロット1行が済んだか：書いてある欄（発生・流出）は、それぞれに合否が要る（v0.76.0）
 const kzLotDone_ = r => { const a = !!(r && String(r.what || '').trim()), b = !!(r && String(r.whatR || '').trim()); return (a || b) && (!a || !!r.ok) && (!b || !!r.okR); };
+const kzLotMiss_ = r => { const m = []; if (!String((r && r.no) || '').trim()) m.push('製造番号'); if (!(r && r.worker)) m.push('加工者'); if (!(r && r.insp)) m.push('検査員'); return m; };
+const kzLotFull_ = r => kzLotDone_(r) && !kzLotMiss_(r).length;
+const kzLotTag_ = r => !kzLotDone_(r) ? '未入力' : kzLotMiss_(r).length ? '要入力：' + kzLotMiss_(r).join('・') : (kzLotJudge_(r) === '否' ? '不合格' : '合格');
+function kzLotChip_(i) { const q = S.kz && S.kz.ans && S.kz.ans.e_lots, box = document.querySelectorAll('.kz-lots .kz-lot')[i]; if (!q || !box) return; const r = q[i], em = box.querySelector('.kz-ls'); if (em) em.textContent = kzLotTag_(r); box.classList.toggle('lot-miss', kzLotDone_(r) && !!kzLotMiss_(r).length); const b = document.querySelector('.kz-lotpg b'); if (b) b.textContent = q.slice(0, kzLotNeed()).filter(x => kzLotFull_(x)).length + '／' + kzLotNeed() + ' ロット完了'; }
 const kzLotJudge_ = r => r && (r.ok === '否' || r.okR === '否') ? '否' : kzLotDone_(r) ? '合' : '';
 const kzHas_ = r => !!(r && (String(r.what || '').trim() || String(r.whatR || '').trim()));
 // 画面の真ん中に出す案内（見落としやすい下の通知の代わり）。押すか、5秒で消える
@@ -3642,7 +3647,7 @@ function kzAnswered(q, v) {
     case 'pair': case 'pairArea': case 'nums': case 'pairPeople': return !!(v[0] && v[1]);
     case 'multi': case 'photo': return v.length > 0;
     case 'btn': return !!(v && v.at);
-    case 'lots': { const need = kzLotNeed(); return Array.isArray(v) && v.length >= need && v.slice(0, need).every(r => kzLotDone_(r)); }
+    case 'lots': { const need = kzLotNeed(); return Array.isArray(v) && v.length >= need && v.slice(0, need).every(r => kzLotFull_(r)); }
     case 'why': return v.length >= 4 && (q.tanto === undefined || !S.kz || !S.kz.ans.why_tanto || !!S.kz.ans.why_tanto[q.tanto]);
     case 'plan': return v.some(r => r && String(r.t || '').trim()) && (!q.nx || v.filter(r => r && String(r.t || '').trim()).every(r => String(r.d || '').trim()));
     case 'm4': return Object.keys(v).some(k => v[k]);
@@ -3770,7 +3775,7 @@ function kzBody(q) {
     case 'btn': return (q.id === 'yoko' ? kzYokoBlock(z) : '') + (v && v.at ? '<p class="kz-done">✔ ' + esc(q.btn) + '：' + esc(v.by) + '　' + esc(fmtDates(v.at)) + '</p><button type="button" class="linkbtn" id="kzBtnUndo">取り消す</button>' :
       (q.id === 'zumen' && z.d.fgId ? '<div class="kz-pdfrow"><b>貼り付ける連絡票のPDF</b>' + (z.d.pdfUrl ? '<a href="' + esc(z.d.pdfUrl) + '" target="_blank" rel="noopener">最後に作ったPDFを開く ↗</a>' : '<small>まだ作っていません</small>') + '<button type="button" class="btn" id="kzPdfMake">' + (z.d.pdfUrl ? '作り直して開く' : '作って開く') + '</button></div>' : '') +
       '<button type="button" class="btn primary big" id="kzBtn">' + esc(q.btn) + '</button><p class="kz-unit" style="margin-top:8px">押した日が、台帳の記録として残ります。</p>');
-    case 'lots': return '<p class="kz-lotpg"><b>' + v.slice(0, kzLotNeed()).filter(r => kzLotDone_(r)).length + '／' + kzLotNeed() + ' ロット完了</b>　次の加工を待っているロットは、空のまま保存して構いません。加工が始まったら、続きを入れてください。</p><div class="kz-lots">' + v.map((r, i) => '<div class="kz-lot' + (kzLotJudge_(r) === '合' ? ' lot-ok' : kzLotJudge_(r) === '否' ? ' lot-ng' : '') + '"><div class="kz-lh"><b class="kz-ln">' + (i + 1) + '</b><span class="kz-lw">ロット目</span><i class="kz-lt' + (i < kzLotNeed() ? '' : ' add') + '">' + (i < kzLotNeed() ? '必須' : '追加') + '</i><em class="kz-ls">' + (kzLotJudge_(r) === '合' ? '合格' : kzLotJudge_(r) === '否' ? '不合格' : '未入力') + '</em>' +
+    case 'lots': return '<p class="kz-lotpg"><b>' + v.slice(0, kzLotNeed()).filter(r => kzLotFull_(r)).length + '／' + kzLotNeed() + ' ロット完了</b>　次の加工を待っているロットは、空のまま保存して構いません。加工が始まったら、続きを入れてください。合否を入れたロットは、製造番号・加工者・検査員も必須です。</p><div class="kz-lots">' + v.map((r, i) => '<div class="kz-lot' + (kzLotDone_(r) && kzLotMiss_(r).length ? ' lot-miss' : kzLotJudge_(r) === '合' ? ' lot-ok' : kzLotJudge_(r) === '否' ? ' lot-ng' : '') + '"><div class="kz-lh"><b class="kz-ln">' + (i + 1) + '</b><span class="kz-lw">ロット目</span><i class="kz-lt' + (i < kzLotNeed() ? '' : ' add') + '">' + (i < kzLotNeed() ? '必須' : '追加') + '</i><em class="kz-ls">' + kzLotTag_(r) + '</em>' +
       (i >= kzLotNeed() ? '<button type="button" class="kz-del" data-ldel="' + i + '" aria-label="このロットを消す">✕</button>' : '') + '</div>' +
       '<label class="w2">製造番号<span class="kz-row"><input class="kz-inp mono" data-lk="no" data-i="' + i + '" value="' + esc(r.no) + '" placeholder="例：H261100140" style="max-width:240px"><button type="button" class="btn" data-lqr="' + i + '">QRを読む</button><button type="button" class="btn" data-lip="' + i + '">I-Proから入れる</button></span></label>' +
       '<label>確認日<input class="kz-inp" type="date" data-lk="date" data-i="' + i + '" value="' + esc(r.date) + '" style="max-width:200px"></label>' +
@@ -3869,9 +3874,9 @@ function kzWire(q) {
     const u = $('#kzBtnUndo'); if (u) u.addEventListener('click', () => { z.ans[q.id] = ''; kzRender(); kzSave(false); });
   }
   if (q.type === 'lots') {
-    root.querySelectorAll('[data-lk]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', e => { z.ans[q.id][+e.target.dataset.i][e.target.dataset.lk] = e.target.value; touch(); }));
+    root.querySelectorAll('[data-lk]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', e => { z.ans[q.id][+e.target.dataset.i][e.target.dataset.lk] = e.target.value; touch(); kzLotChip_(+e.target.dataset.i); }));
     root.querySelectorAll('[data-lok]').forEach(b => b.addEventListener('click', () => { const r = z.ans[q.id][+b.dataset.lok]; const fl = b.dataset.f || 'ok'; r[fl] = r[fl] === b.dataset.v ? '' : b.dataset.v; kzRender(); kzSave(false);
-      if (kzLotDone_(r)) { const need = kzLotNeed(), dn = z.ans[q.id].slice(0, need).filter(x => kzLotDone_(x)).length; kzCenterMsg(dn >= need ? 'すべてのロットがそろいました' : (+b.dataset.lok + 1) + 'ロット目を記録しました', dn >= need ? '「次へ」から提出できます。' : '次は ' + (dn + 1) + 'ロット目です。次の加工が予定に入ったら、続きを入れてください。'); } }));
+      if (kzLotFull_(r)) { const need = kzLotNeed(), dn = z.ans[q.id].slice(0, need).filter(x => kzLotFull_(x)).length; kzCenterMsg(dn >= need ? 'すべてのロットがそろいました' : (+b.dataset.lok + 1) + 'ロット目を記録しました', dn >= need ? '「次へ」から提出できます。' : '次は ' + (dn + 1) + 'ロット目です。次の加工が予定に入ったら、続きを入れてください。'); } }));
     root.querySelectorAll('[data-ldel]').forEach(b => b.addEventListener('click', () => { z.ans[q.id].splice(+b.dataset.ldel, 1); kzRender(); kzSave(false); }));
     const ad = $('#kzLotAdd'); if (ad) ad.addEventListener('click', () => { z.ans[q.id].push(kzLotNew()); kzRender(); });
     const lookup = async i => {
@@ -7559,6 +7564,8 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-f input,.fg-f textarea,.fg-f select,.fg-mfg input{border:1.5px solid #8A96A0;background:#EDF0F3;border-radius:3px}
 .fg-f input:focus,.fg-f textarea:focus,.fg-f select:focus,.fg-mfg input:focus,.fg-ipc input:focus{background:#fff;border-color:var(--ai)}
 .fg-f input.auto{background:#FFF6DC;border-color:#D9A40F}
+.fg-search{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:11px 14px;margin:0 0 12px;border:1.5px solid #8A96A0;background:#EDF0F3;border-radius:3px}
+.fg-search:focus{background:#fff;border-color:var(--ai);outline:3px solid var(--ai-soft)}
 .fg-f2 input,.fg-f2 textarea,.fg-f2 select,.fg-chk .nums input,input[data-aft],input[data-afdt]{border:1.5px solid #8A96A0;background:#EDF0F3;border-radius:3px}
 .fg-f2 input:focus,.fg-f2 textarea:focus,.fg-f2 select:focus,.fg-chk .nums input:focus,input[data-aft]:focus,input[data-afdt]:focus{background:#fff;border-color:var(--ai)}
 .fg-f2 input:disabled,.fg-f2 textarea:disabled,.fg-f2 select:disabled,.fg-chk .nums input:disabled{background:#F6F7F6;border-color:#C5CBD0}
@@ -7604,29 +7611,40 @@ function fgTrack(cur, done) {
   const nm = ['受付', '初動対応', '計画', '恒久対策', '有効性', '完了']; // 恒久対策の完了確認は計画と同時に印がつくので、進み具合には出さない（v0.61.0）
   let h = '<div class="fg-track">'; for (let i = 0; i < 6; i++) { if (i === 3) continue; h += '<div class="' + (done || i < cur ? 'd' : i === cur ? 'c' : '') + '"><span>' + nm[i] + '</span><i></i></div>'; } return h + '</div>';
 }
-function fgRenderList() {
-  S.fgIsList = true; // 自動更新の対象（一覧を出しているときだけ、v0.81.0）
-  const d = S.fg.list, f = S.fg.filter || 'all', its = d.items;
-  const n = k => its.filter(it => fgPass(it, k)).length;
-  const shown = its.filter(it => fgPass(it, f));
-  $('#v-fuguai').innerHTML = fgBack('帳票一覧へもどる') + '<div class="head" style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:16px"><div><div class="eyebrow">客先クレーム（CC）</div><h1>案件の一覧</h1></div>' +
-    (d.canReceive ? '<button class="btn primary" id="fgNew">＋ クレームを受付する</button>' : '<span class="fg-note">受付できるのは、生産管理の人です。</span>') + '</div>' + fgTestBanner(d.test) +
-    '<div class="fg-sum"><div class="me"><small>自分の対応分</small><b>' + n('mine') + '</b> 件</div><div><small>期限をすぎている</small><b class="red">' + n('late') + '</b> 件</div><div><small>進行中</small><b>' + its.filter(it => !it.done).length + '</b> 件</div><div><small>完了</small><b>' + n('done') + '</b> 件</div></div>' +
-    '<div class="fg-chips">' + FG_FILTERS.map(x => '<button type="button" data-fgf="' + x[0] + '"' + (x[0] === f ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>' +
-    (shown.length ? shown.map(it =>
+function fgCardsHtml_(shown, its) {
+  return (shown.length ? shown.map(it =>
       '<article class="fg-case' + (it.done ? ' done' : it.late ? ' late' : it.mine ? ' mine' : '') + '" data-fgid="' + esc(it.id) + '" role="button" tabindex="0"><div class="no">' + esc(it.no) + '<small>受付 ' + esc(fgMd(it.at)) + (it.test ? '　テスト' : '') + '</small></div>' +
       '<div class="who"><b>' + esc(it.cust) + '</b><small>' + esc(it.part) + '　' + esc(it.name) + '</small><div class="what">' + esc(it.what) + '（NG ' + esc(it.ng) + '個）</div></div>' +
       '<div>' + fgTrack(it.stage, it.done) + '<div style="font-size:13px"><b>' + esc(it.done ? '完了' : it.stageLabel) + (it.round > 1 && !it.done ? '（やり直し' + it.round + '回目）' : '') + '</b>　<span style="color:var(--muted)">' + (it.turn.length ? esc(it.turnBy || (it.turnLabel + ' ' + it.turn.join('・'))) : '') + '</span></div></div>' +
       '<div class="fg-due">' + fgDueHtml(it) + '</div></article>').join('')
-      : '<p class="empty" style="padding:24px;margin:0">' + (its.length ? 'この絞り込みに当てはまる案件はありません。' : 'まだ案件はありません。「＋ クレームを受付する」から入れます。') + '</p>');
+      : '<p class="empty" style="padding:24px;margin:0">' + (its.length ? 'この絞り込み・検索に当てはまる案件はありません。' : 'まだ案件はありません。「＋ クレームを受付する」から入れます。') + '</p>');
+}
+const fgNz_ = s => String(s == null ? '' : s).normalize('NFKC').toLowerCase().replace(/[\s\-‐‑–—−]/g, '');
+function fgSearchPass_(it, q) { // 客先名・品番・品名・クレーム内容・台帳番号・製造番号・対応中の人を、スペース区切りですべて含むものだけ（v0.88.0）
+  const terms = String(q || '').normalize('NFKC').split(/\s+/).map(fgNz_).filter(Boolean); if (!terms.length) return true;
+  const hay = fgNz_([it.no, it.cust, it.part, it.name, it.what, it.mfg, (it.turn || []).join(' '), it.stageLabel].join(' '));
+  return terms.every(t => hay.indexOf(t) >= 0);
+}
+function fgBindCards_() { $('#v-fuguai').querySelectorAll('[data-fgid]').forEach(r => { r.addEventListener('click', () => openFuguai(r.dataset.fgid)); r.addEventListener('keydown', e => { if (e.key === 'Enter') openFuguai(r.dataset.fgid); }); }); }
+function fgRenderList() {
+  S.fgIsList = true; // 自動更新の対象（一覧を出しているときだけ、v0.81.0）
+  const d = S.fg.list, f = S.fg.filter || 'all', its = d.items;
+  const n = k => its.filter(it => fgPass(it, k)).length;
+  const shown = its.filter(it => fgPass(it, f) && fgSearchPass_(it, S.fg.q));
+  const ae = document.activeElement, keep = ae && ae.id === 'fgSearch' ? ae.selectionStart : -1; // 自動更新で入力中の検索欄を失わない
+  $('#v-fuguai').innerHTML = fgBack('帳票一覧へもどる') + '<div class="head" style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:16px"><div><div class="eyebrow">客先クレーム（CC）</div><h1>案件の一覧</h1></div>' +
+    (d.canReceive ? '<button class="btn primary" id="fgNew">＋ クレームを受付する</button>' : '<span class="fg-note">受付できるのは、生産管理の人です。</span>') + '</div>' + fgTestBanner(d.test) +
+    '<div class="fg-sum"><div class="me"><small>自分の対応分</small><b>' + n('mine') + '</b> 件</div><div><small>期限をすぎている</small><b class="red">' + n('late') + '</b> 件</div><div><small>進行中</small><b>' + its.filter(it => !it.done).length + '</b> 件</div><div><small>完了</small><b>' + n('done') + '</b> 件</div></div>' +
+    '<input type="search" id="fgSearch" class="fg-search" value="' + esc(S.fg.q || '') + '" placeholder="客先名・品番・品名・クレーム内容・台帳番号・製造番号で探す（スペースで絞り込み）" aria-label="案件を探す" autocomplete="off">' +
+    '<div class="fg-chips">' + FG_FILTERS.map(x => '<button type="button" data-fgf="' + x[0] + '"' + (x[0] === f ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>' +
+    '<div id="fgCards">' + fgCardsHtml_(shown, its) + '</div>';
   go('fuguai');
   $('#fgBack').addEventListener('click', () => { openForms(); });
   const nb = $('#fgNew'); if (nb) nb.addEventListener('click', () => openFuguaiStart());
   $('#v-fuguai').querySelectorAll('[data-fgf]').forEach(b => b.addEventListener('click', () => { S.fg.filter = b.dataset.fgf; fgRenderList(); }));
-  $('#v-fuguai').querySelectorAll('[data-fgid]').forEach(r => {
-    r.addEventListener('click', () => openFuguai(r.dataset.fgid));
-    r.addEventListener('keydown', e => { if (e.key === 'Enter') openFuguai(r.dataset.fgid); });
-  });
+  fgBindCards_();
+  const se = $('#fgSearch'); if (se && keep >= 0) { se.focus(); try { se.setSelectionRange(keep, keep); } catch (e) {} }
+  if (se) se.addEventListener('input', () => { S.fg.q = se.value; const sh = d.items.filter(it => fgPass(it, S.fg.filter || 'all') && fgSearchPass_(it, S.fg.q)); $('#fgCards').innerHTML = fgCardsHtml_(sh, d.items); fgBindCards_(); });
 }
 async function openFuguaiList() {
   let d;
