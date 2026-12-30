@@ -1330,7 +1330,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.86.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.87.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -5722,6 +5722,18 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-hist div{padding:6px 12px;border-top:1px solid var(--line)}
 .qp-hist div:first-of-type{border-top:0}
 .qp-hist b{color:var(--muted);font-weight:400;margin-right:8px}
+/* 客先クレーム（v0.87.0） */
+.qp-k.s1{color:var(--muted);background:#ECEEEA}.qp-k.s2{color:var(--ai);background:var(--ai-soft)}.qp-k.s3{color:var(--ok);background:var(--ok-soft)}.qp-k.s4{color:var(--warn);background:var(--warn-soft)}
+.qp-pill.次回加工待ち{color:var(--ai);background:repeating-linear-gradient(135deg,#E3E6E3 0 5px,#F3F4F1 5px 10px);box-shadow:inset 0 0 0 1px #B9C1C7}
+.qp-pill.予定なし{color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.qp-card.cc-done .ch{background:var(--ok)}
+.qp-card .ch .nx.fin{background:rgba(255,255,255,.2);color:#fff}
+.qp-card .ch .nx.wt{background:#E3E6E3;color:var(--ink)}
+.qp-bar.cc{background:var(--ai)} .qp-bar.cc.late{background:var(--shu)} .qp-bar.cc.done{opacity:.3}
+.qp-bar.wait{background:repeating-linear-gradient(135deg,#B9C1C7 0 6px,#E3E6E3 6px 12px)}
+.qp-gc .qp-ck.s1{background:var(--muted)}.qp-gc .qp-ck.s2{background:var(--ai)}.qp-gc .qp-ck.s3,.qp-gc .qp-ck.s4{background:var(--ok)}
+.qp-gc .carry{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;color:var(--muted);white-space:nowrap;z-index:2;background:var(--surface);padding:0 4px;border-radius:3px}
+.qp-glab .gst.wt{color:var(--ai)}
 </style>
 <script>
 /* ================= QMS計画表（段階2-1 v0.28.0 ／ 2-2 定期の計画・単発 v0.29.0） ================= */
@@ -5793,6 +5805,25 @@ function qpWhoList() {
   const all = Array.from(s).sort((a, b) => a.localeCompare(b, 'ja'));
   return { people: all.filter(x => /[\s　]/.test(x)), depts: all.filter(x => !/[\s　]/.test(x)) };
 }
+// 客先クレーム（v0.87.0）：段階は [予定・期限, 実施日] の2つ。初動対応・計画・恒久対策の完了確認・有効性確認の順
+const QP_CC_STG = [['初動対応', 's1', '初動', '初動対応の記入'], ['計画', 's2', '計画', '計画書の提出'], ['恒久対策の完了確認', 's3', '恒久対策', '恒久対策の実施'], ['有効性確認', 's4', '有効性', '次の加工で確認']];
+function qpCcSt(c, i, today) {
+  const s = c.st[i];
+  if (s[1] || c.done) return '実施済み';
+  if (i === 3 && c.wait) return '次回加工待ち';
+  if (!s[0]) return '予定なし';
+  const n = qpDays(today, s[0]); return n < 0 ? '遅れ' : n <= 30 ? '近い' : '予定';
+}
+function qpCcTop(c) { for (let i = 0; i < 4; i++) if (!c.st[i][1] && !c.done) return i; return -1; }
+function qpCcKind(c, today) { // done／late／soon／wait／''（案件の状態）
+  if (c.done) return 'done';
+  const i = qpCcTop(c); if (i < 0) return 'wait'; // 有効性確認まで済んで、文書・教育の反映の残り作業
+  const t = qpCcSt(c, i, today); return t === '遅れ' ? 'late' : t === '近い' ? 'soon' : t === '次回加工待ち' ? 'wait' : '';
+}
+function qpCcLine(c, cls, t, today) {
+  const i = qpCcTop(c), nm = i < 0 ? '文書・教育の反映' : QP_CC_STG[i][0];
+  return '<button class="qp-w ' + cls + '" type="button" data-cc="' + esc(c.id) + '" title="' + esc(c.no + '　' + c.cust + ' ' + c.part) + '"><em>' + t + '</em><span class="no">' + esc(c.no) + '</span><span class="tx">' + esc(nm + '：' + c.cust + ' ' + c.part) + (c.wait ? '（見張り中）' : '') + '</span><span class="who">' + esc(c.who || '') + '</span></button>';
+}
 function renderQms() {
   const v = S.qp, d = v.d, f = v.f, today = d.today;
   const showZ = f.kind === 'すべて' || f.kind === '内部監査の是正', showY = f.kind === 'すべて' || f.kind === '定期の計画', showO = f.kind === 'すべて' || f.kind === '臨時の計画';
@@ -5801,10 +5832,15 @@ function renderQms() {
   const occ = qpOccRows().filter(o => o.p.kind === '単発' ? showO : showY);
   // 要点の帯（是正の処置と、計画の回をいっしょに数える。休止中は数えない）
   const oc = occ.filter(o => o.sh !== '休止中');
-  const n = rows.length + oc.length, c = s => rows.filter(x => x.st === s).length;
+  const showC = !!d.ccOn && (f.kind === 'すべて' || f.kind === '客先クレーム');
+  const ccAll = (d.cc || []).filter(c => c.at <= d.fyEnd && (c.end || today) >= d.fyStart);
+  const ccList = showC ? ccAll.filter(c => (!f.open || !c.done) && (!f.who || String(c.who || '').indexOf(f.who) >= 0)) : [];
+  const ccK = {}; ccList.forEach(c => { ccK[c.id] = qpCcKind(c, today); });
+  const ccN = s => ccList.filter(c => ccK[c.id] === s).length;
+  const n = rows.length + oc.length + ccList.length, c = s => rows.filter(x => x.st === s).length;
   const oDone = oc.filter(o => /^(完了|紙で実施済み)$/.test(o.sh)).length, oLate = oc.filter(o => o.sh === '遅れ').length, oSoon = oc.filter(o => o.sh === '近い').length;
   const oWait = oc.filter(o => /^(確認待ち|承認待ち)$/.test(o.sh));
-  const done = c('実施済み') + oDone, late = c('遅れ') + oLate, soon = c('近い') + oSoon;
+  const done = c('実施済み') + oDone + ccN('done'), late = c('遅れ') + oLate + ccN('late'), soon = c('近い') + oSoon + ccN('soon');
   const waitF = findings.filter(fi => fi.waitConfirm);
   const line = (x, cls, t) => '<button class="qp-w ' + cls + '" type="button" data-zs="' + esc(x.fi.recordId) + '" title="' + esc(x.fi.no + '　' + x.what) + '"><em>' + t + '</em><span class="no">' + esc(x.fi.no) + '</span><span class="tx">' + esc(x.what) + '</span><span class="who">' + esc(x.who || '担当未定') + '</span></button>';
   const oline = (o, cls, t) => '<button class="qp-w ' + cls + '" type="button" data-occ="' + esc(o.planId) + '|' + esc(o.key) + '" title="' + esc(qpOccLabel(o)) + '"><em>' + t + '</em><span class="no">' + (o.p.kind === '単発' ? '単発' : '計画') + '</span><span class="tx">' + esc(qpOccLabel(o)) + '</span><span class="who">' + esc(qpWhoText(o.p)) + '</span></button>';
@@ -5812,16 +5848,19 @@ function renderQms() {
     .concat(oc.filter(o => o.sh === '遅れ').map(o => ({ d: o.due, h: oline(o, 'late', (-qpDays(today, o.due)) + '日遅れ') })))
     .concat((showZ || showY ? d.kgTop || [] : []).filter(x => qpDays(today, x.due) < 0).map(x => ({ d: x.due, h: qpKgLine(x, 'late', (-qpDays(today, x.due)) + '日遅れ') })))
     .concat(findings.filter(fi => fi.replyLate).map(fi => ({ d: fi.replyDue, h: '<button class="qp-w late" type="button" data-zs="' + esc(fi.recordId) + '"><em>' + (-qpDays(today, fi.replyDue)) + '日遅れ</em><span class="no">' + esc(fi.no) + '</span><span class="tx">是正報告がまだです（回答期限 ' + qpMd(fi.replyDue) + '）</span><span class="who"></span></button>' })))
+    .concat(ccList.filter(c => ccK[c.id] === 'late').map(c => ({ d: c.st[qpCcTop(c)][0] || '', h: qpCcLine(c, 'late', (-qpDays(today, c.st[qpCcTop(c)][0])) + '日遅れ', today) })))
     .sort((a, b) => a.d.localeCompare(b.d));
   const soonL = rows.filter(x => x.st === '近い').map(x => ({ d: x.plan, h: line(x, 'soon', 'あと' + qpDays(today, x.plan) + '日') }))
     .concat(oc.filter(o => o.sh === '近い').map(o => ({ d: o.due, h: oline(o, 'soon', 'あと' + qpDays(today, o.due) + '日') })))
-    .concat((showZ || showY ? d.kgTop || [] : []).filter(x => qpDays(today, x.due) >= 0 && qpDays(today, x.due) <= 30).map(x => ({ d: x.due, h: qpKgLine(x, 'soon', 'あと' + qpDays(today, x.due) + '日') }))).sort((a, b) => a.d.localeCompare(b.d));
+    .concat((showZ || showY ? d.kgTop || [] : []).filter(x => qpDays(today, x.due) >= 0 && qpDays(today, x.due) <= 30).map(x => ({ d: x.due, h: qpKgLine(x, 'soon', 'あと' + qpDays(today, x.due) + '日') })))
+    .concat(ccList.filter(c => ccK[c.id] === 'soon').map(c => ({ d: c.st[qpCcTop(c)][0] || '', h: qpCcLine(c, 'soon', 'あと' + qpDays(today, c.st[qpCcTop(c)][0]) + '日', today) }))).sort((a, b) => a.d.localeCompare(b.d));
   const effL = findings.filter(fi => fi.effectDue).map(fi => '<button class="qp-w wait" type="button" data-zs="' + esc(fi.recordId) + '"><em>効果の確認</em><span class="no">' + esc(fi.no) + '</span><span class="tx">効果の確認の時期です（予定 ' + esc(fi.effectPlan) + '）</span><span class="who"></span></button>');
   const waitL = effL.concat(waitF.map(fi => '<button class="qp-w wait" type="button" data-zs="' + esc(fi.recordId) + '"><em>確認待ち</em><span class="no">' + esc(fi.no) + '</span><span class="tx">処置がすべて済みました（是正処置の確認）</span><span class="who"></span></button>')
-    .concat(oWait.map(o => oline(o, 'wait', o.sh))));
+    .concat(oWait.map(o => oline(o, 'wait', o.sh)))
+    .concat(ccList.filter(c => ccK[c.id] === 'wait').map(c => qpCcLine(c, 'wait', qpCcTop(c) < 0 ? '反映の残り' : '次回加工待ち', today))));
   const watch = lateL.slice(0, 6).map(x => x.h).join('') + soonL.slice(0, 4).map(x => x.h).join('') + waitL.slice(0, 3).join('');
   const more = Math.max(0, lateL.length - 6) + Math.max(0, soonL.length - 4) + Math.max(0, waitL.length - 3);
-  const nWait = waitF.length + oWait.length;
+  const nWait = waitF.length + oWait.length + ccN('wait');
   const pct = n ? Math.round(done / n * 100) : 0;
   const fyNav = '<div class="qp-fynav"><button type="button" data-fy="' + (d.fy - 1) + '"' + (d.fy <= d.curFy - 5 ? ' disabled' : '') + '>◀ ' + (d.fy - 1) + '年度</button>' + (d.fy !== d.curFy ? '<button type="button" class="cur" data-fy="' + d.curFy + '">今の年度にもどる</button>' : '') + '<button type="button" data-fy="' + (d.fy + 1) + '"' + (d.fy >= d.curFy + 1 ? ' disabled' : '') + '>' + (d.fy + 1) + '年度 ▶</button></div>';
   // 区分ごとの進み具合（v0.31.3、見本 https://claude.ai/artifact/UcgzwLBKrUCP3LT2H74WwG の案B）
@@ -5831,6 +5870,7 @@ function renderQms() {
   if (showZ) kinds.push(kst('内部監査の是正', rows, x => x.st === '実施済み' ? 'done' : x.st === '遅れ' ? 'late' : x.st === '近い' ? 'soon' : ''));
   if (showY) kinds.push(kst('定期の計画', oc.filter(o => o.p.kind === '毎年'), occSt));
   if (showO) kinds.push(kst('臨時の計画', oc.filter(o => o.p.kind === '単発'), occSt));
+  if (showC) kinds.push({ lbl: '客先クレーム', all: ccList.length, done: ccN('done'), late: ccN('late'), soon: ccN('soon') });
   const kindHtml = kinds.map(k => '<div class="qp-kind"><div class="hd"><b>' + k.lbl + '</b><small class="qp-mono">' + (k.all ? k.done + '/' + k.all + '　' + Math.round(k.done / k.all * 100) + '%' : 'まだありません') + '</small></div>' +
     '<div class="bar">' + (k.all ? '<i style="flex:' + k.done + ';background:var(--ok)"></i><i style="flex:' + k.late + ';background:var(--shu)"></i><i style="flex:' + k.soon + ';background:var(--warn)"></i><i style="flex:' + Math.max(0, k.all - k.done - k.late - k.soon) + '"></i>' : '') + '</div>' +
     '<div class="nt">' + (k.late ? '<span class="l">遅れ ' + k.late + '</span>' : '') + (k.soon ? '<span>1ヶ月以内 ' + k.soon + '</span>' : '') + (!k.late && !k.soon && k.all ? '<span>遅れなし</span>' : '') + '</div></div>').join('');
@@ -5841,14 +5881,15 @@ function renderQms() {
   h += '<div class="qp-tabs" role="tablist"><button role="tab" type="button" data-qv="list" aria-selected="' + (f.view === 'list') + '"><span aria-hidden="true">📋</span>一覧（カード）</button><button role="tab" type="button" data-qv="gantt" aria-selected="' + (f.view === 'gantt') + '"><span aria-hidden="true">📅</span>年間スケジュール</button></div>';
   // 絞り込み（横帯）
   const nY = (d.plans || []).filter(p => p.kind === '毎年').length, nO = (d.plans || []).filter(p => p.kind === '単発').length;
-  const K = [['すべて', d.findings.length + nY + nO], ['内部監査の是正', d.findings.length], ['定期の計画', nY], ['臨時の計画', nO]];
+  const K = [['すべて', d.findings.length + (d.ccOn ? ccAll.length : 0) + nY + nO], ['内部監査の是正', d.findings.length]].concat(d.ccOn ? [['客先クレーム', ccAll.length]] : []).concat([['定期の計画', nY], ['臨時の計画', nO]]);
   h += '<div class="qp-fbar"><div class="qp-chips">' + K.map(k => '<button type="button" data-qk="' + k[0] + '" aria-pressed="' + (f.kind === k[0]) + '">' + k[0] + '<b>' + k[1] + '</b></button>').join('') + '</div>' +
     '<label>部署 <select id="qpDept"><option value="">すべて</option>' + d.depts.map(x => '<option value="' + esc(x.code) + '"' + (f.dept === x.code ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label>' +
     '<label>担当 <select id="qpWho"><option value="">すべて</option>' + (wl => { const o = x => '<option' + (f.who === x ? ' selected' : '') + '>' + esc(x) + '</option>'; return (wl.people.length ? '<optgroup label="人">' + wl.people.map(o).join('') + '</optgroup>' : '') + (wl.depts.length ? '<optgroup label="部署">' + wl.depts.map(o).join('') + '</optgroup>' : ''); })(qpWhoList()) + '</select></label>' +
     '<label><input type="checkbox" id="qpOpen"' + (f.open ? ' checked' : '') + '> 終わっていないものだけ</label></div>';
-  if (f.view === 'gantt') h += qpGantt(rows, occ, d, showZ, showY, showO);
+  if (f.view === 'gantt') h += qpGantt(rows, occ, d, showZ, showY, showO, ccList);
   else {
     if (showZ) h += qpCards(findings, rows, d);
+    if (showC) h += qpCcCards(ccList, d);
     if (showY) h += qpYearly(occ.filter(o => o.p.kind === '毎年'), d);
     if (showO) h += qpOnce(occ.filter(o => o.p.kind === '単発'), d);
   }
@@ -5880,6 +5921,38 @@ function qpCards(findings, rows, d) {
   return head + '<div class="qp-cards">' + html + '</div>';
 }
 // 丸の色：済み（緑）・紙で実施済み（薄緑）・確認／承認待ち（青）・差し戻し（黄）・遅れ（朱）・今月（黄の輪）・予定（灰の輪）
+// 客先クレームのカード（v0.87.0）：内部監査の是正のカードと同じ形。段階ごとの期限・実施日・状態を並べる
+function qpCcCards(list, d) {
+  const today = d.today;
+  const head = '<div class="qp-sech"><h2>客先クレーム</h2><p>不具合対応の案件から自動で並べます ・ 遅れ・期限の近い案件から順 ・ 押すと案件の画面が開きます（記入や確認は案件の画面で）</p></div>';
+  if (!list.length) return head + '<p class="qp-none">条件に合う案件はありません。</p>';
+  const rank = { late: 0, soon: 1, '': 2, wait: 3, done: 4 };
+  const nextOf = c => { const i = qpCcTop(c); return i < 0 ? '9999' : (c.st[i][0] && c.st[i][0] !== 'WAIT' ? c.st[i][0] : '9998'); };
+  const arr = list.slice().sort((a, b) => rank[qpCcKind(a, today)] - rank[qpCcKind(b, today)] || nextOf(a).localeCompare(nextOf(b)) || String(b.no).localeCompare(String(a.no), 'ja', { numeric: true }));
+  return head + '<div class="qp-cards">' + arr.map(c => {
+    const kind = qpCcKind(c, today), ti = qpCcTop(c), top = ti >= 0 ? c.st[ti] : null, tst = ti >= 0 ? qpCcSt(c, ti, today) : '';
+    const nx = c.done ? '<span class="nx fin">' + (c.end ? qpMd(c.end) + ' ' : '') + '完了</span>'
+      : ti < 0 ? '<span class="nx soon">文書・教育の反映が残っています</span>'
+      : tst === '遅れ' ? '<span class="nx late">' + QP_CC_STG[ti][0] + 'の期限 ' + qpMd(top[0]) + '（' + (-qpDays(today, top[0])) + '日遅れ）</span>'
+      : tst === '次回加工待ち' ? '<span class="nx wt">次回の加工を待っています</span>'
+      : top[0] ? '<span class="nx ' + (tst === '近い' ? 'soon' : 'ok') + '">' + QP_CC_STG[ti][0] + 'の期限 ' + qpMd(top[0]) + '</span>' : '';
+    const rowsH = c.st.map((s, i) => {
+      const t = qpCcSt(c, i, today), started = s[0] || s[1] || c.done || i === 0 || c.st[i - 1][1];
+      const tag = '<td class="n"><span class="qp-k ' + QP_CC_STG[i][1] + '">' + QP_CC_STG[i][0] + '</span></td>';
+      if (!started) return '<tr class="empty">' + tag + '<td class="what" style="color:var(--muted);font-weight:400">まだ始まっていません</td><td class="n qp-mono">—</td><td class="n">—</td><td class="n"><span class="qp-pill 予定なし">これから</span></td></tr>';
+      const dt = s[1] || (t === '次回加工待ち' ? '' : s[0]) || '';
+      const rel = t === '実施済み' ? '<span class="qp-rel ok">' + (s[1] ? qpMd(s[1]) + ' 実施' : '実施') + '</span>' : t === '次回加工待ち' ? '<span class="qp-rel ok">見張り中</span>' : !s[0] ? '<span class="qp-rel ok">—</span>' : (n => n < 0 ? '<span class="qp-rel late">' + (-n) + '日遅れ</span>' : '<span class="qp-rel ' + (n <= 30 ? 'soon' : 'ok') + '">あと' + n + '日</span>')(qpDays(today, s[0]));
+      const what = i === 3 && c.wait ? '次回の加工を待つ' : QP_CC_STG[i][3];
+      return '<tr class="' + (t === '実施済み' ? 'done' : '') + '">' + tag + '<td class="what">' + what + '</td><td class="n qp-mono">' + (qpMd(dt) || '—') + '</td><td class="n">' + rel + '</td><td class="n"><span class="qp-pill ' + t + '">' + (t === '予定なし' ? '期限なし' : t) + '</span></td></tr>';
+    }).join('');
+    const okN = c.st.filter((s, i) => qpCcSt(c, i, today) === '実施済み').length;
+    const pips = '<span class="qp-pips">' + c.st.map((s, i) => { const t = qpCcSt(c, i, today); return '<i class="' + (t === '実施済み' || t === '遅れ' || t === '近い' ? t : '') + '"></i>'; }).join('') + '</span>';
+    const stage = c.done ? '完了' : ti < 0 ? '文書・教育の反映' : QP_CC_STG[ti][0];
+    return '<article class="qp-card' + (kind === 'late' ? ' late' : '') + (c.done ? ' cc-done' : '') + '" tabindex="0" data-cc="' + esc(c.id) + '"><div class="ch"><span class="tno">' + esc(c.no) + '</span><span class="ttl">' + esc(c.cust) + '　' + esc(c.part) + (c.name ? ' ' + esc(c.name) : '') + (c.what ? '　' + esc(c.what) : '') + '</span>' + nx + '</div>' +
+      '<div class="qp-tw"><table class="qp-led"><thead><tr><th>段階</th><th>内容</th><th>期限</th><th>残り</th><th>状態</th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
+      '<div class="cf"><span class="qp-nc">客先クレーム</span><span>受付 ' + qpMd(c.at) + '</span>' + (c.who && !c.done ? '<span>担当 ' + esc(c.who) + '</span>' : '') + '<span class="sp"></span>' + pips + '<span>段階 ' + okN + '/4 済み</span><span class="stg' + (c.done ? ' fin' : '') + '">' + esc(stage) + (c.done ? ' ✔' : '') + '</span></div></article>';
+  }).join('') + '</div>';
+}
 function qpDotCls(o, today) {
   const sh = o.sh;
   if (sh === '完了') return 'done'; if (sh === '紙で実施済み') return 'paper';
@@ -6006,7 +6079,7 @@ function qpOnce(occ, d) {
         (/^(完了|紙で実施済み|確認待ち|承認待ち)$/.test(o.sh) ? '<span class="qp-rel ok">—</span>' : n < 0 ? '<span class="qp-rel late">' + (-n) + '日遅れ</span>' : '<span class="qp-rel ' + (o.sh === '近い' ? 'soon' : 'ok') + '">あと' + n + '日</span>') + '</td><td class="n"><span class="qp-pill ' + o.sh + '">' + o.sh + '</span></td></tr>'; }).join('') +
     '</tbody></table></div></article>';
 }
-function qpGantt(rows, occ, d, showZ, showY, showO) {
+function qpGantt(rows, occ, d, showZ, showY, showO, cc) {
   // 年間スケジュール（v0.30.3）：是正は要求書ごとに行をまとめ、左の列に No. と「確認」「効果」の札、
   // 是正処置の確認・効果の確認の時期は要求書の行全体をつらぬく縦の線（済み＝実線、予定＝点線）。セルはすべて場所を指定して並べる
   const today = d.today, nowM = +today.slice(5, 7), nowI = d.fy === d.curFy ? QP_FY_MONTHS.indexOf(nowM) : -1;
@@ -6056,6 +6129,37 @@ function qpGantt(rows, occ, d, showZ, showY, showO) {
       r += k;
     });
   }
+  // 客先クレーム（v0.87.0）：案件ごとに4段階の行。帯＝前の段階が終わった日 → 期限・実施日。札は実施した月。左の段は 受付・初動・計画・恒久・有効性
+  if (cc && cc.length) {
+    any = true; h += sec('客先クレーム（帯＝前の段階が終わった日 → 期限・実施日）');
+    const ccs = cc.slice().sort((a, b) => String(a.no).localeCompare(String(b.no), 'ja', { numeric: true }) * -1);
+    ccs.forEach(c => {
+      const r0 = r + 1, tp = qpCcTop(c);
+      const sd = [true, !!c.st[0][1] || c.done, !!c.st[1][1] || c.done, !!c.st[2][1] || c.done, !!c.st[3][1] || c.done], cur = sd.indexOf(false);
+      const steps = '<div class="gsteps">' + ['受付', '初動', '計画', '恒久', '有効性'].map((x, i) => '<span class="' + (sd[i] ? 'on' : i === cur ? 'cur' : '') + '"><i></i>' + x + '</span>').join('') + '</div>';
+      const note = '受付 ' + qpMd(c.at) + (c.done && c.end ? ' ・ 完了 ' + qpMd(c.end) : '') + (c.at < d.fyStart ? ' ・ 前の年度から続く' : '') + ((c.end || today) > d.fyEnd ? ' ・ 次の年度へ続く' : '');
+      h += '<div class="qp-ggrp" tabindex="0" data-cc="' + esc(c.id) + '" title="' + esc(c.no + '　' + c.cust + ' ' + c.part) + '" style="grid-row:' + r0 + ' / span 4;grid-column:1"><b class="qp-mono">' + esc(c.no) + '</b>' + steps + '<small class="gnote">' + note + '</small></div>';
+      c.st.forEach((s, i) => {
+        const rr = r0 + i, top = i === 0, t = qpCcSt(c, i, today), prev = i === 0 ? c.at : c.st[i - 1][1];
+        const endD = s[1] || (s[0] && s[0] !== 'WAIT' ? s[0] : '') || (t === '次回加工待ち' ? today : '');
+        let from = -1, to = -1;
+        if (prev && endD && !(prev > d.fyEnd || endD < d.fyStart)) { from = mi(prev); to = mi(endD); }
+        const what = i === 3 && c.wait ? '次回の加工を待つ' : QP_CC_STG[i][3];
+        const gst = t === '実施済み' ? '<span class="gst ok">✔ ' + (s[1] ? qpMd(s[1]) + ' 実施' : '実施') + '</span>' : t === '遅れ' ? '<span class="gst late">' + qpMd(s[0]) + ' 期限（' + (-qpDays(today, s[0])) + '日遅れ）</span>' : t === '次回加工待ち' ? '<span class="gst wt">次回加工待ち（見張り中）</span>' : s[0] ? '<span class="gst none">' + qpMd(s[0]) + ' 期限</span>' : '';
+        const started = s[0] || s[1] || c.done || i === 0 || c.st[i - 1][1];
+        h += cell(rr, 2, 'qp-glab' + (top ? ' gtop' : ''), '<span class="qp-k ' + QP_CC_STG[i][1] + '">' + QP_CC_STG[i][0] + '</span> ' + (started ? what : '<span style="color:var(--muted)">まだ始まっていません</span>') + gst, ' tabindex="0" data-cc="' + esc(c.id) + '" title="' + esc(c.no + '　' + c.cust + ' ' + c.part) + '"');
+        h += months(rr, j => {
+          let x = '';
+          if (from >= 0 && j >= Math.min(from, to) && j <= to) x += '<span class="qp-bar ' + (t === '次回加工待ち' ? 'wait' : 'cc' + (t === '遅れ' ? ' late' : t === '実施済み' ? ' done' : '')) + '" style="' + (j === Math.min(from, to) ? 'left:5px;' : '') + (j === to ? 'right:5px;' : '') + '"></span>';
+          if (s[1] && inFy(s[1]) && j === mi(s[1])) x += '<span class="qp-ck ' + QP_CC_STG[i][1] + '">' + QP_CC_STG[i][2] + ' ✔</span>';
+          if (i === 0 && c.at < d.fyStart && j === 0) x += '<span class="carry">← 前の年度</span>';
+          if (t === '次回加工待ち' && j === nowI) x += '<span class="qp-chip wait" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;white-space:nowrap">次回加工待ち</span>';
+          return x;
+        }, top);
+      });
+      r += 4;
+    });
+  }
   // 定期・臨時の計画（v0.31.0）：マスを状態の色で塗り、中に札。前の年度から残った回は出さない（一覧と「対応が必要なもの」に出る）
   const yearly = occ.filter(o => o.p.kind === '毎年' && !o.carry), once = occ.filter(o => o.p.kind === '単発');
   const qcls = i => (i === 3 || i === 6 || i === 9) ? ' q' : '';
@@ -6083,6 +6187,7 @@ function qpGantt(rows, occ, d, showZ, showY, showO) {
   if (!any) h += sec('条件に合うものはありません');
   return h + '</div></div>' + (showZ ? '<div class="qp-legend"><span><i style="background:var(--warn)"></i>暫定</span><span><i style="background:var(--ai)"></i>遡及</span><span><i style="background:var(--ok)"></i>恒久</span><span><i style="background:var(--muted)"></i>水平展開</span><span><i style="background:var(--shu)"></i>遅れ</span><span>薄い帯＋札（暫定 ✔ など）＝実施した月</span>' +
     '<span>左の段：発行・報告・処置・確認・効果（紺＝済み／黄＝いまここ）</span><span>各行の札：確認＝是正処置の確認・効果＝効果の確認（塗り＝済んだ月／枠だけ＝予定の月）</span></div>' : '') +
+    (cc && cc.length ? '<div class="qp-legend"><span>客先クレーム：</span><span><i style="background:var(--ai)"></i>期限までの帯</span><span><i style="background:var(--shu)"></i>期限を過ぎてまだ</span><span><i style="background:repeating-linear-gradient(135deg,#B9C1C7 0 4px,#E3E6E3 4px 8px)"></i>次回加工待ち</span><span><i style="background:var(--ai);opacity:.3"></i>済んだ段階</span><span>札（初動 ✔ など）＝実施した月</span><span>左の段：受付・初動・計画・恒久・有効性（紺＝済み／黄＝いまここ）</span></div>' : '') +
     ((showY && yearly.length) || (showO && once.length) ? '<div class="qp-legend"><span>計画のマス：</span><span><span class="qp-chip paper">紙 ✔</span>紙で実施済み</span><span><span class="qp-chip done">済 ✔</span>完了</span><span><span class="qp-chip wait">確認待ち</span>確認・承認待ち</span><span><span class="qp-chip this">今月</span>今月まだ</span><span><span class="qp-chip late">遅れ</span>期限すぎ</span><span><span class="qp-chip plan">12/31</span>これから（期限）</span></div>' : '');
 }
 /* ---------- 1回ごとの窓：完了の報告・確認・承認・差し戻し ---------- */
@@ -6216,6 +6321,10 @@ function qpWire() {
   root.querySelectorAll('[data-zs]').forEach(el => {
     el.onclick = () => openZesei(el.dataset.zs, 'qms');
     el.onkeydown = e => { if (e.key === 'Enter') openZesei(el.dataset.zs, 'qms'); };
+  });
+  root.querySelectorAll('[data-cc]').forEach(el => { // 客先クレームの案件を開く（v0.87.0）
+    el.onclick = () => openFuguai(el.dataset.cc);
+    el.onkeydown = e => { if (e.key === 'Enter') openFuguai(el.dataset.cc); };
   });
   root.querySelectorAll('[data-occ]').forEach(el => {
     const [pid, key] = el.dataset.occ.split('|');
