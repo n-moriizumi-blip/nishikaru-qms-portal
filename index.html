@@ -1330,7 +1330,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.87.3" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.87.4" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -5514,6 +5514,7 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-led td{padding:7px 10px;border-top:1px solid var(--line);vertical-align:middle;font-size:13px}
 .qp-led td.what{font-weight:700;width:100%;min-width:160px}
 .qp-led td.n{white-space:nowrap}
+.qp-led td.n.w{white-space:normal;min-width:7em;max-width:13em}
 .qp-led tr.done td{color:var(--muted)} .qp-led tr.done td.what{font-weight:400}
 .qp-led tr.empty td{color:var(--muted);text-align:center}
 .qp-card .cf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);background:var(--paper)}
@@ -5725,7 +5726,7 @@ table.qp-led{border-collapse:collapse;width:100%}
 /* 客先クレーム（v0.87.0） */
 .qp-cards.cc{grid-template-columns:repeat(auto-fill,minmax(min(470px,100%),1fr))}
 .qp-led.cc th,.qp-led.cc td{padding:7px 8px}
-.qp-led.cc td.who{width:100%;font-size:13px}
+.qp-led.cc td.who{font-size:13px}
 .qp-led.cc td.dd{line-height:1.25}.qp-led.cc td.dd small{display:block}
 .qp-led.cc tr.done td.who{color:var(--muted)}
 .qp-led.cc tr.empty td{text-align:left}
@@ -5916,7 +5917,7 @@ function qpCards(findings, rows, d) {
     const nx = top.st === '遅れ' ? '<span class="nx late">いちばん近い予定日 ' + qpMd(top.plan) + '（' + (-qpDays(today, top.plan)) + '日遅れ）</span>'
       : top.st === '近い' || top.st === '予定' ? '<span class="nx ' + (top.st === '近い' ? 'soon' : 'ok') + '">いちばん近い予定日 ' + qpMd(top.plan) + '</span>' : '';
     const table = '<div class="qp-tw"><table class="qp-led"><thead><tr><th>種類</th><th>処置</th><th>担当</th><th>予定日</th><th>残り</th><th>状態</th></tr></thead><tbody>' +
-      (its.length ? its.map(x => '<tr class="' + (x.st === '実施済み' ? 'done' : '') + '"><td class="n"><span class="qp-k ' + esc(x.kind) + '">' + esc(x.kind) + '</span></td><td class="what">' + esc(x.what) + '</td><td class="n">' + esc(x.who) + '</td><td class="n qp-mono">' + (qpMd(x.plan) || '—') + '</td><td class="n">' + qpRel(x, today) + '</td><td class="n"><span class="qp-pill ' + x.st + '">' + x.st + '</span></td></tr>').join('')
+      (its.length ? its.map(x => '<tr class="' + (x.st === '実施済み' ? 'done' : '') + '"><td class="n"><span class="qp-k ' + esc(x.kind) + '">' + esc(x.kind) + '</span></td><td class="what">' + esc(x.what) + '</td><td class="n w">' + esc(x.who) + '</td><td class="n qp-mono">' + (qpMd(x.plan) || '—') + '</td><td class="n">' + qpRel(x, today) + '</td><td class="n"><span class="qp-pill ' + x.st + '">' + x.st + '</span></td></tr>').join('')
         : '<tr class="empty"><td colspan="6">処置はまだ書かれていません</td></tr>') + '</tbody></table></div>';
     const stGroup = (lbl, arr) => { arr = arr || []; const fin = arr.length && arr.every(s => s.info); return '<span class="qp-cst" title="' + lbl + 'の印（左から 社長・管責・発行者）"><b' + (fin ? ' class="fin"' : '') + '>' + lbl + (fin ? ' ✔' : '') + '</b><span class="ss">' + arr.map(s => s.info ? dateStamp(s.info, String(s.date || '').replace(/-/g, '.'), 38) : '<span class="e"></span>').join('') + '</span></span>'; };
     const cst = '<div class="qp-cstrow">' + stGroup('是正処置の確認', fi.confirm) + stGroup('効果の確認', fi.effect) + '</div>';
