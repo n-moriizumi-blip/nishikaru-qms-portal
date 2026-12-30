@@ -1330,7 +1330,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.87.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.87.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -5723,6 +5723,12 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-hist div:first-of-type{border-top:0}
 .qp-hist b{color:var(--muted);font-weight:400;margin-right:8px}
 /* 客先クレーム（v0.87.0） */
+.qp-cards.cc{grid-template-columns:repeat(auto-fill,minmax(min(470px,100%),1fr))}
+.qp-led.cc th,.qp-led.cc td{padding:7px 8px}
+.qp-led.cc td.who{width:100%;font-size:13px}
+.qp-led.cc td.dd{line-height:1.25}.qp-led.cc td.dd small{display:block}
+.qp-led.cc tr.done td.who{color:var(--muted)}
+.qp-led.cc tr.empty td{text-align:left}
 .qp-k.s1{color:var(--muted);background:#ECEEEA}.qp-k.s2{color:var(--ai);background:var(--ai-soft)}.qp-k.s3{color:var(--ok);background:var(--ok-soft)}.qp-k.s4{color:var(--warn);background:var(--warn-soft)}
 .qp-pill.次回加工待ち{color:var(--ai);background:repeating-linear-gradient(135deg,#E3E6E3 0 5px,#F3F4F1 5px 10px);box-shadow:inset 0 0 0 1px #B9C1C7}
 .qp-pill.予定なし{color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
@@ -5929,7 +5935,7 @@ function qpCcCards(list, d) {
   const rank = { late: 0, soon: 1, '': 2, wait: 3, done: 4 };
   const nextOf = c => { const i = qpCcTop(c); return i < 0 ? '9999' : (c.st[i][0] && c.st[i][0] !== 'WAIT' ? c.st[i][0] : '9998'); };
   const arr = list.slice().sort((a, b) => rank[qpCcKind(a, today)] - rank[qpCcKind(b, today)] || nextOf(a).localeCompare(nextOf(b)) || String(b.no).localeCompare(String(a.no), 'ja', { numeric: true }));
-  return head + '<div class="qp-cards">' + arr.map(c => {
+  return head + '<div class="qp-cards cc">' + arr.map(c => {
     const kind = qpCcKind(c, today), ti = qpCcTop(c), top = ti >= 0 ? c.st[ti] : null, tst = ti >= 0 ? qpCcSt(c, ti, today) : '';
     const nx = c.done ? '<span class="nx fin">' + (c.end ? qpMd(c.end) + ' ' : '') + '完了</span>'
       : ti < 0 ? '<span class="nx soon">文書・教育の反映が残っています</span>'
@@ -5938,18 +5944,17 @@ function qpCcCards(list, d) {
       : top[0] ? '<span class="nx ' + (tst === '近い' ? 'soon' : 'ok') + '">' + QP_CC_STG[ti][0] + 'の期限 ' + qpMd(top[0]) + '</span>' : '';
     const rowsH = c.st.map((s, i) => {
       const t = qpCcSt(c, i, today), started = s[0] || s[1] || c.done || i === 0 || c.st[i - 1][1];
-      const tag = '<td class="n"><span class="qp-k ' + QP_CC_STG[i][1] + '">' + QP_CC_STG[i][0] + '</span></td>';
-      if (!started) return '<tr class="empty">' + tag + '<td class="what" style="color:var(--muted);font-weight:400">まだ始まっていません</td><td class="n">' + esc(s[2] || '—') + '</td><td class="n qp-mono">—</td><td class="n">—</td><td class="n"><span class="qp-pill 予定なし">これから</span></td></tr>';
+      const tag = '<td class="n"><span class="qp-k ' + QP_CC_STG[i][1] + '">' + QP_CC_STG[i][0] + '</span></td>', who = '<td class="who">' + esc(s[2] || '—') + '</td>';
+      if (!started) return '<tr class="empty">' + tag + who + '<td class="n">—</td><td class="n"><span class="qp-pill 予定なし">これから</span></td></tr>';
       const dt = s[1] || (t === '次回加工待ち' ? '' : s[0]) || '';
-      const rel = t === '実施済み' ? '<span class="qp-rel ok">' + (s[1] ? qpMd(s[1]) + ' 実施' : '実施') + '</span>' : t === '次回加工待ち' ? '<span class="qp-rel ok">見張り中</span>' : !s[0] ? '<span class="qp-rel ok">—</span>' : (n => n < 0 ? '<span class="qp-rel late">' + (-n) + '日遅れ</span>' : '<span class="qp-rel ' + (n <= 30 ? 'soon' : 'ok') + '">あと' + n + '日</span>')(qpDays(today, s[0]));
-      const what = i === 3 && c.wait ? '次回の加工を待つ' : QP_CC_STG[i][3];
-      return '<tr class="' + (t === '実施済み' ? 'done' : '') + '">' + tag + '<td class="what">' + what + '</td><td class="n">' + esc(s[2] || '—') + '</td><td class="n qp-mono">' + (qpMd(dt) || '—') + '</td><td class="n">' + rel + '</td><td class="n"><span class="qp-pill ' + t + '">' + (t === '予定なし' ? '期限なし' : t) + '</span></td></tr>';
+      const rel = t === '実施済み' ? '' : t === '次回加工待ち' ? '<small class="qp-rel ok">見張り中</small>' : !s[0] ? '' : (n => n < 0 ? '<small class="qp-rel late">' + (-n) + '日遅れ</small>' : '<small class="qp-rel ' + (n <= 30 ? 'soon' : 'ok') + '">あと' + n + '日</small>')(qpDays(today, s[0]));
+      return '<tr class="' + (t === '実施済み' ? 'done' : '') + '">' + tag + who + '<td class="n dd"><span class="qp-mono">' + (qpMd(dt) || '—') + '</span>' + rel + '</td><td class="n"><span class="qp-pill ' + t + '">' + (t === '予定なし' ? '期限なし' : t) + '</span></td></tr>';
     }).join('');
     const okN = c.st.filter((s, i) => qpCcSt(c, i, today) === '実施済み').length;
     const pips = '<span class="qp-pips">' + c.st.map((s, i) => { const t = qpCcSt(c, i, today); return '<i class="' + (t === '実施済み' || t === '遅れ' || t === '近い' ? t : '') + '"></i>'; }).join('') + '</span>';
     const stage = c.done ? '完了' : ti < 0 ? '文書・教育の反映' : QP_CC_STG[ti][0];
     return '<article class="qp-card' + (kind === 'late' ? ' late' : '') + (c.done ? ' cc-done' : '') + '" tabindex="0" data-cc="' + esc(c.id) + '"><div class="ch"><span class="tno">' + esc(c.no) + '</span><span class="ttl">' + esc(c.cust) + '　' + esc(c.part) + (c.name ? ' ' + esc(c.name) : '') + (c.what ? '　' + esc(c.what) : '') + '</span>' + nx + '</div>' +
-      '<div class="qp-tw"><table class="qp-led"><thead><tr><th>段階</th><th>内容</th><th>担当</th><th>期限</th><th>残り</th><th>状態</th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
+      '<div class="qp-tw"><table class="qp-led cc"><thead><tr><th>段階</th><th>担当</th><th>期限</th><th>状態</th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
       '<div class="cf"><span class="qp-nc">客先クレーム</span><span>受付 ' + qpMd(c.at) + '</span>' + '<span class="sp"></span>' + pips + '<span>段階 ' + okN + '/4 済み</span><span class="stg' + (c.done ? ' fin' : '') + '">' + esc(stage) + (c.done ? ' ✔' : '') + '</span></div></article>';
   }).join('') + '</div>';
 }
