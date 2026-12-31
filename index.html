@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.90.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.90.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3225,6 +3225,8 @@ async function openDetail(recordId, back) {
     body = pmViewHtml(rec);
   } else if (rec.kaizen) {
     body = kaizenViewHtml(rec);
+  } else if (rec.anzen) {
+    body = azViewHtml(rec);
   } else {
     body = '<dl class="kv panel">' + rec.values.map(v => '<dt>' + esc(v.name) + '</dt><dd>' + valueView(v) + '</dd>').join('') + '</dl>';
   }
@@ -4344,6 +4346,21 @@ function wireIjDetail(rec) {
 .az-date input{font:inherit;font-size:16px;padding:9px 12px;border:1.5px solid #8A96A0;background:#EDF0F3;border-radius:3px}
 .az-date input:focus{background:#fff;border-color:var(--ai);outline:3px solid var(--ai-soft)}
 .az-adhoc{border:2px dashed var(--ai);background:var(--surface);padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;align-items:center;margin:0 0 20px}.az-adhoc b{font-size:16px}.az-adhoc small{display:block;color:var(--muted);font-size:13px}
+.az-dv{max-width:900px;margin:8px 0 0}
+.az-dv .sum{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;border-top:3px solid var(--ink);padding:14px 0 12px}
+.az-dv .sum div{font-size:13px;color:var(--muted)}.az-dv .sum b{display:block;font-family:var(--f-display);font-size:22px;color:var(--ink);line-height:1.2}
+.az-dv .sum .bad b{color:var(--shu)}.az-dv .sum .fx b{color:var(--ai)}
+.az-dv .r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:0 14px;align-items:start;padding:14px 14px;border-bottom:1px solid var(--line)}
+.az-dv .r:nth-child(odd){background:#F6F8FA}
+.az-dv .r .n{font-family:var(--f-display);font-size:30px;font-weight:900;line-height:1;color:var(--ai)}
+.az-dv .r .q{font-size:14.5px;line-height:1.6}
+.az-dv .r .nb{margin-top:8px;border-left:4px solid var(--shu);background:#FDF3F0;padding:8px 12px;font-size:14px;white-space:pre-wrap}.az-dv .r .nb.fx{border-left-color:var(--ai);background:#F0F4F9}
+.az-dv .r .mk{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;padding:4px 14px 4px 5px;border-radius:999px;border:1.5px solid var(--line);background:#fff;white-space:nowrap}
+.az-dv .r .mk i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:800;color:#fff}
+.az-dv .r .mk.ok{background:#E3F1E8;border-color:#1F6B46}.az-dv .r .mk.ok i{background:#1F6B46}
+.az-dv .r .mk.ng{background:#FBE7E1;border-color:var(--shu)}.az-dv .r .mk.ng i{background:var(--shu)}
+.az-dv .r .mk.fx{background:var(--ai-soft);border-color:var(--ai)}.az-dv .r .mk.fx i{background:var(--ai)}
+@media(max-width:640px){.az-dv .r{grid-template-columns:34px minmax(0,1fr)}.az-dv .r .mk{grid-column:2;margin-top:8px;justify-self:start}}
 .az-tg{display:inline-block;font-size:12px;font-weight:700;padding:1px 9px;border-radius:2px 9px 2px 9px;background:var(--ai-soft);color:var(--ai)}.az-tg.l{background:#FBE7E1;color:#8E2A14}
 .az-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin:0 0 14px}.az-legend b{color:var(--ink);font-size:16px;margin-right:3px}
 @media(max-width:760px){.az-per,.az-adhoc{grid-template-columns:1fr}.az-ent{grid-template-columns:1fr}.az-rail{position:static}.az-item{grid-template-columns:40px minmax(0,1fr)}.az-item .no{font-size:34px}.az-tbl .hs{display:none}}
@@ -4466,6 +4483,23 @@ function azRenderEntry() {
   azUpdate();
 }
 function fmtYmdAz(s) { return String(s || '').replace(/-/g, '/'); }
+
+/* 記録の詳細画面（承認・確認する人の画面）：行ごとに、結果の札と異常内容を見やすく並べる */
+function azViewHtml(rec) {
+  const val = {}; rec.values.forEach(x => { val[x.no] = x; });
+  const date = val[1] ? val[1].value : '';
+  const rows = []; let ng = 0, fx = 0, ok = 0;
+  for (let i = 0; i < 7; i++) {
+    const r = val[11 + i] ? val[11 + i].value : '', note = val[21 + i] ? val[21 + i].value : '';
+    const q = (val[11 + i] ? val[11 + i].name : '').replace(/^\d+\.\s*/, '').replace(/（結果）$|\(結果\)$/, '');
+    if (r === '×') ng++; else if (r === '◎') fx++; else if (r === '○') ok++;
+    const c = r === '×' ? 'ng' : r === '◎' ? 'fx' : 'ok', t = AZ_MK[r] ? AZ_MK[r][1] : '';
+    rows.push('<div class="r"><div class="n">' + (i + 1) + '</div><div><div class="q">' + esc(q) + '</div>' + (note ? '<div class="nb' + (r === '◎' ? ' fx' : '') + '">' + esc(note) + '</div>' : '') + '</div>' +
+      '<span class="mk ' + c + '"><i>' + esc(r || '－') + '</i>' + esc(t || '未記入') + '</span></div>');
+  }
+  return '<div class="az-dv"><div class="sum"><div>点検日<b>' + esc(String(date).replace(/-/g, '/')) + '</b></div><div>範囲<b>工場全体</b></div>' +
+    '<div>異常なし<b>' + ok + '件</b></div><div class="bad">異常あり<b>' + ng + '件</b></div><div class="fx">対応済み<b>' + fx + '件</b></div></div>' + rows.join('') + '</div>';
+}
 function azMissing() {
   const d = S.anzen, v = d.values, out = [];
   d.items.forEach((it, i) => {
