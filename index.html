@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.89.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.90.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4309,28 +4309,44 @@ function wireIjDetail(rec) {
 .az-tbl td{padding:10px 12px;border-bottom:1px solid var(--line)}
 .az-tbl tr[data-rid]{cursor:pointer}.az-tbl tr[data-rid]:hover td{background:var(--paper,#F3F4F1)}
 .az-bad{font-weight:700;color:var(--shu)}.az-dim{color:var(--muted)}
-.az-item{background:var(--surface);border:1px solid var(--line);margin:0 0 12px;padding:14px 18px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px}
-.az-item .no{font-family:var(--f-display);font-size:34px;font-weight:900;line-height:1;color:var(--ai);grid-row:1/3}
-.az-item .s{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.06em}
-.az-item .q{font-size:15.5px;line-height:1.55;margin:2px 0 10px}
-.az-item.miss{border-color:var(--shu);box-shadow:inset 4px 0 0 var(--shu)}
-.az-mks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:520px}
-.az-mk{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 10px;border:2px solid var(--line);background:var(--surface);border-radius:3px;font-weight:700;font-size:14px}
-.az-mk b{font-size:22px;line-height:1}
-.az-mk:focus-visible{outline:3px solid var(--ai-soft);border-color:var(--ai)}
-.az-mk[aria-pressed="true"].ok{background:#E3F1E8;border-color:#1F6B46;color:#14492F}
-.az-mk[aria-pressed="true"].ng{background:#FBE7E1;border-color:var(--shu);color:#8E2A14}
-.az-mk[aria-pressed="true"].fx{background:var(--ai-soft);border-color:var(--ai);color:var(--ai)}
+.az-ent{display:grid;grid-template-columns:230px minmax(0,1fr);gap:0 36px;align-items:start}
+.az-rail{position:sticky;top:12px;padding-top:6px}
+.az-rail .k{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.12em;border:1.5px solid var(--ai);color:var(--ai);padding:1px 10px;border-radius:2px 10px 2px 10px}
+.az-rail .k.l{border-color:var(--shu);color:var(--shu)}
+.az-rail .big{font-family:var(--f-display);font-size:42px;font-weight:900;line-height:1.05;margin:12px 0 4px}
+.az-rail .sub{font-size:13px;color:var(--muted);margin-bottom:18px}
+.az-rail dl{margin:0 0 18px;display:grid;gap:10px}.az-rail dt{font-size:11px;letter-spacing:.1em;color:var(--muted);font-weight:700}.az-rail dd{margin:0;font-size:14px;font-weight:500}
+.az-dots{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:6px 0 4px}.az-dots i{height:8px;background:#D9DEE2;border-radius:1px 5px 1px 5px;transition:.2s}.az-dots i.ok{background:#1F6B46}.az-dots i.ng{background:var(--shu)}.az-dots i.fx{background:var(--ai)}
+.az-rail .pg{font-size:13px;color:var(--muted)}
+.az-rail .acts{display:grid;gap:8px;margin-top:20px}.az-rail .acts .btn{width:100%;padding:12px}.az-rail .acts .btn[disabled]{opacity:.4;cursor:default}
+.az-rows{border-top:3px solid var(--ink)}
+.az-item{display:grid;grid-template-columns:56px minmax(0,1fr);gap:0 14px;padding:22px 0;border-bottom:1px solid var(--line)}
+.az-item .no{font-family:var(--f-display);font-size:46px;font-weight:900;line-height:.95;color:#C5CDD5;transition:.2s}
+.az-item.done .no{color:var(--ai)}
+.az-item .s{font-size:11.5px;letter-spacing:.1em;color:var(--muted);font-weight:700}
+.az-item .q{font-size:16px;line-height:1.65;margin:2px 0 14px;font-weight:500}
+.az-item.miss{box-shadow:inset 4px 0 0 var(--shu);padding-left:12px}
+.az-mks{display:flex;gap:10px;flex-wrap:wrap}
+.az-mk{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:10px;padding:8px 18px 8px 8px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:14px;border-radius:999px;min-height:48px;transition:.15s}
+.az-mk:hover{border-color:var(--ink)}.az-mk:focus-visible{outline:3px solid var(--ai-soft);border-color:var(--ai)}
+.az-mk .g{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;background:#EEF1F3;color:var(--muted);transition:.15s}
+.az-mk[aria-pressed="true"].ok{background:#E3F1E8;border-color:#1F6B46}.az-mk[aria-pressed="true"].ok .g{background:#1F6B46;color:#fff}
+.az-mk[aria-pressed="true"].ng{background:#FBE7E1;border-color:var(--shu)}.az-mk[aria-pressed="true"].ng .g{background:var(--shu);color:#fff}
+.az-mk[aria-pressed="true"].fx{background:var(--ai-soft);border-color:var(--ai)}.az-mk[aria-pressed="true"].fx .g{background:var(--ai);color:#fff}
 .az-mk[disabled],.az-mk.lock{cursor:default;opacity:.55}.az-mk[aria-pressed="true"][disabled]{opacity:1}
-.az-note{margin-top:10px}.az-note label{display:block;font-size:12.5px;font-weight:700;margin-bottom:4px}
-.az-note textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.6;padding:9px 12px;border:1.5px solid #8A96A0;background:#EDF0F3;border-radius:3px;min-height:72px;resize:none;overflow:hidden}
-.az-note textarea:focus{background:#fff;border-color:var(--ai);outline:3px solid var(--ai-soft)}
+.az-note.fxn{border-left-color:var(--ai);background:#F0F4F9}
+.az-note{margin-top:14px;border-left:4px solid var(--shu);background:#FDF3F0;padding:10px 14px 12px}.az-note[hidden]{display:none}
+.az-note label{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin-bottom:4px}
+.az-note textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.6;padding:9px 12px;border:1.5px solid #8A96A0;background:#fff;border-radius:3px;min-height:72px;resize:none;overflow:hidden}
+.az-note textarea:focus{border-color:var(--ai);outline:3px solid var(--ai-soft)}
 .az-note textarea:disabled{background:#F6F7F6;border-color:#C5CBD0}
 .az-date{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 16px}
 .az-date input{font:inherit;font-size:16px;padding:9px 12px;border:1.5px solid #8A96A0;background:#EDF0F3;border-radius:3px}
 .az-date input:focus{background:#fff;border-color:var(--ai);outline:3px solid var(--ai-soft)}
+.az-adhoc{border:2px dashed var(--ai);background:var(--surface);padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;align-items:center;margin:0 0 20px}.az-adhoc b{font-size:16px}.az-adhoc small{display:block;color:var(--muted);font-size:13px}
+.az-tg{display:inline-block;font-size:12px;font-weight:700;padding:1px 9px;border-radius:2px 9px 2px 9px;background:var(--ai-soft);color:var(--ai)}.az-tg.l{background:#FBE7E1;color:#8E2A14}
 .az-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin:0 0 14px}.az-legend b{color:var(--ink);font-size:16px;margin-right:3px}
-@media(max-width:700px){.az-per{grid-template-columns:1fr}.az-mks{max-width:none}.az-item{grid-template-columns:34px minmax(0,1fr);padding:12px}.az-item .no{font-size:28px}.az-mk{font-size:13px;gap:5px;padding:4px 6px}.az-tbl .hs{display:none}}
+@media(max-width:760px){.az-per,.az-adhoc{grid-template-columns:1fr}.az-ent{grid-template-columns:1fr}.az-rail{position:static}.az-item{grid-template-columns:40px minmax(0,1fr)}.az-item .no{font-size:34px}.az-tbl .hs{display:none}}
 </style>
 <script>
 /* ================= 安全衛生委員会点検表（帳票No.34、v0.89.0） ================= */
@@ -4357,6 +4373,8 @@ function azRenderHub() {
       '<div class="due"><b>' + esc(azMd(p.due)) + '</b> まで' + (p.over ? '　<b>期限を過ぎています</b>' : '') + '<small>その月の最後の出勤日です</small></div>' +
       (d.canWrite ? '<button type="button" class="btn primary" data-azgo="' + esc(p.ym) + '" data-rid="' + esc(p.recordId) + '">' + (p.recordId ? '続きを記入する' : '記入する') + '</button>' : '<span class="az-dim" style="font-size:13px">記入できるのは担当の人です</span>') + '</div>').join('')
     : '<div class="az-next"><b>いま記入する点検はありません。</b>次の点検は <b>' + esc(d.nextLabel) + '</b> です。その月の最初の出勤日に、担当の人へチャットでお知らせが届きます。</div>';
+  const adh = (d.canWrite ? '<div class="az-adhoc"><div><b>臨時点検を記入する</b><small>定期の点検とは別に、いつでも1件として記録します。同じ月に何件でも入れられます。</small>' +
+    (d.adhocDrafts.length ? d.adhocDrafts.map(x => '<small style="margin-top:6px"><a href="#" data-azgo="" data-rid="' + esc(x.recordId) + '"><b>書きかけの臨時点検</b>（' + esc(x.by) + '）を続ける</a></small>').join('') : '') + '</div><button type="button" class="btn" data-azadhoc="1">臨時で記入する</button></div>' : '');
   const grp = {}; d.people.forEach(p => { (grp[p.dept || 'その他'] = grp[p.dept || 'その他'] || []).push(p.name); });
   const depts = Object.keys(grp).sort((a, b) => (a === '製造課' ? -1 : b === '製造課' ? 1 : a.localeCompare(b, 'ja')));
   const names = ed ? ed.names : d.staff.names;
@@ -4368,17 +4386,19 @@ function azRenderHub() {
     (ed ? '<div class="az-ed"><label>変更の理由<input type="text" id="azReason" value="' + esc(ed.reason) + '" placeholder="例：年度替わりの担当替えのため"></label><div style="display:flex;gap:10px"><button type="button" class="btn primary" id="azStaffSave">この担当で保存する</button><button type="button" class="btn" id="azStaffCancel">やめる</button></div></div>' : '') +
     (d.staff.history.length ? '<details class="az-hist"><summary>これまでの変更（' + d.staff.history.length + '件）</summary><ul>' + d.staff.history.map(h => '<li>' + esc(h.at) + '　' + esc(h.by) + '：' + esc(h.names.join('・')) + '（' + esc(h.reason) + '）</li>').join('') + '</ul></details>' : '') + '</div></div>';
   const stCls = s => s === '承認済み' ? 'az-dim' : '';
-  const rows = d.rows.length ? '<table class="az-tbl"><thead><tr><th>点検月</th><th class="hs">点検日</th><th class="hs">実施者</th><th>結果</th><th>状態</th></tr></thead><tbody>' + d.rows.map(r =>
-    '<tr data-rid="' + esc(r.recordId) + '"><td><b>' + esc(r.label) + '</b></td><td class="hs">' + esc(r.date) + '</td><td class="hs">' + esc(r.by) + '</td><td>' + (r.bad ? '<span class="az-bad">異常あり ' + r.bad + '件</span>' : '異常なし') + (r.done ? '　<span class="az-dim">対応済み ' + r.done + '件</span>' : '') + '</td><td class="' + stCls(r.state) + '">' + esc(r.state) + '</td></tr>').join('') + '</tbody></table>'
+  const rows = d.rows.length ? '<table class="az-tbl"><thead><tr><th>種類</th><th>点検月</th><th class="hs">点検日</th><th class="hs">実施者</th><th>結果</th><th>状態</th></tr></thead><tbody>' + d.rows.map(r =>
+    '<tr data-rid="' + esc(r.recordId) + '"><td><span class="az-tg' + (r.adhoc ? ' l' : '') + '">' + (r.adhoc ? '臨時' : '定期') + '</span></td><td><b>' + (r.adhoc ? esc(r.date) : esc(r.label)) + '</b></td><td class="hs">' + esc(r.date) + '</td><td class="hs">' + esc(r.by) + '</td><td>' + (r.bad ? '<span class="az-bad">異常あり ' + r.bad + '件</span>' : '異常なし') + (r.done ? '　<span class="az-dim">対応済み ' + r.done + '件</span>' : '') + '</td><td class="' + stCls(r.state) + '">' + esc(r.state) + '</td></tr>').join('') + '</tbody></table>'
     : '<p class="az-dim" style="margin:0">まだ提出された点検はありません。</p>';
   $('#v-entry').innerHTML = '<div class="doc-head"><div><div class="eyebrow">' + esc(S.boot.forms.find(x => x.no === f.no).cat) + ' ・ 3ヶ月に1回（1・4・7・10月）</div><h1>' + esc(f.name) + '</h1>' +
     '<div class="doc-meta"><span>管理番号 <span class="mono">' + esc(f.code) + '</span></span><span>工場全体を7項目でまとめて点検</span><span>承認：' + esc(d.route.approver || '社長') + '</span></div></div>' +
     '<div class="pickers"><button type="button" class="btn" id="azBack">帳票一覧へもどる</button></div></div>' +
-    '<div class="az-now">' + now + '</div>' + staffBox +
+    '<div class="az-now">' + now + '</div>' + adh + staffBox +
     '<div class="az-box"><h2>これまでの点検</h2><div class="in" style="padding:0">' + rows + '</div></div>';
   $('#azBack').onclick = () => openForms();
   $('#v-entry').querySelectorAll('[data-azgo]').forEach(b => b.onclick = () => openAnzen(f.no, b.dataset.rid ? { recordId: b.dataset.rid } : { ym: b.dataset.azgo }));
   $('#v-entry').querySelectorAll('tr[data-rid]').forEach(tr => tr.onclick = () => openDetail(tr.dataset.rid, 'forms'));
+  const ab = $('#v-entry').querySelector('[data-azadhoc]'); if (ab) ab.onclick = () => openAnzen(f.no, { ym: 'adhoc' });
+  $('#v-entry').querySelectorAll('a[data-rid]').forEach(a => a.onclick = ev => { ev.preventDefault(); openAnzen(f.no, { recordId: a.dataset.rid }); });
   const eb = $('#azEdit'); if (eb) eb.onclick = () => { S.azEd = { names: d.staff.names.slice(), reason: '' }; azRenderHub(); };
   if (ed) {
     $('#v-entry').querySelectorAll('[data-azrm]').forEach(b => b.onclick = () => { ed.reason = $('#azReason').value; ed.names.splice(+b.dataset.azrm, 1); azRenderHub(); });
@@ -4398,29 +4418,30 @@ function azRenderHub() {
 /* ---- 記入画面 ---- */
 function azRenderEntry() {
   const d = S.anzen, v = d.values, f = d.form, rw = d.canEdit, fix = d.canFix;
-  const stateTxt = d.state || '新規', md = azMd(d.due);
+  const stateTxt = d.state || '新規';
   const item = (it, i) => {
     const r = v.r[i] || '', locked = fix ? (r === '○' || !r) : !rw, marks = fix ? ['×', '◎'] : d.marks;
-    const mks = marks.map(m => '<button type="button" class="az-mk ' + AZ_MK[m][0] + (locked ? ' lock' : '') + '" data-azi="' + i + '" data-v="' + m + '" aria-pressed="' + (r === m) + '"' + (locked ? ' disabled' : '') + '><b>' + m + '</b>' + AZ_MK[m][1] + '</button>').join('');
+    const mks = marks.map(m => '<button type="button" class="az-mk ' + AZ_MK[m][0] + (locked ? ' lock' : '') + '" data-azi="' + i + '" data-v="' + m + '" aria-pressed="' + (r === m) + '"' + (locked ? ' disabled' : '') + '><span class="g">' + m + '</span>' + AZ_MK[m][1] + '</button>').join('');
     const show = r === '×' || r === '◎';
-    return '<div class="az-item" id="azit' + i + '"><div class="no">' + it.n + '</div><div><div class="s">' + esc(it.s) + '</div><div class="q">' + esc(it.q) + '</div>' +
-      '<div class="az-mks" role="group" aria-label="' + esc(it.s) + 'の結果"' + (fix ? ' style="grid-template-columns:repeat(2,minmax(0,1fr));max-width:340px"' : '') + '>' + (fix && r === '○' ? '<span class="az-dim" style="grid-column:1/-1;font-size:13px">異常なし（直せません）</span>' : mks) + '</div>' +
-      '<div class="az-note" id="aznt' + i + '"' + (show ? '' : ' hidden') + '><label for="azn' + i + '">異常内容・対応内容</label><textarea id="azn' + i + '" data-azn="' + i + '" ' + (locked ? 'disabled' : '') + ' placeholder="' + (r === '◎' ? '対応した内容を書きます' : '何が異常か、どう対応する（した）かを書きます') + '">' + esc(v.n[i] || '') + '</textarea></div></div></div>';
+    return '<div class="az-item' + (r ? ' done' : '') + '" id="azit' + i + '"><div class="no">' + it.n + '</div><div><div class="s">' + esc(it.s) + '</div><div class="q">' + esc(it.q) + '</div>' +
+      '<div class="az-mks" role="group" aria-label="' + esc(it.s) + 'の結果">' + (fix && r === '○' ? '<span class="az-dim" style="font-size:13px">異常なし（直せません）</span>' : mks) + '</div>' +
+      '<div class="az-note' + (r === '◎' ? ' fxn' : '') + '" id="aznt' + i + '"' + (show ? '' : ' hidden') + '><label for="azn' + i + '">異常内容・対応内容</label><textarea id="azn' + i + '" data-azn="' + i + '" ' + (locked ? 'disabled' : '') + ' placeholder="' + (r === '◎' ? '対応した内容を書きます' : '何が異常か、どう対応する（した）かを書きます') + '">' + esc(v.n[i] || '') + '</textarea></div></div></div>';
   };
-  const side = '<aside class="gen-side" aria-label="提出の前に"><div class="gen-box"><h2>' + (fix ? '承認の前の直し' : '提出の前に') + '</h2><ul class="gen-chk" id="azChk"></ul></div>' +
-    '<div class="gen-box gen-submit"><span class="gen-msg" id="azMsg"></span>' +
-    (rw ? '<button type="button" class="btn primary big" id="azSubmit">' + (d.state === '差し戻し' ? '直して再提出する' : '提出する') + '</button><button type="button" class="btn" id="azSave">書きかけで保存</button><small id="azSaved">書きかけは、ホームの「記入」に残ります。</small>'
-      : fix ? '<button type="button" class="btn primary big" id="azFix">対応済みを保存する</button><small>承認の前だけ、「異常あり」を「対応済み」に直せます。</small>'
-      : '<button type="button" class="btn big" id="azDetail">記録の詳細を開く</button><small>' + (d.state === '承認済み' ? '承認済みの記録は直せません。' : '記入できるのは担当の人です。') + '</small>') + '</div>' +
-    '<div class="gen-box"><h2>提出したあとの流れ</h2><ol class="gen-flow"><li><b>承認</b><small>' + esc(d.route.approver || '社長') + ' さん（確認の人は挟みません）</small></li><li><b>承認済み</b><small>PDFを作れます</small></li></ol></div></aside>';
-  $('#v-entry').innerHTML = '<div class="doc-head"><div><div class="eyebrow">安全衛生委員会点検表 ・ ' + esc(d.ymLabel) + '</div><h1>' + esc(d.ymLabel) + 'の点検</h1>' +
-    '<div class="doc-meta"><span>状態 <b>' + esc(stateTxt) + '</b></span><span>期限 ' + esc(md) + '（その月の最後の出勤日）</span><span>担当 ' + esc(d.staff.join('・')) + '</span>' + (d.by ? '<span>実施者 ' + esc(d.by) + '</span>' : '') + '</div></div>' +
+  const big = d.adhoc ? '臨時<br>点検' : esc(d.ymLabel).replace('年', '年<br>');
+  const rail = '<aside class="az-rail" aria-label="いまの状況"><span class="k' + (d.adhoc ? ' l' : '') + '">' + (d.adhoc ? '臨時点検' : '定期点検') + '</span><div class="big">' + big + '</div>' +
+    '<div class="sub">' + (d.adhoc ? '期限なし（いつでも記入できます）' : '期限 ' + esc(fmtYmdAz(d.due)) + '（その月の最後の出勤日）') + '</div>' +
+    '<dl><div><dt>状態</dt><dd>' + esc(stateTxt) + '</dd></div><div><dt>担当</dt><dd>' + esc(d.staff.join('・')) + '</dd></div><div><dt>承認</dt><dd>' + esc(d.route.approver || '社長') + '</dd></div>' + (d.by ? '<div><dt>実施者</dt><dd>' + esc(d.by) + '</dd></div>' : '') + '</dl>' +
+    (fix ? '' : '<div class="az-dots" id="azDots">' + '<i></i>'.repeat(7) + '</div><div class="pg" id="azProg"></div>') +
+    '<ul class="gen-chk" id="azChk" style="margin-top:12px"></ul><div class="gen-msg" id="azMsg" style="margin-top:6px"></div>' +
+    '<div class="acts">' + (rw ? '<button type="button" class="btn primary" id="azSubmit">' + (d.state === '差し戻し' ? '直して再提出する' : '提出する') + '</button><button type="button" class="btn" id="azSave">書きかけで保存</button><small id="azSaved" class="az-dim">書きかけは、ホームの「記入」に残ります。</small>'
+      : fix ? '<button type="button" class="btn primary" id="azFix">対応済みを保存する</button><small class="az-dim">承認の前だけ、「異常あり」を「対応済み」に直せます。</small>'
+      : '<button type="button" class="btn" id="azDetail">記録の詳細を開く</button><small class="az-dim">' + (d.state === '承認済み' ? '承認済みの記録は直せません。' : '記入できるのは担当の人です。') + '</small>') + '</div></aside>';
+  $('#v-entry').innerHTML = '<div class="doc-head"><div><div class="eyebrow">安全衛生委員会点検表 ・ ' + esc(d.ymLabel) + '</div><h1>' + esc(f.name) + '</h1>' +
+    '<div class="doc-meta"><span>管理番号 <span class="mono">' + esc(f.code) + '</span></span><span>工場全体を7項目でまとめて点検</span></div></div>' +
     '<div class="pickers"><button type="button" class="btn" id="azHub">一覧へもどる</button></div></div>' +
     (d.returnComment ? '<div class="alert" style="margin:0 0 16px"><b>差し戻されました：</b>' + esc(d.returnComment) + '</div>' : '') +
-    '<div class="gen-grid"><div>' +
-    '<div class="az-date"><label for="azDate"><b>点検日</b></label><input type="date" id="azDate" value="' + esc(v.date || '') + '" max="' + esc(d.today) + '"' + (rw ? '' : ' disabled') + '>' + (rw ? '<button type="button" class="btn sm" id="azToday">今日</button>' : '') + '</div>' +
-    '<div class="az-legend"><span><b>○</b>異常なし</span><span><b>×</b>異常あり</span><span><b>◎</b>対応済み</span><span>「×」「◎」を選ぶと、異常内容・対応内容の欄が開きます</span></div>' +
-    d.items.map(item).join('') + '</div>' + side + '</div>';
+    '<div class="az-ent">' + rail + '<div><div class="az-date"><label for="azDate"><b>点検日</b></label><input type="date" id="azDate" value="' + esc(v.date || '') + '" max="' + esc(d.today) + '"' + (rw ? '' : ' disabled') + '>' + (rw ? '<button type="button" class="btn sm" id="azToday">今日</button>' : '') + '</div>' +
+    '<div class="az-legend"><span><b>○</b>異常なし</span><span><b>×</b>異常あり</span><span><b>◎</b>対応済み</span></div><div class="az-rows">' + d.items.map(item).join('') + '</div></div></div>';
   const root = $('#v-entry');
   root.querySelectorAll('textarea').forEach(azGrow);
   $('#azHub').onclick = () => openAnzen(f.no);
@@ -4431,7 +4452,7 @@ function azRenderEntry() {
     if (fix && !v.r[i]) v.r[i] = cur;
     root.querySelectorAll('[data-azi="' + i + '"]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === v.r[i])));
     const nt = $('#aznt' + i), show = v.r[i] === '×' || v.r[i] === '◎';
-    nt.hidden = !show;
+    nt.hidden = !show; nt.classList.toggle('fxn', v.r[i] === '◎');
     const ta = $('#azn' + i); ta.placeholder = v.r[i] === '◎' ? '対応した内容を書きます' : '何が異常か、どう対応する（した）かを書きます';
     if (show) { azGrow(ta); if (!ta.value) ta.focus(); }
     azUpdate();
@@ -4444,6 +4465,7 @@ function azRenderEntry() {
   const dd = $('#azDetail'); if (dd) dd.onclick = () => openDetail(d.recordId, 'forms');
   azUpdate();
 }
+function fmtYmdAz(s) { return String(s || '').replace(/-/g, '/'); }
 function azMissing() {
   const d = S.anzen, v = d.values, out = [];
   d.items.forEach((it, i) => {
@@ -4456,7 +4478,6 @@ function azUpdate() {
   const d = S.anzen, v = d.values, miss = azMissing(), dt = $('#azDate'), dateOk = !dt || !!dt.value;
   if (dt) v.date = dt.value;
   const ng = v.r.filter(x => x === '×').length, fixed = v.r.filter(x => x === '◎').length, done = v.r.filter(Boolean).length;
-  d.items.forEach((it, i) => { const el = $('#azit' + i); if (el) el.classList.toggle('miss', !d.canFix && miss.some(x => x[0] === i) && (!!v.r[i] || done > 0)); });
   const chk = $('#azChk');
   chk.innerHTML = d.canFix
     ? '<li class="' + (ng ? 'no' : 'ok') + '"><i>' + (ng ? '！' : '✔') + '</i><span>異常あり（×）が ' + ng + '件、対応済み（◎）が ' + fixed + '件</span></li>'
@@ -4465,6 +4486,9 @@ function azUpdate() {
       '<li class="' + (!miss.some(x => v.r[x[0]]) ? 'ok' : 'no') + '"><i>' + (!miss.some(x => v.r[x[0]]) ? '✔' : '！') + '</i><span>異常内容・対応内容（×・◎の項目）</span></li>' +
       (ng ? '<li class="no"><i>！</i><span>異常あり（×）が ' + ng + '件あります</span></li>' : '');
   const m = $('#azMsg'); if (m) m.textContent = d.canFix ? '' : (miss.length || !dateOk ? 'まだの項目があります' : '');
+  const dots = document.querySelectorAll('#azDots i'); dots.forEach((x, i) => { x.className = v.r[i] ? AZ_MK[v.r[i]][0] : ''; });
+  const pg = $('#azProg'); if (pg) pg.textContent = '7項目のうち ' + done + '／7';
+  d.items.forEach((it, i) => { const el = $('#azit' + i); if (el) el.classList.toggle('done', !!v.r[i]); });
   const sb = $('#azSubmit'); if (sb) sb.disabled = miss.length > 0 || !dateOk;
 }
 async function azSave(submit) {
@@ -4474,10 +4498,10 @@ async function azSave(submit) {
   if (submit) {
     const miss = azMissing(); if (miss.length) { toast('まだの項目があります：' + miss.map(x => x[1]).join('、'), true); return; }
     const ng = v.r.filter(x => x === '×').length;
-    if (!(await ask(d.ymLabel + 'の点検を提出します。' + (ng ? '\n「×」（異常あり）が ' + ng + '件あります。承認の前なら、対応が終わった項目を「対応済み」に直せます。' : '') + '\n' + (d.route.approver || '社長') + ' さんの承認に進みます。', '提出する'))) return;
+    if (!(await ask((d.adhoc ? '臨時点検' : d.ymLabel + 'の点検') + 'を提出します。' + (ng ? '\n「×」（異常あり）が ' + ng + '件あります。承認の前なら、対応が終わった項目を「対応済み」に直せます。' : '') + '\n' + (d.route.approver || '社長') + ' さんの承認に進みます。', '提出する'))) return;
   }
   let r;
-  try { r = await run('saveAnzen', { recordId: d.recordId, ym: d.ym, submit: submit, values: { date: v.date, r: v.r, n: v.n } }, S.asEmail); } catch (e) { return; }
+  try { r = await run('saveAnzen', { recordId: d.recordId, ym: d.ym, adhoc: !!d.adhoc, submit: submit, values: { date: v.date, r: v.r, n: v.n } }, S.asEmail); } catch (e) { return; }
   d.recordId = r.recordId; d.state = r.state;
   if (submit) { toast('提出しました'); boot(true); openDetail(r.recordId, 'home'); return; }
   toast('書きかけで保存しました');
