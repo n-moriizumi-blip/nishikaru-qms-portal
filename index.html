@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.90.3" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.91.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -5984,6 +5984,7 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-files{display:flex;flex-wrap:wrap;gap:6px}
 .qp-files a,.qp-files span{font-size:12px;border:1px solid var(--line);border-radius:3px;padding:2px 8px;background:var(--paper)}
 .qp-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.qp-azl{list-style:none;margin:8px 0 0;padding:0;font-size:13.5px}.qp-azl li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}.qp-azl b{min-width:70px;color:var(--muted)}
 .qp-note{font-size:12px;color:var(--muted)}
 .qp-ret{font-size:12px;color:var(--warn);background:var(--warn-soft);padding:6px 8px;border-radius:3px}
 /* 計画の追加・直す（段階2-3 v0.30.0） */
@@ -6563,7 +6564,12 @@ function qpOpenOcc(planId, key) {
     if (o.state === '差し戻し' && o.returnReason) body.push('<div class="qp-ret">差し戻されました：' + esc(o.returnReason) + '</div>');
     if (o.text && o.state !== '差し戻し') body.push('<div><b>' + esc(o.reporter) + '</b> さんの報告（' + esc(String(o.reportAt).slice(0, 16)) + '）<br>' + linkText(o.text) + '</div>');
     if (o.files && o.files.length && o.state !== '差し戻し') body.push('<div class="zs-fl qp-fl" data-qview="' + esc(o.key) + '">' + qpThumbs_(o.files, false) + '</div>');
-    if (o.sh !== '紙で実施済み') body.push('<div class="qp-steps">' + stampBox(o.stamps.report, o.reportAt, '完了の報告') + stampBox(o.stamps.confirm, o.confirmAt, '確認（' + esc(qpShortName(p.checker)) + '）') + stampBox(o.stamps.approve, o.approveAt, '承認（社長）') + '</div>');
+    if (o.sh !== '紙で実施済み' && !o.az) body.push('<div class="qp-steps">' + stampBox(o.stamps.report, o.reportAt, '完了の報告') + stampBox(o.stamps.confirm, o.confirmAt, '確認（' + esc(qpShortName(p.checker)) + '）') + stampBox(o.stamps.approve, o.approveAt, '承認（社長）') + '</div>');
+    if (o.az && o.sh !== '紙で実施済み') {
+      body.push('<p class="qp-note">この回は、点検表（No.34）の定期の回を社長が承認すると、自動で「済」になります（ここで報告・確認・承認を押す必要はありません）。臨時点検は数えません。</p>');
+      if (o.azv) body.push('<ul class="qp-azl"><li><b>点検日</b>' + esc(String(o.azv.date).replace(/-/g, '/')) + '</li><li><b>実施者</b>' + esc(o.azv.by) + '</li><li><b>結果</b>異常なし ' + o.azv.ok + '件・異常あり ' + o.azv.bad + '件・対応済み ' + o.azv.fixed + '件</li>' + (o.azv.approver ? '<li><b>承認</b>' + esc(o.azv.approver) + '　' + esc(String(o.azv.approveAt).slice(0, 16)) + '</li>' : '') + '</ul>');
+      body.push('<div class="qp-acts"><button class="btn primary" type="button" data-azopen="' + esc(o.azv ? o.azv.recordId : '') + '">' + (o.azv ? '点検表を開く' : '点検表を記入する') + '</button></div>');
+    }
     if (o.techAuto && !/^(完了|紙)/.test(o.state)) body.push('<p class="qp-note">議事録（' + esc(o.techAuto) + '）の「トップマネジメントの指示のフォロー」に技術検討会の指示があるので、議事録が社長に承認されると自動で「済」になります（ここで報告する必要はありません）。</p>');
     else if (o.tech && o.canReport) body.push('<p class="qp-note">今月は、品質会議議事録の「トップマネジメントの指示のフォロー」に技術検討会の指示がありません。開いたら、ここで報告してください。</p>');
     if (o.kaigi && !/^(完了|紙)/.test(o.state)) body.push('<p class="qp-note">品質会議は、品質会議議事録が社長に承認されると自動で「済」になります（ここで報告する必要はありません）' + (o.meet ? '。開催予定 ' + esc(o.meet) : '') + '</p>');
@@ -6597,6 +6603,7 @@ function qpOpenOcc(planId, key) {
     });
   });
   const after = async (fn, msg) => { let r; try { r = await fn(); } catch (e) { return; } await qpSetData(r); toast(msg); renderQms(); boot(true); qpOpenOcc(planId, key); };
+  dr.querySelectorAll('[data-azopen]').forEach(b => b.onclick = () => { qpCloseOcc(); openAnzen(azFormNo(), b.dataset.azopen ? { recordId: b.dataset.azopen } : {}); });
   dr.querySelectorAll('[data-qrep]').forEach(b => b.onclick = () => {
     const k = b.dataset.qrep, tx = (document.getElementById('qpTx_' + k) || {}).value || '';
     if (!tx.trim()) { toast('何をしたか、ひとこと書いてください', true); return; }
