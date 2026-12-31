@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.92.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.92.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -5847,7 +5847,7 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-flag.plan em{background:var(--surface);color:var(--ai);box-shadow:inset 0 0 0 1.5px var(--ai),0 0 0 2px var(--surface)}
 .qp-flag.ef.plan em{color:var(--ok);box-shadow:inset 0 0 0 1.5px var(--ok),0 0 0 2px var(--surface)}
 .qp-gt>div{border-bottom:1px solid var(--line);min-height:34px}
-.qp-gh{position:sticky;top:0;z-index:6;font-family:var(--f-mono);font-size:12px;color:#fff;background:var(--ai);text-align:center;padding:8px 0;font-weight:600}
+.qp-gh{position:sticky;top:var(--qp-fb,0px);z-index:6;font-family:var(--f-mono);font-size:12px;color:#fff;background:var(--ai);text-align:center;padding:8px 0;font-weight:600}
 .qp-gh.now{background:var(--shu)}
 .qp-gsec{grid-column:1/-1;padding:10px 12px 5px;font-family:var(--f-display);font-weight:700;font-size:12px;letter-spacing:.1em;color:var(--muted);background:var(--paper)}
 .qp-glab{padding:6px 12px;font-size:13px;line-height:1.4;cursor:pointer;overflow-wrap:anywhere}
@@ -6065,6 +6065,16 @@ async function openQms(keep, focus) {
   renderQms(); go('qms');
   if (focus && focus.planId) qpOpenOcc(focus.planId, focus.key);
 }
+// 絞り込みの帯（上に張り付く）の高さ分だけ、月の見出しを下げて重ならないようにする
+let qpRO = null;
+function qpStickyFix() {
+  const root = $('#v-qms'), fb = root && root.querySelector('.qp-fbar');
+  if (!fb) return;
+  const set = () => root.style.setProperty('--qp-fb', fb.offsetHeight + 'px');
+  set();
+  if (qpRO) qpRO.disconnect();
+  if (window.ResizeObserver) { qpRO = new ResizeObserver(set); qpRO.observe(fb); }
+}
 function qpDays(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5); }
 function qpMd(s) { return s ? s.slice(0, 4) + '/' + s.slice(5, 7) + '/' + s.slice(8, 10) : ''; }
 // 処置の行の状態：実施済み／遅れ／近い（1ヶ月以内）／予定／予定日なし
@@ -6205,6 +6215,7 @@ function renderQms() {
     if (showO) h += qpOnce(occ.filter(o => o.p.kind === '単発'), d);
   }
   $('#v-qms').innerHTML = h;
+  qpStickyFix();
   qpWire();
 }
 function qpCards(findings, rows, d) {
