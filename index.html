@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.91.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.92.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -5935,13 +5935,30 @@ table.qp-led{border-collapse:collapse;width:100%}
 .qp-mon.next{background:var(--ai-soft);border-radius:3px;padding:8px}
 .qp-mon .none{font-size:12px;color:var(--muted);padding:4px 0}
 .qp-ygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.qp-ycard{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:10px 12px;display:grid;gap:6px;cursor:pointer;text-align:left;font:inherit;color:inherit}
-.qp-ycard:hover,.qp-ycard:focus-visible{border-color:var(--ai);outline:none;box-shadow:0 0 0 2px var(--ai-soft)}
-.qp-ycard.late{border-left:4px solid var(--shu)} .qp-ycard.this{border-left:4px solid var(--warn)} .qp-ycard.wait{border-left:4px solid var(--ai)}
-.qp-ycard .top{display:flex;justify-content:space-between;gap:8px;align-items:start}
-.qp-ycard .top b{font-size:14px;font-weight:700;line-height:1.4}
+.qp-ycard{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:3px 8px 3px 8px;padding:10px 12px 10px 16px;display:grid;gap:6px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.qp-ycard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:3px 0 0 3px;background:#C8D0D4}
+.qp-ycard:hover,.qp-ycard:focus-visible{outline:none;box-shadow:0 0 0 2px var(--ai-soft),0 2px 6px rgba(0,0,0,.08)}
+.qp-ycard .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.qp-ycard .top b{font-size:14px;font-weight:700;line-height:1.4;flex:1}
+.qp-ycard .bd{display:inline-flex;align-items:center;font-size:12px;font-weight:700;line-height:20px;padding:0 8px;border-radius:999px;white-space:nowrap;background:var(--surface);color:var(--ai);box-shadow:inset 0 0 0 1.5px var(--ai)}
 .qp-ycard .cs{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}
 .qp-ycard .who{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.qp-ycard .big{font-size:20px;font-weight:900;line-height:1.1}.qp-ycard .big small{font-size:12px;font-weight:700;margin-left:4px}
+.qp-ycard.late{background:var(--shu-soft);border-color:#E3B3A8}.qp-ycard.late::before{background:var(--shu)}
+.qp-ycard.late .bd{background:var(--shu);color:#fff;box-shadow:none}.qp-ycard.late .big{color:var(--shu)}
+.qp-ycard.this{background:var(--warn-soft);border-color:#E6D2A8}.qp-ycard.this::before{background:var(--warn)}
+.qp-ycard.this .bd{background:var(--warn);color:#fff;box-shadow:none}.qp-ycard.this .big{color:var(--warn)}
+.qp-ycard.wait{background:var(--ai-soft);border-color:#B9C8DA}.qp-ycard.wait::before{background:var(--ai)}
+.qp-ycard.wait .bd{background:var(--ai);color:#fff;box-shadow:none}
+.qp-ycard.back{border:2px solid var(--shu);padding:9px 11px 9px 15px}.qp-ycard.back::before{background:repeating-linear-gradient(45deg,var(--shu) 0 4px,#fff 4px 8px)}
+.qp-ycard.back .bd{color:var(--shu);box-shadow:inset 0 0 0 1.5px var(--shu)}
+.qp-ycard.plan{border:1px dashed #9AA6AE}
+.qp-ycard.done,.qp-ycard.paper{padding:6px 12px 6px 16px;background:#F6F8F6;border-color:#DDE5DF}
+.qp-ycard.done::before{background:var(--ok);opacity:.55}.qp-ycard.paper::before{background:#9DB8A8;opacity:.6}
+.qp-ycard.done .top b,.qp-ycard.paper .top b{font-weight:500;color:var(--muted);font-size:13px}
+.qp-ycard.done .bd{background:var(--ok-soft);color:var(--ok);box-shadow:none}.qp-ycard.paper .bd{color:var(--ok);box-shadow:inset 0 0 0 1px #9DB8A8}
+.qp-ycard.rest{padding:6px 12px 6px 16px;background:repeating-linear-gradient(135deg,#F0F1EF 0 6px,#E8EAE7 6px 12px);color:#8A949B}
+.qp-ycard.rest::before{background:#B8BFC3}.qp-ycard.rest .top b{font-weight:500;color:#8A949B;font-size:13px}.qp-ycard.rest .bd{color:#8A949B;box-shadow:inset 0 0 0 1px #B8BFC3}
 .qp-flow{display:flex;gap:3px;align-items:center;font-size:10px;color:var(--muted)}
 .qp-flow i{font-style:normal;padding:0 5px;border-radius:2px;line-height:16px;box-shadow:inset 0 0 0 1px var(--line)}
 .qp-flow i.on{background:var(--ai);color:#fff;box-shadow:none}
@@ -6262,30 +6279,42 @@ function qpFreq(p) {
 }
 function qpWhoTo(p) { return qpWhoText(p) + (p.checker ? ' → ' + qpShortName(p.checker) : ''); }
 // 1回の札：紙 ✔／済 ✔／確認待ち・承認待ち／差し戻し／遅れ／今月／期限の日（月2回は「1回目」「2回目」）
-function qpChip(o, today) {
+function qpMs(s) { return s ? (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) : ''; }
+function qpChip(o, today, short) {
   const sh = o.sh;
+  const md = short ? qpMs : qpMd, kai = short ? '' : ' 開催';
   if (sh === '完了') return { c: 'done', t: '済 ✔' };
   if (sh === '紙で実施済み') return { c: 'paper', t: '紙 ✔' };
   if (sh === '休止中') return { c: 'rest', t: '休止' };
   if (sh === '確認待ち' || sh === '承認待ち') return { c: 'wait', t: sh };
   if (sh === '差し戻し') return { c: 'back', t: '差し戻し' };
   if (sh === '遅れ') return { c: 'late', t: '遅れ' };
-  if (o.due.slice(0, 7) === today.slice(0, 7)) return { c: 'this', t: o.meet ? qpMd(o.meet) + ' 開催' : '今月' };
-  return { c: 'plan', t: o.meet ? qpMd(o.meet) + ' 開催' : o.p.count > 1 ? o.idx + '回目' : qpMd(o.due) };
+  if (o.due.slice(0, 7) === today.slice(0, 7)) return { c: 'this', t: o.meet ? md(o.meet) + kai : '今月' };
+  return { c: 'plan', t: o.meet ? md(o.meet) + kai : o.p.count > 1 ? o.idx + '回目' : md(o.due) };
 }
 const QP_FILL_RANK = ['late', 'back', 'this', 'wait', 'plan', 'done', 'paper', 'rest'];
 function qpFillOf(os, today) { const cs = os.map(o => qpChip(o, today).c); return QP_FILL_RANK.find(c => cs.indexOf(c) >= 0) || 'plan'; }
-function qpChipsHtml(os, today) { return os.map(o => { const x = qpChip(o, today); return '<span class="qp-chip ' + x.c + '">' + esc(x.t) + '</span>'; }).join(''); }
+function qpChipsHtml(os, today, short) { return os.map(o => { const x = qpChip(o, today, short); return '<span class="qp-chip ' + x.c + '">' + esc(x.t) + '</span>'; }).join(''); }
 function qpFlow(os) {
   if (os.every(o => o.sh === '紙で実施済み')) return '<span class="qp-flow"><span>紙で実施済み</span></span>';
   const lv = o => o.sh === '完了' ? 3 : o.sh === '承認待ち' ? 2 : o.sh === '確認待ち' ? 1 : 0;
   const n = Math.min.apply(null, os.map(lv));
   return '<span class="qp-flow">' + ['報告', '確認', '承認'].map((s, i) => '<i class="' + (i < n ? 'on' : '') + '">' + s + '</i>').join('<em>→</em>') + '</span>';
 }
+const QP_BADGE = { late: '⚠ 遅れ', this: '◔ 今月', back: '↩ 差し戻し', done: '✔ 済み', paper: '紙 ✔', rest: '⏸ 休止' };
 function qpYcard(p, os, today, lbl) {
   const fill = qpFillOf(os, today);
-  return '<button class="qp-ycard ' + fill + '" type="button" data-occ="' + esc(p.id) + '|' + esc(os[0].key) + '"><span class="top"><b>' + esc(p.name) + '</b><span class="cs">' + qpChipsHtml(os, today) + '</span></span>' +
-    '<span class="who">' + (lbl ? '<span class="qp-freq">' + esc(lbl) + '</span>' : '') + esc(qpWhoTo(p)) + '</span>' + qpFlow(os) + '</button>';
+  const top = os.filter(o => qpChip(o, today).c === fill).sort((a, b) => a.due.localeCompare(b.due))[0] || os[0];
+  const x = qpChip(top, today, true);
+  const badge = os.length > 1 ? '<span class="cs">' + qpChipsHtml(os, today, true) + '</span>'
+    : '<span class="bd">' + esc(fill === 'wait' ? '⏳ ' + top.sh : fill === 'plan' ? x.t + (top.meet || top.p.count > 1 ? '' : ' まで') : QP_BADGE[fill]) + '</span>';
+  let big = '';
+  if (fill === 'late') { const dd = os.filter(o => o.sh === '遅れ').map(o => -qpDays(today, o.due)); big = '<span class="big">' + Math.max.apply(null, dd) + '日<small>遅れ</small></span>'; }
+  else if (fill === 'this') big = '<span class="big">' + esc(top.meet ? qpMs(top.meet) : qpMs(top.due)) + '<small>' + (top.meet ? '開催' : '期限') + '</small></span>';
+  const quiet = fill === 'done' || fill === 'paper' || fill === 'rest';
+  const who = quiet ? '' : '<span class="who">' + (lbl ? '<span class="qp-freq">' + esc(lbl) + '</span>' : '') + esc(qpWhoTo(p)) + '</span>';
+  const flow = (fill === 'wait' || fill === 'back') ? qpFlow(os) : '';
+  return '<button class="qp-ycard ' + fill + '" type="button" data-occ="' + esc(p.id) + '|' + esc(os[0].key) + '"><span class="top"><b>' + esc(p.name) + '</b>' + badge + '</span>' + big + who + flow + '</button>';
 }
 // 絞り込み（部署・担当・終わっていないもの）を1回ずつに当てる
 function qpOccPass(o) {
@@ -6463,7 +6492,7 @@ function qpGantt(rows, occ, d, showZ, showY, showO, cc) {
     QP_FY_MONTHS.forEach((m, i) => {
       const mo = p.kind === '単発' ? os.filter(o => mi(o.due) === i) : os.filter(o => o.month === m);
       const show = mo.length && !(p.paused && mo.every(o => o.sh === '休止中'));
-      h += '<div class="qp-gc' + (i === nowI ? ' now' : '') + qcls(i) + (p.paused ? ' paused' : '') + '" style="grid-row:' + r + ';grid-column:' + (3 + i) + '">' + (show ? '<div class="qp-gfill ' + qpFillOf(mo, today) + '" data-occ="' + esc(p.id) + '|' + esc(mo[0].key) + '"><i class="mo">' + m + '月</i><span class="cs">' + qpChipsHtml(mo, today) + '</span></div>' : '') + '</div>';
+      h += '<div class="qp-gc' + (i === nowI ? ' now' : '') + qcls(i) + (p.paused ? ' paused' : '') + '" style="grid-row:' + r + ';grid-column:' + (3 + i) + '">' + (show ? '<div class="qp-gfill ' + qpFillOf(mo, today) + '" data-occ="' + esc(p.id) + '|' + esc(mo[0].key) + '"><i class="mo">' + m + '月</i><span class="cs">' + qpChipsHtml(mo, today, true) + '</span></div>' : '') + '</div>';
     });
   };
   if (showY && yearly.length) {
