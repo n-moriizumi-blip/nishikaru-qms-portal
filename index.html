@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.90.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.90.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3266,13 +3266,13 @@ async function openDetail(recordId, back) {
     : rec.ijou && rec.canEdit ? '<button class="btn primary" id="dEdit">' + (rec.state === '差し戻し' ? '直して再提出する' : '続きを記入する') + '</button>'
     : rec.canEdit && rec.state === '差し戻し' ? '<button class="btn primary" id="dEdit">' + (rec.daily ? '記入画面で直す' : '直して再提出する') + '</button>' : rec.canEdit && rec.state === '記入中' && !rec.daily ? '<button class="btn primary" id="dEdit">続きを記入する</button>' : ''; // 1件1枚の途中保存（v0.39.0）
   const pdfOk = rec.kaizen ? rec.kaizen.anyApproved : rec.state === '承認済み';
-  $('#v-detail').innerHTML =
+  $('#v-detail').innerHTML = (rec.anzen ? '<div class="az-wrap">' : '') +
     '<button class="linkbtn" id="dBack">← もどる</button><div class="eyebrow" style="margin-top:8px">' + esc(rec.code) + '</div><h1>' + esc(rec.formName) + '</h1>' +
     '<div class="doc-meta"><span>対象 ' + esc(rec.targetLabel || rec.target) + '</span><span>期間 ' + esc(rec.period) + '</span><span>作成 ' + esc(rec.maker) + '（' + esc(rec.madeAt.slice(0, 10)) + '）</span><span class="st ' + st + '">' + esc(rec.state) + '</span></div>' +
     (rec.returnComment ? '<div class="alert" style="margin:12px 0"><b>差し戻しの理由：</b>' + esc(rec.returnComment) + '</div>' : '') +
     stamps + body + ijDetailHtml(rec) + pmReHtml(rec) + partsHtml + actPanel +
     ((pdfOk || editBtn) ? '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center">' + (pdfOk ? (rec.pdfUrl ? '<a class="btn primary" href="' + esc(rec.pdfUrl) + '" target="_blank" rel="noopener">PDFを開く ↗</a><button class="linkbtn" id="dPdf">PDFを作り直す</button>' : '<button class="btn primary" id="dPdf">PDFを作る</button>') : '') + editBtn + '<span id="pdfOut"></span></div>' : '') +
-    '<ul class="logs">' + rec.logs.map(l => '<li>' + esc(l.at) + '　' + esc(l.action) + '　' + esc(l.name) + (l.comment ? '：' + esc(l.comment) : '') + '</li>').join('') + '</ul>';
+    '<ul class="logs">' + rec.logs.map(l => '<li>' + esc(l.at) + '　' + esc(l.action) + '　' + esc(l.name) + (l.comment ? '：' + esc(l.comment) : '') + '</li>').join('') + '</ul>' + (rec.anzen ? '</div>' : '');
   if (rec.daily) {
     const showDays = dates => {
       S.sel.date = dates.length === 1 ? dates[0] : '';
@@ -4311,7 +4311,8 @@ function wireIjDetail(rec) {
 .az-tbl td{padding:10px 12px;border-bottom:1px solid var(--line)}
 .az-tbl tr[data-rid]{cursor:pointer}.az-tbl tr[data-rid]:hover td{background:var(--paper,#F3F4F1)}
 .az-bad{font-weight:700;color:var(--shu)}.az-dim{color:var(--muted)}
-.az-ent{display:grid;grid-template-columns:240px minmax(0,1fr);gap:0 44px;align-items:start;max-width:1160px;margin:14px auto 0}
+.az-wrap{max-width:1160px;margin:0 auto}
+.az-ent{display:grid;grid-template-columns:240px minmax(0,1fr);gap:0 44px;align-items:start;margin:14px 0 0}
 .az-rail{position:sticky;top:12px;padding-top:6px}
 .az-rail .k{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.12em;border:1.5px solid var(--ai);color:var(--ai);padding:1px 10px;border-radius:2px 10px 2px 10px}
 .az-rail .k.l{border-color:var(--shu);color:var(--shu)}
@@ -4346,7 +4347,7 @@ function wireIjDetail(rec) {
 .az-date input{font:inherit;font-size:16px;padding:9px 12px;border:1.5px solid #8A96A0;background:#EDF0F3;border-radius:3px}
 .az-date input:focus{background:#fff;border-color:var(--ai);outline:3px solid var(--ai-soft)}
 .az-adhoc{border:2px dashed var(--ai);background:var(--surface);padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;align-items:center;margin:0 0 20px}.az-adhoc b{font-size:16px}.az-adhoc small{display:block;color:var(--muted);font-size:13px}
-.az-dv{max-width:1160px;margin:8px auto 0}
+.az-dv{margin:8px 0 0}
 .az-dv .sum{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;border-top:3px solid var(--ink);padding:14px 0 12px}
 .az-dv .sum div{font-size:13px;color:var(--muted)}.az-dv .sum b{display:block;font-family:var(--f-display);font-size:22px;color:var(--ink);line-height:1.2}
 .az-dv .sum .bad b{color:var(--shu)}.az-dv .sum .fx b{color:var(--ai)}
@@ -4410,11 +4411,11 @@ function azRenderHub() {
   const rows = d.rows.length ? '<table class="az-tbl"><thead><tr><th>種類</th><th>点検月</th><th class="hs">点検日</th><th class="hs">実施者</th><th>結果</th><th>状態</th></tr></thead><tbody>' + d.rows.map(r =>
     '<tr data-rid="' + esc(r.recordId) + '" data-s="' + stK(r.state) + '"><td><span class="az-tg' + (r.adhoc ? ' l' : '') + '">' + (r.adhoc ? '臨時' : '定期') + '</span></td><td><b>' + (r.adhoc ? '臨時点検' : esc(r.label)) + '</b></td><td class="hs">' + esc(r.date) + '</td><td class="hs">' + esc(r.by) + '</td><td>' + (r.bad ? '<span class="az-bad">異常あり ' + r.bad + '件</span>' : '異常なし') + (r.done ? '　<span class="az-dim">対応済み ' + r.done + '件</span>' : '') + '</td><td><span class="az-st ' + stK(r.state) + '">' + esc(r.state) + '</span></td></tr>').join('') + '</tbody></table>'
     : '<p class="az-dim" style="margin:0">まだ提出された点検はありません。</p>';
-  $('#v-entry').innerHTML = '<div class="doc-head"><div><div class="eyebrow">' + esc(S.boot.forms.find(x => x.no === f.no).cat) + ' ・ 3ヶ月に1回（1・4・7・10月）</div><h1>' + esc(f.name) + '</h1>' +
+  $('#v-entry').innerHTML = '<div class="az-wrap"><div class="doc-head"><div><div class="eyebrow">' + esc(S.boot.forms.find(x => x.no === f.no).cat) + ' ・ 3ヶ月に1回（1・4・7・10月）</div><h1>' + esc(f.name) + '</h1>' +
     '<div class="doc-meta"><span>管理番号 <span class="mono">' + esc(f.code) + '</span></span><span>工場全体を7項目でまとめて点検</span><span>承認：' + esc(d.route.approver || '社長') + '</span></div></div>' +
     '<div class="pickers"><button type="button" class="btn" id="azBack">帳票一覧へもどる</button></div></div>' +
     '<div class="az-now">' + now + '</div>' + adh + staffBox +
-    '<div class="az-box"><h2>これまでの点検</h2><div class="in" style="padding:0">' + rows + '</div></div>';
+    '<div class="az-box"><h2>これまでの点検</h2><div class="in" style="padding:0">' + rows + '</div></div></div>';
   $('#azBack').onclick = () => openForms();
   $('#v-entry').querySelectorAll('[data-azgo]').forEach(b => b.onclick = () => openAnzen(f.no, b.dataset.rid ? { recordId: b.dataset.rid } : { ym: b.dataset.azgo }));
   $('#v-entry').querySelectorAll('tr[data-rid]').forEach(tr => tr.onclick = () => openDetail(tr.dataset.rid, 'forms'));
@@ -4457,12 +4458,12 @@ function azRenderEntry() {
     '<div class="acts">' + (rw ? '<button type="button" class="btn primary" id="azSubmit">' + (d.state === '差し戻し' ? '直して再提出する' : '提出する') + '</button><button type="button" class="btn" id="azSave">書きかけで保存</button><small id="azSaved" class="az-dim">書きかけは、ホームの「記入」に残ります。</small>'
       : fix ? '<button type="button" class="btn primary" id="azFix">対応済みを保存する</button><small class="az-dim">承認の前だけ、「異常あり」を「対応済み」に直せます。</small>'
       : '<button type="button" class="btn" id="azDetail">記録の詳細を開く</button><small class="az-dim">' + (d.state === '承認済み' ? '承認済みの記録は直せません。' : '記入できるのは担当の人です。') + '</small>') + '</div></aside>';
-  $('#v-entry').innerHTML = '<div class="doc-head"><div><div class="eyebrow">安全衛生委員会点検表 ・ ' + esc(d.ymLabel) + '</div><h1>' + esc(f.name) + '</h1>' +
+  $('#v-entry').innerHTML = '<div class="az-wrap"><div class="doc-head"><div><div class="eyebrow">安全衛生委員会点検表 ・ ' + esc(d.ymLabel) + '</div><h1>' + esc(f.name) + '</h1>' +
     '<div class="doc-meta"><span>管理番号 <span class="mono">' + esc(f.code) + '</span></span><span>工場全体を7項目でまとめて点検</span></div></div>' +
     '<div class="pickers"><button type="button" class="btn" id="azHub">一覧へもどる</button></div></div>' +
     (d.returnComment ? '<div class="alert" style="margin:0 0 16px"><b>差し戻されました：</b>' + esc(d.returnComment) + '</div>' : '') +
     '<div class="az-ent">' + rail + '<div><div class="az-date"><label for="azDate"><b>点検日</b></label><input type="date" id="azDate" value="' + esc(v.date || '') + '" max="' + esc(d.today) + '"' + (rw ? '' : ' disabled') + '>' + (rw ? '<button type="button" class="btn sm" id="azToday">今日</button>' : '') + '</div>' +
-    '<div class="az-legend"><span><b>○</b>異常なし</span><span><b>×</b>異常あり</span><span><b>◎</b>対応済み</span></div><div class="az-rows">' + d.items.map(item).join('') + '</div></div></div>';
+    '<div class="az-legend"><span><b>○</b>異常なし</span><span><b>×</b>異常あり</span><span><b>◎</b>対応済み</span></div><div class="az-rows">' + d.items.map(item).join('') + '</div></div></div></div>';
   const root = $('#v-entry');
   root.querySelectorAll('textarea').forEach(azGrow);
   $('#azHub').onclick = () => openAnzen(f.no);
