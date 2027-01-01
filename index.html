@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.95.3" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.95.4" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7812,7 +7812,7 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-case .no{font-family:var(--f-mono,monospace);font-weight:700;color:var(--ai);white-space:nowrap}
 .fg-case .no .fg-kd{display:block;width:max-content;margin-bottom:4px;font-family:var(--f-body)}
 .fg-case .no small{display:block;font:400 11px inherit;color:var(--muted);white-space:normal}
-.fg-case:not(.late):not(.done):not(.mine){border-left-color:#9A6A00}.fg-case.kp:not(.late):not(.done):not(.mine){border-left-color:var(--ai)}
+.fg-case:not(.late):not(.done):not(.mine){border-left-color:#9A6A00}.fg-case.kp:not(.late):not(.done):not(.mine){border-left-color:#2B6CB0}
 .fg-case .who b{font-size:17px;font-weight:900}.fg-case .who small{display:block;color:var(--muted)}
 .fg-case .what{font-size:13.5px;color:var(--muted);margin-top:6px}
 .fg-track{display:flex;width:100%;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-bottom:10px;background:#fff}
@@ -8466,7 +8466,7 @@ document.addEventListener('click', e => {
 .kp-tile b{font-family:var(--f-mono,monospace);font-size:22px}
 .kp-tile.tot b{color:var(--shu)}
 .fg-kd{display:inline-block;font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;margin:0 0 3px;border:1px solid #9A6A00;background:#9A6A00;color:#fff;border-radius:2px 7px 2px 2px}
-.fg-kd.kp{background:var(--ink);border-color:var(--ink);color:#fff}
+.fg-kd.kp{background:#2B6CB0;border-color:#2B6CB0;color:#fff}
 .fg-kinds{margin-bottom:6px}.fg-kinds b{font-family:var(--f-mono,monospace);margin-left:3px}
 .kp-q{font-size:13px;font-weight:700;margin:16px 0 6px}
 .kp-fix{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
