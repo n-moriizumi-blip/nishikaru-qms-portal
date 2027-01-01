@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.94.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.94.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -8450,6 +8450,7 @@ document.addEventListener('click', e => {
 .kp-tile small{display:block;color:var(--muted);font-size:12px}
 .kp-tile b{font-family:var(--f-mono,monospace);font-size:22px}
 .kp-tile.tot b{color:var(--shu)}
+.kp-q{font-size:13px;font-weight:700;margin:16px 0 6px}
 .kp-fix{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
 </style>
 <script>
@@ -8531,8 +8532,8 @@ function kpRender() {
     '<label class="fg-f2"><span>不良内容の分類' + R + '</span><select id="kpCat"><option value="">選んでください</option>' + catOpts.join('') + '</select><small>品質不具合管理システムの不良項目と同じ分類です</small></label>' +
     '<div class="fg-f2"><span>不具合レベル' + R + '</span><div class="fg-lv">' + lvBtn('A', '重大') + lvBtn('B', '中程度') + lvBtn('C', '軽微') + '</div></div>' +
     '<div class="fg-grid"><label class="fg-f2"><span>差し戻し文書No.（任意）</span><input id="kpSashi" value="' + esc(ini.sashi || '') + '"></label><label class="fg-f2"><span>備考（任意）</span><input id="kpNote" value="' + esc(ini.note || '') + '"></label></div>' +
-    '<div class="fg-f2"><span>不適合改善計画書は、要りますか？' + R + '</span><div class="fg-ask"><label><input type="radio" name="kpPlan" value="yes"' + (ini.plan === 'yes' ? ' checked' : '') + '><div><b>要る</b><span>提出すると、加工者に不適合改善計画書の記入をお願いします。</span></div></label>' +
-    '<label><input type="radio" name="kpPlan" value="no"' + (ini.plan === 'no' ? ' checked' : '') + '><div><b>不要</b><span>提出すると、この案件は完了します。</span></div></label></div></div></section>' +
+    '<p class="kp-q">不適合改善計画書は、要りますか？' + R + '</p><div class="fg-ask"><label><input type="radio" name="kpPlan" value="yes"' + (ini.plan === 'yes' ? ' checked' : '') + '><div><b>要る</b><span>提出すると、加工者に不適合改善計画書の記入をお願いします。</span></div></label>' +
+    '<label><input type="radio" name="kpPlan" value="no"' + (ini.plan === 'no' ? ' checked' : '') + '><div><b>不要</b><span>提出すると、この案件は完了します。</span></div></label></div></section>' +
     '<section class="fg-box" id="kpSecE"><h2>写真・資料<small>写真・PDF・Excel・Word</small></h2><div class="zs-fl" id="fgFl"></div><p class="fg-note" style="margin:10px 0 0">不良品の写真や検査記録などを付けます（付けなくても受付できます）。</p></section></div></div>' +
     '<div class="fg-bar"><div class="w">' + next + '</div><div style="display:flex;gap:10px"><button class="btn" id="kpCancel">やめる</button><button class="btn primary" id="kpSubmit">受付して、初動対応を提出する</button></div></div>';
   fgfInitNew_(st);
