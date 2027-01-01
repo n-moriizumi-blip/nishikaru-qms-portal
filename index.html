@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.95.4" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.96.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -3577,6 +3577,7 @@ async function openKaizenStart(formNo) {
 }
 
 // 計画で決めたロット数（決めていなければ標準の3）と、確認内容の最初の文（恒久対策から）
+function kzIsKp_() { const a1 = (S.kz && S.kz.d && S.kz.d.all && S.kz.d.all[1]) || (S.kz && S.kz.ans) || {}; return a1.kubun === '社内'; } // 社内不良＝数量の2つ目は「加工数」（納入数ではない）
 function kzLotNeed() { const a1 = (S.kz && S.kz.d && S.kz.d.all && S.kz.d.all[1]) || (S.kz && S.kz.stage === 1 ? S.kz.ans : {}) || {}; return Math.max(1, Math.min(5, Number(a1.e_n) || 3)); }
 // 確認内容の下書き：発生と流出の恒久対策を、それぞれの欄へ（v0.75.0）
 function kzLotWhat(a1) { const f = rows => (rows || []).filter(r => r && String(r.t || '').trim()).map(r => String(r.t).trim()).join('／'); return [f(a1.k_h), f(a1.k_r)]; }
@@ -3770,7 +3771,7 @@ function kzBody(q) {
     case 'pair': return '<div class="kz-stack"><label>' + esc(q.a[0]) + '<input class="kz-inp" id="kzA" value="' + esc(v[0]) + '" placeholder="' + esc(q.a[1]) + '"></label><label>' + esc(q.b[0]) + '<input class="kz-inp" id="kzB" value="' + esc(v[1]) + '" placeholder="' + esc(q.b[1]) + '"></label></div>';
     case 'pairPeople': return '<div class="kz-stack">' + [q.a, q.b].map((l, i) => '<label>' + esc(l) + '<select class="kz-inp" id="kzP' + i + '"><option value="">選んでください</option>' + people.map(p => '<option' + (p === v[i] ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select></label>').join('') + '</div>';
     case 'pairArea': return '<div class="kz-stack"><label>' + esc(q.a) + '<textarea class="kz-inp" id="kzA" style="min-height:96px">' + esc(v[0]) + '</textarea></label><label>' + esc(q.b) + '<textarea class="kz-inp" id="kzB" style="min-height:96px">' + esc(v[1]) + '</textarea></label></div>';
-    case 'nums': return '<div class="kz-stack">' + q.fields.map((f, i) => '<label>' + esc(f[0]) + '<span class="kz-row"><input class="kz-inp mono" id="kzN' + i + '" inputmode="numeric" value="' + esc(v[i]) + '" style="max-width:180px"><span class="kz-unit">' + esc(f[1]) + '</span></span></label>').join('') +
+    case 'nums': return '<div class="kz-stack">' + q.fields.map((f, i) => '<label>' + esc(i === 1 && kzIsKp_() ? '加工数量' : f[0]) + '<span class="kz-row"><input class="kz-inp mono" id="kzN' + i + '" inputmode="numeric" value="' + esc(v[i]) + '" style="max-width:180px"><span class="kz-unit">' + esc(f[1]) + '</span></span></label>').join('') +
       '<label>' + esc(q.extra[0]) + '<input class="kz-inp mono" id="kzN2" value="' + esc(v[2]) + '" placeholder="' + esc(q.extra[1]) + '" style="max-width:300px"></label></div>';
     case 'photo': return '<div class="zs-fl" id="fgFl"></div>';
     case 'datenext': { const nx = v === '次回加工時', ln = String(z.ans.e_n || '3'); // いつ確認するか → 何ロットで確認するか の順（v0.60.3）
@@ -3929,7 +3930,7 @@ function kzValText(q, v, all) {
     case 'pair': return q.a[0] + '：' + v[0] + '\n' + q.b[0] + '：' + v[1];
     case 'pairArea': return '発生：' + v[0] + '\n流出：' + v[1];
     case 'pairPeople': return q.a + '：' + v[0] + '\n' + q.b + '：' + v[1];
-    case 'nums': return '不具合 ' + v[0] + '個 ／ 納入 ' + v[1] + '個' + (v[2] ? ' ／ 注番 ' + v[2] : '');
+    case 'nums': return (kzIsKp_() ? '不良 ' : '不具合 ') + v[0] + '個 ／ ' + (kzIsKp_() ? '加工 ' : '納入 ') + v[1] + '個' + (v[2] ? ' ／ 注番 ' + v[2] : '');
     case 'multi': return v.join('、');
     case 'photo': return v.length + '枚';
     case 'why': return v.map((t, i) => (i === 0 ? '現象' : i + 'W') + '：' + t).join('\n');
