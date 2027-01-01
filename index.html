@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.96.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.96.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1677,7 +1677,7 @@ function renderHome() {
   if (nWait2) parts.push('反映の期限待ちが ' + nWait2 + '件');
   const headline = parts.length ? parts.join('、') + ' あります' : '今日やることはありません';
   const row = i => {
-    const t = todos[i], tag = t.wait ? ['b', t.waitLabel || '次回加工待ち'] : (TAG[t.kind] || ['c', '']);
+    const t = todos[i], tag = t.wait ? ['b', t.waitLabel || '次回加工待ち'] : (t.kind === 'fg' && t.kp ? ['b', '社内不良'] : (TAG[t.kind] || ['c', '']));
     const cls = t.wait ? 'wait' : colOf(t) === 'entry' ? (t.kind === 'returned' || t.kind === 'entryGap' ? 'back' : '') : 'wait';
     return '<div class="todo-row ' + cls + '"><span class="stripe"></span><div><strong><span class="tag ' + tag[0] + '">' + tag[1] + '</span>' + esc(t.title) + '</strong><small>' + esc(t.sub) + '</small></div>' +
       '<button class="btn' + (cls === '' ? ' primary' : '') + '" data-todo="' + i + '">' + (BTN[t.kind] || '開く') + '</button></div>';
