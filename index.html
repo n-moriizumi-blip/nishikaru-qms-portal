@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.95.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.95.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7815,8 +7815,8 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-case:not(.late):not(.done):not(.mine){border-left-color:#9A6A00}.fg-case.kp:not(.late):not(.done):not(.mine){border-left-color:var(--ai)}
 .fg-case .who b{font-size:17px;font-weight:900}.fg-case .who small{display:block;color:var(--muted)}
 .fg-case .what{font-size:13.5px;color:var(--muted);margin-top:6px}
-.fg-track{display:flex;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-bottom:8px;background:#fff}
-.fg-track span{padding:3px 14px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;border-left:1px solid var(--line)}.fg-track span:first-child{border-left:0}
+.fg-track{display:flex;width:100%;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-bottom:10px;background:#fff}
+.fg-track span{flex:1 1 0;text-align:center;padding:7px 4px;font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap;border-left:1px solid var(--line)}.fg-track span:first-child{border-left:0}
 .fg-track .d{background:#256546;color:#fff;border-left-color:#256546}.fg-track .c{background:var(--ai);color:#fff;border-left-color:var(--ai)}
 .fg-due{text-align:right}.fg-due .t{font-weight:900;font-size:15px}.fg-due small{display:block;color:var(--muted);font-size:12px}
 .fg-bdg{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:2px;margin-bottom:4px;background:#ECEEEB;color:var(--muted)}
