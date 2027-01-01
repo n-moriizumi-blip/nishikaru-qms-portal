@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.95.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.95.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -6266,7 +6266,7 @@ function qpCcCards(list, d, label) {
     const rowsH = c.st.map((s, i) => {
       const t = qpCcSt(c, i, today), started = s[0] || s[1] || c.done || i === 0 || c.st[i - 1][1];
       const tag = '<td class="n"><span class="qp-k ' + QP_CC_STG[i][1] + '">' + QP_CC_STG[i][0] + '</span></td>', who = '<td class="who">' + esc(s[2] || '—') + '</td>';
-      if (!started) return '<tr class="empty">' + tag + who + '<td class="n">—</td><td class="n"><span class="qp-pill 予定なし">これから</span></td></tr>';
+      if (!started) return '<tr class="empty">' + tag + who + '<td class="n">—</td><td class="n"><span class="qp-pill 予定なし">着手前</span></td></tr>';
       const dt = s[1] || (t === '次回加工待ち' ? '' : s[0]) || '';
       const rel = t === '実施済み' ? '' : t === '次回加工待ち' ? '<small class="qp-rel ok">見張り中</small>' : !s[0] ? '' : (n => n < 0 ? '<small class="qp-rel late">' + (-n) + '日遅れ</small>' : '<small class="qp-rel ' + (n <= 30 ? 'soon' : 'ok') + '">あと' + n + '日</small>')(qpDays(today, s[0]));
       return '<tr class="' + (t === '実施済み' ? 'done' : '') + '">' + tag + who + '<td class="n dd"><span class="qp-mono">' + (qpMd(dt) || '—') + '</span>' + rel + '</td><td class="n"><span class="qp-pill ' + t + '">' + (t === '予定なし' ? '期限なし' : t) + '</span></td></tr>';
@@ -7805,18 +7805,18 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .fg-chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;cursor:pointer;font-size:13.5px;min-height:36px;color:var(--ink)}
 .fg-chips button.on{background:var(--ink);color:var(--surface);border-color:var(--ink);font-weight:700}
-.fg-case{display:grid;grid-template-columns:96px minmax(0,1.5fr) minmax(0,2.2fr) 170px;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--line);padding:14px 16px;margin-bottom:10px;cursor:pointer}
+.fg-case{display:grid;grid-template-columns:112px minmax(0,1.5fr) minmax(0,2.2fr) 170px;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--line);padding:14px 16px;margin-bottom:10px;cursor:pointer}
 .fg-case:hover{background:var(--ai-soft)}
 .fg-case.mine{border-left-color:var(--shu,#BE3A22)}.fg-case.late{border-left-color:var(--shu,#BE3A22);background:#F8E6E1}
 .fg-case.done{background:#E1EFE6;border-left-color:#256546}
-.fg-case .no{font-family:var(--f-mono,monospace);font-weight:700;color:var(--ai)}
+.fg-case .no{font-family:var(--f-mono,monospace);font-weight:700;color:var(--ai);white-space:nowrap}
+.fg-case .no .fg-kd{display:block;width:max-content;margin-bottom:4px;font-family:var(--f-body)}
 .fg-case .no small{display:block;font:400 11px inherit;color:var(--muted)}
 .fg-case .who b{font-size:17px;font-weight:900}.fg-case .who small{display:block;color:var(--muted)}
 .fg-case .what{font-size:13.5px;color:var(--muted);margin-top:6px}
-.fg-track{display:flex;margin-bottom:6px}.fg-track>div{flex:1;margin-right:3px}.fg-track>div:last-child{margin-right:0}
-.fg-track span{display:block;text-align:center;font-size:11px;line-height:1.3;color:var(--muted);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fg-track i{display:block;height:6px;background:var(--line)}
-.fg-track .d span{color:#256546}.fg-track .d i{background:#256546}.fg-track .c span{color:var(--shu,#BE3A22);font-weight:700}.fg-track .c i{background:var(--shu,#BE3A22)}
+.fg-track{display:flex;gap:4px;margin-bottom:8px}.fg-track>div{flex:1 1 0;min-width:0;border-radius:999px;background:var(--line);padding:4px 2px}
+.fg-track span{display:block;text-align:center;font-size:11px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fg-track .d{background:#256546}.fg-track .d span{color:#fff}.fg-track .c{background:var(--shu,#BE3A22)}.fg-track .c span{color:#fff;font-weight:700}
 .fg-due{text-align:right}.fg-due .t{font-weight:900;font-size:15px}.fg-due small{display:block;color:var(--muted);font-size:12px}
 .fg-bdg{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:2px;margin-bottom:4px;background:#ECEEEB;color:var(--muted)}
 .fg-bdg.hot{background:var(--shu,#BE3A22);color:#fff}.fg-bdg.ok{background:#E1EFE6;color:#256546}
@@ -7943,7 +7943,7 @@ function fgDueHtml(it) {
 }
 function fgTrack(cur, done) {
   const nm = ['受付', '初動対応', '計画', '恒久対策', '有効性', '完了']; // 恒久対策の完了確認は計画と同時に印がつくので、進み具合には出さない（v0.61.0）
-  let h = '<div class="fg-track">'; for (let i = 0; i < 6; i++) { if (i === 3) continue; h += '<div class="' + (done || i < cur ? 'd' : i === cur ? 'c' : '') + '"><span>' + nm[i] + '</span><i></i></div>'; } return h + '</div>';
+  let h = '<div class="fg-track">'; for (let i = 0; i < 6; i++) { if (i === 3) continue; h += '<div class="' + (done || i < cur ? 'd' : i === cur ? 'c' : '') + '"><span>' + nm[i] + '</span></div>'; } return h + '</div>';
 }
 function fgCardsHtml_(shown, its) {
   return (shown.length ? shown.map(it =>
