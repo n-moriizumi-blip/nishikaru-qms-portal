@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.95.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.95.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7811,12 +7811,13 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
 .fg-case.done{background:#E1EFE6;border-left-color:#256546}
 .fg-case .no{font-family:var(--f-mono,monospace);font-weight:700;color:var(--ai);white-space:nowrap}
 .fg-case .no .fg-kd{display:block;width:max-content;margin-bottom:4px;font-family:var(--f-body)}
-.fg-case .no small{display:block;font:400 11px inherit;color:var(--muted)}
+.fg-case .no small{display:block;font:400 11px inherit;color:var(--muted);white-space:normal}
+.fg-case:not(.late):not(.done):not(.mine){border-left-color:#9A6A00}.fg-case.kp:not(.late):not(.done):not(.mine){border-left-color:var(--ai)}
 .fg-case .who b{font-size:17px;font-weight:900}.fg-case .who small{display:block;color:var(--muted)}
 .fg-case .what{font-size:13.5px;color:var(--muted);margin-top:6px}
-.fg-track{display:flex;gap:4px;margin-bottom:8px}.fg-track>div{flex:1 1 0;min-width:0;border-radius:999px;background:var(--line);padding:4px 2px}
-.fg-track span{display:block;text-align:center;font-size:11px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fg-track .d{background:#256546}.fg-track .d span{color:#fff}.fg-track .c{background:var(--shu,#BE3A22)}.fg-track .c span{color:#fff;font-weight:700}
+.fg-track{display:flex;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-bottom:8px;background:#fff}
+.fg-track span{padding:3px 14px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;border-left:1px solid var(--line)}.fg-track span:first-child{border-left:0}
+.fg-track .d{background:#256546;color:#fff;border-left-color:#256546}.fg-track .c{background:var(--ai);color:#fff;border-left-color:var(--ai)}
 .fg-due{text-align:right}.fg-due .t{font-weight:900;font-size:15px}.fg-due small{display:block;color:var(--muted);font-size:12px}
 .fg-bdg{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:2px;margin-bottom:4px;background:#ECEEEB;color:var(--muted)}
 .fg-bdg.hot{background:var(--shu,#BE3A22);color:#fff}.fg-bdg.ok{background:#E1EFE6;color:#256546}
@@ -7919,7 +7920,7 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
    見本 https://claude.ai/artifact/8FuZ1M1RmAHwfB9PDs3NRY ／ 設計書 QMSポータル/notes/不具合対応 設計書.md */
 function isFuguaiForm(f) { return !!f && String(f.type).indexOf('⑬') === 0; }
 function fgFormActs() {
-  return '<span class="fg-acts"><button class="btn primary" data-fg="list">案件の一覧</button><button class="btn" data-fg="new">＋ クレームを受付する</button></span>';
+  return '<span class="fg-acts"><button class="btn primary" data-fg="list">案件の一覧</button><button class="btn" data-fg="new">＋ クレームを受付する</button><button class="btn" data-fg="newkp">＋ 社内不良を受付する</button></span>';
 }
 function fgTestBanner(t) {
   return t ? '<div class="fg-test"><b>テスト中です。</b>チャットは全部「テスト用のスペース」へ届きます（本番の担当者には届きません）。台帳は本物ではなく「(テスト)CC台帳」に書きます。管理者だけに見えています。</div>' : '';
@@ -7942,12 +7943,12 @@ function fgDueHtml(it) {
   return badge + '<div class="t">―</div><small>' + esc(it.stageLabel) + '</small>';
 }
 function fgTrack(cur, done) {
-  const nm = ['受付', '初動対応', '計画', '恒久対策', '有効性', '完了']; // 恒久対策の完了確認は計画と同時に印がつくので、進み具合には出さない（v0.61.0）
-  let h = '<div class="fg-track">'; for (let i = 0; i < 6; i++) { if (i === 3) continue; h += '<div class="' + (done || i < cur ? 'd' : i === cur ? 'c' : '') + '"><span>' + nm[i] + '</span></div>'; } return h + '</div>';
+  const nm = ['受付', '初動', '計画', '恒久', '有効性']; // 1つにつながった楕円（見本どおり）。済み＝緑、いま＝紺、これから＝白
+  let h = '<div class="fg-track">'; for (let i = 0; i < 5; i++) h += '<span class="' + (done || i < cur ? 'd' : i === cur ? 'c' : '') + '">' + nm[i] + '</span>'; return h + '</div>';
 }
 function fgCardsHtml_(shown, its) {
   return (shown.length ? shown.map(it =>
-      '<article class="fg-case' + (it.done ? ' done' : it.late ? ' late' : it.mine ? ' mine' : '') + '" data-fgid="' + esc(it.id) + '" role="button" tabindex="0"><div class="no"><i class="fg-kd' + (it.kind === 'KP' ? ' kp' : '') + '">' + (it.kind === 'KP' ? '社内不良' : 'クレーム') + '</i>' + esc(it.no) + '<small>受付 ' + esc(fgMd(it.at)) + (it.test ? '　テスト' : '') + '</small></div>' +
+      '<article class="fg-case' + (it.kind === 'KP' ? ' kp' : '') + (it.done ? ' done' : it.late ? ' late' : it.mine ? ' mine' : '') + '" data-fgid="' + esc(it.id) + '" role="button" tabindex="0"><div class="no"><i class="fg-kd' + (it.kind === 'KP' ? ' kp' : '') + '">' + (it.kind === 'KP' ? '社内不良' : 'クレーム') + '</i>' + esc(it.no) + '<small>受付 ' + esc(fgMd(it.at)) + (it.test ? '　テスト' : '') + '</small></div>' +
       '<div class="who"><b>' + esc(it.cust) + '</b><small>' + esc(it.part) + '　' + esc(it.name) + '</small><div class="what">' + esc(it.what) + '（' + (it.kind === 'KP' ? '不良 ' : 'NG ') + esc(it.ng) + '個）</div></div>' +
       '<div>' + fgTrack(it.stage, it.done) + '<div style="font-size:13px"><b>' + esc(it.done ? '完了' : it.stageLabel) + (it.round > 1 && !it.done ? '（やり直し' + it.round + '回目）' : '') + '</b>　<span style="color:var(--muted)">' + (it.turn.length ? esc(it.turnBy || (it.turnLabel + ' ' + it.turn.join('・'))) : '') + '</span></div></div>' +
       '<div class="fg-due">' + fgDueHtml(it) + '</div></article>').join('')
@@ -8449,7 +8450,7 @@ async function openFuguai(id) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-fg]'); if (!b) return;
-  if (b.dataset.fg === 'list') openFuguaiList(); else if (b.dataset.fg === 'new') openFuguaiStart();
+  if (b.dataset.fg === 'list') openFuguaiList(); else if (b.dataset.fg === 'new') openFuguaiStart(); else if (b.dataset.fg === 'newkp') openFuguaiStartKp();
 });
 </script>
 
@@ -8464,7 +8465,7 @@ document.addEventListener('click', e => {
 .kp-tile small{display:block;color:var(--muted);font-size:12px}
 .kp-tile b{font-family:var(--f-mono,monospace);font-size:22px}
 .kp-tile.tot b{color:var(--shu)}
-.fg-kd{display:inline-block;font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;margin:0 0 3px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:2px 7px 2px 2px}
+.fg-kd{display:inline-block;font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;margin:0 0 3px;border:1px solid #9A6A00;background:#9A6A00;color:#fff;border-radius:2px 7px 2px 2px}
 .fg-kd.kp{background:var(--ink);border-color:var(--ink);color:#fff}
 .fg-kinds{margin-bottom:6px}.fg-kinds b{font-family:var(--f-mono,monospace);margin-left:3px}
 .kp-q{font-size:13px;font-weight:700;margin:16px 0 6px}
