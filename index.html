@@ -129,7 +129,7 @@ h2{font-family:var(--f-display);font-weight:700;font-size:19px;margin:0;text-wra
 .h-col .todo-row.back .stripe{background:var(--shu)}
 .h-col .none{padding:14px 0;color:var(--muted);font-size:14px;border-bottom:1px solid var(--line)}
 .h-col .tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:3px;margin-right:6px;vertical-align:1px}
-.h-col .tag.e{background:var(--shu-soft);color:var(--shu)}.h-col .tag.c{background:var(--warn-soft);color:var(--warn)}.h-col .tag.b{background:var(--shu);color:#fff}
+.h-col .tag.e{background:var(--shu-soft);color:var(--shu)}.h-col .tag.c{background:var(--warn-soft);color:var(--warn)}.h-col .tag.b{background:var(--shu);color:#fff}.h-col .tag.kp{background:#2B6CB0;color:#fff}
 /* 今月の提出状況：日ごとのマス目 */
 .status.s4 .st-lead{font-size:13px;color:var(--muted);margin:-6px 0 6px}
 .status.s4 .st-group>summary{grid-template-columns:minmax(0,16em) minmax(0,1fr) 3.4em;gap:8px 14px;padding:10px 0}
@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.96.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.96.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1677,7 +1677,7 @@ function renderHome() {
   if (nWait2) parts.push('反映の期限待ちが ' + nWait2 + '件');
   const headline = parts.length ? parts.join('、') + ' あります' : '今日やることはありません';
   const row = i => {
-    const t = todos[i], tag = t.wait ? ['b', t.waitLabel || '次回加工待ち'] : (t.kind === 'fg' && t.kp ? ['b', '社内不良'] : (TAG[t.kind] || ['c', '']));
+    const t = todos[i], tag = t.wait ? ['b', t.waitLabel || '次回加工待ち'] : (t.kind === 'fg' && t.kp ? ['kp', '社内不良'] : (TAG[t.kind] || ['c', '']));
     const cls = t.wait ? 'wait' : colOf(t) === 'entry' ? (t.kind === 'returned' || t.kind === 'entryGap' ? 'back' : '') : 'wait';
     return '<div class="todo-row ' + cls + '"><span class="stripe"></span><div><strong><span class="tag ' + tag[0] + '">' + tag[1] + '</span>' + esc(t.title) + '</strong><small>' + esc(t.sub) + '</small></div>' +
       '<button class="btn' + (cls === '' ? ' primary' : '') + '" data-todo="' + i + '">' + (BTN[t.kind] || '開く') + '</button></div>';
