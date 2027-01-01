@@ -1331,7 +1331,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.93.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.94.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7961,7 +7961,7 @@ function fgRenderList() {
   const shown = its.filter(it => fgPass(it, f) && fgSearchPass_(it, S.fg.q));
   const ae = document.activeElement, keep = ae && ae.id === 'fgSearch' ? ae.selectionStart : -1; // 自動更新で入力中の検索欄を失わない
   $('#v-fuguai').innerHTML = fgBack('帳票一覧へもどる') + '<div class="head" style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:16px"><div><div class="eyebrow">客先クレーム（CC）</div><h1>案件の一覧</h1></div>' +
-    (d.canReceive ? '<button class="btn primary" id="fgNew">＋ クレームを受付する</button>' : '<span class="fg-note">受付できるのは、生産管理の人です。</span>') + '</div>' + fgTestBanner(d.test) +
+    '<span style="display:flex;gap:8px;flex-wrap:wrap">' + (d.canReceive ? '<button class="btn primary" id="fgNew">＋ クレームを受付する</button>' : '<span class="fg-note">クレームを受付できるのは、生産管理の人です。</span>') + (d.canReceiveKp ? '<button class="btn" id="fgNewKp">＋ 社内不良を受付する</button>' : '') + '</span>' + '</div>' + fgTestBanner(d.test) +
     '<div class="fg-sum"><div class="me"><small>自分の対応分</small><b>' + n('mine') + '</b> 件</div><div><small>期限をすぎている</small><b class="red">' + n('late') + '</b> 件</div><div><small>進行中</small><b>' + its.filter(it => !it.done).length + '</b> 件</div><div><small>完了</small><b>' + n('done') + '</b> 件</div></div>' +
     '<input type="search" id="fgSearch" class="fg-search" value="' + esc(S.fg.q || '') + '" placeholder="客先名・品番・品名・クレーム内容・台帳番号・製造番号で探す（スペースで絞り込み）" aria-label="案件を探す" autocomplete="off">' +
     '<div class="fg-chips">' + FG_FILTERS.map(x => '<button type="button" data-fgf="' + x[0] + '"' + (x[0] === f ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>' +
@@ -7969,6 +7969,7 @@ function fgRenderList() {
   go('fuguai');
   $('#fgBack').addEventListener('click', () => { openForms(); });
   const nb = $('#fgNew'); if (nb) nb.addEventListener('click', () => openFuguaiStart());
+  const nk = $('#fgNewKp'); if (nk) nk.addEventListener('click', () => openFuguaiStartKp());
   $('#v-fuguai').querySelectorAll('[data-fgf]').forEach(b => b.addEventListener('click', () => { S.fg.filter = b.dataset.fgf; fgRenderList(); }));
   fgBindCards_();
   const se = $('#fgSearch'); if (se && keep >= 0) { se.focus(); try { se.setSelectionRange(keep, keep); } catch (e) {} }
@@ -8436,6 +8437,173 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-fg]'); if (!b) return;
   if (b.dataset.fg === 'list') openFuguaiList(); else if (b.dataset.fg === 'new') openFuguaiStart();
 });
+</script>
+
+<style>
+/* 社内不良（KP）の受付と初動対応（v0.94.0）。CCの受付（FuguaiApp.html）の部品をそのまま使い、足りない所だけここに書く */
+.kp-hero{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;background:var(--ink);color:#fff;padding:16px 20px;border-radius:2px 14px 2px 2px;margin:0 0 16px}
+.kp-hero b{display:block;font-family:var(--f-display);font-size:20px;letter-spacing:.02em}
+.kp-hero span{font-size:13px;opacity:.82}
+.kp-hero .fg-qrbtn{background:#fff;color:var(--ink);min-height:46px;padding:0 20px;border-radius:2px 10px 2px 2px}
+.kp-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
+.kp-tile{border:1px solid var(--line);background:var(--surface);padding:8px 12px}
+.kp-tile small{display:block;color:var(--muted);font-size:12px}
+.kp-tile b{font-family:var(--f-mono,monospace);font-size:22px}
+.kp-tile.tot b{color:var(--shu)}
+.kp-fix{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
+</style>
+<script>
+/* ---------- 社内不良（KP）の受付＋初動対応（1画面） ---------- */
+const KP_REQ = [['kpCust', '得意先名'], ['kpPart', '品番（図番）'], ['kpName', '品名'], ['kpWorker', '加工者'], ['kpMachine', '機械名'], ['kpMachineNo', '機械番号'], ['kpInspector', '検査員'], ['kpUnit', '単価'],
+  ['kpDate', '発生日'], ['kpNg', '不良数'], ['kpMade', '加工数'], ['kpWhat', '不良の内容']];
+async function openFuguaiStartKp() {
+  let d;
+  try { d = await run('getFuguaiStartKp', S.asEmail); } catch (e) { return; }
+  S.fg = Object.assign(S.fg || {}, { st: { kp: true, groups: d.groups, cats: d.cats, resp: { prod: [d.me], qa: d.defaults.qa.slice(), mf: [], boss: d.defaults.boss.slice() }, test: d.test, ipro: {}, v: {}, ini: { wip: {}, cat: '', level: '', plan: '', sashi: '', note: '', senWip: '' }, files: [] } });
+  kpRender();
+  S.fgIsList = false;
+  go('fuguai');
+}
+function kpKeep() {
+  const st = S.fg.st, g = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
+  const v = st.v, set = (k, id) => { const x = g(id); if (x !== undefined) v[k] = x; };
+  [['mfgNo', 'kpMfg'], ['cust', 'kpCust'], ['part', 'kpPart'], ['name', 'kpName'], ['worker', 'kpWorker'], ['machine', 'kpMachine'], ['machineNo', 'kpMachineNo'], ['inspector', 'kpInspector'], ['unit', 'kpUnit'], ['date', 'kpDate'], ['ng', 'kpNg'], ['made', 'kpMade'], ['what', 'kpWhat']].forEach(a => set(a[0], a[1]));
+  const ini = st.ini, w = ini.wip, a = g('kpWipOk'), b = g('kpWipNg'); if (a !== undefined) w.ok = a; if (b !== undefined) w.ng = b;
+  [['senWip', 'kpSen'], ['cat', 'kpCat'], ['sashi', 'kpSashi'], ['note', 'kpNote']].forEach(x => { const y = g(x[1]); if (y !== undefined) ini[x[0]] = y; });
+  const lv = document.querySelector('input[name="kpLv"]:checked'); if (lv) ini.level = lv.value;
+  const pl = document.querySelector('input[name="kpPlan"]:checked'); if (pl) ini.plan = pl.value;
+}
+function kpCalc() {
+  const n = id => { const e = document.getElementById(id); return e ? Number(e.value) : NaN; };
+  const ng = n('kpNg'), made = n('kpMade'), unit = n('kpUnit');
+  const r = $('#kpRate'), t = $('#kpTotal');
+  if (r) r.textContent = ng >= 0 && made > 0 ? (ng / made * 100).toFixed(1) + ' %' : '―';
+  if (t) t.textContent = ng >= 0 && unit >= 0 && !isNaN(ng * unit) ? '¥ ' + Math.round(ng * unit).toLocaleString() : '―';
+}
+function kpPick(role, label, req, note) {
+  const st = S.fg.st, au = st.auto || {}, sel = st.resp[role] || [], pool = (st.groups[role] || []).filter(n => sel.indexOf(n) < 0), fixed = role === 'prod' || role === 'boss';
+  return '<div class="fg-resp r-' + role + ' fg-pick"><b>' + esc(label) + (req ? '<i>必須</i>' : '') + (note ? '<span class="kp-fix">' + note + '</span>' : '') + '</b><div class="fg-names">' +
+    sel.map((n, i) => '<span class="fg-nt' + (fixed ? ' fix' : '') + ((au[role] || []).indexOf(n) >= 0 ? ' ipa' : '') + '">' + esc(n) + (fixed ? '' : '<button type="button" data-kprm="' + role + ':' + i + '" aria-label="' + esc(n) + 'を外す">×</button>') + '</span>').join('') +
+    (fixed ? '' : (pool.length ? '<select data-kpadd="' + role + '"><option value="">＋ 人を足す</option>' + pool.map(n => '<option>' + esc(n) + '</option>').join('') + '</select>' : '')) + '</div></div>';
+}
+function kpRender() {
+  const st = S.fg.st, ip = st.ipro || {}, v = st.v || {}, ini = st.ini, w = ini.wip || {};
+  const fv = (k, d) => esc(v[k] !== undefined ? v[k] : (d || ''));
+  const mark = k => ip[k] ? ' class="auto"' : '';
+  const R = '<i class="fg-req">必須</i>';
+  const ipt = k => ip[k] ? '<span class="fg-ip">I-PRO</span>' : '';
+  const row = (lb, inner) => '<div class="r"><div class="k">' + lb + '</div><div class="v">' + inner + '</div></div>';
+  const cats = st.cats.slice(), catOpts = []; let lastG = null;
+  cats.forEach(x => { if (x.g !== lastG) { if (lastG) catOpts.push('</optgroup>'); if (x.g) catOpts.push('<optgroup label="' + esc(x.g) + '">'); lastG = x.g; } catOpts.push('<option' + (ini.cat === x.n ? ' selected' : '') + '>' + esc(x.n) + '</option>'); });
+  if (lastG) catOpts.push('</optgroup>');
+  const lvBtn = (x, n) => '<label><input type="radio" name="kpLv" value="' + x + '"' + (ini.level === x ? ' checked' : '') + '><div><b>' + x + '</b><small>' + n + '</small></div></label>';
+  const wipBody = w.st === 'done' ? '<div class="body"><div class="nums"><label><span>確かめた数</span><input id="kpWipOk" type="number" min="0" value="' + esc(w.ok || '') + '"></label><label><span>NGだった数</span><input id="kpWipNg" type="number" min="0" value="' + esc(w.ng || '') + '"></label></div></div>' : '';
+  const next = ini.plan === 'yes' ? '提出すると、<b>不適合改善計画書</b>の段階に進みます。加工者にはチャットで記入をお願いします。' : ini.plan === 'no' ? '提出すると、<b>この案件は完了</b>します（対応者へチャットでお知らせ）。' : '必要な所を入れて、提出してください。';
+  $('#v-fuguai').innerHTML = fgBack('案件の一覧へもどる') + '<div class="eyebrow">社内不良（KP）　受付と初動対応</div><h1>社内不良を受付する</h1>' + fgTestBanner(st.test) +
+    '<div class="kp-hero"><div><b>作業票のQRを読むと、入る所は自動で入ります</b><span>得意先名・品番・品名・加工者・機械・検査員・単価・加工数</span></div><button type="button" class="fg-qrbtn" id="kpQr">📷 QRを読む</button></div>' +
+    '<nav class="fg-steps2" aria-label="記入の手順"><button type="button" class="cur" data-fgsec="kpSecA"><span class="n">1</span>製造番号</button><button type="button" data-fgsec="kpSecB"><span class="n">2</span>不良の内容</button><button type="button" data-fgsec="kpSecC"><span class="n">3</span>対応する人</button><button type="button" data-fgsec="kpSecD"><span class="n">4</span>初動対応</button></nav>' +
+    '<div class="fg-cols"><div><section class="fg-box" id="kpSecA"><h2><span class="n">1</span>製造番号を読む<small>QRか手入力</small></h2>' +
+    '<div class="fg-mfg"><input id="kpMfg" placeholder="例：H260400063" value="' + fv('mfgNo') + '" aria-label="製造番号"><button type="button" class="fg-qrbtn" id="kpQr2">📷 QRを読む</button></div>' +
+    '<div style="margin-top:8px"><button class="btn" id="kpLoad">I-Proから読み込む</button></div>' +
+    '<p class="fg-ldmsg fg-note" id="kpLoadMsg" style="font-weight:400;color:var(--muted)">作業票のQRコードを読むか、製造番号を入れます。ハンディスキャナーなら、この欄に向けて読むだけで入ります。読み込めなくても、手で入れられます。</p>' +
+    '<div class="fg-ipc">' +
+    row('得意先名' + R, '<input id="kpCust"' + mark('cust') + ' value="' + fv('cust') + '">' + ipt('cust')) +
+    row('品番（図番）' + R, '<input id="kpPart"' + mark('part') + ' value="' + fv('part') + '">' + ipt('part')) +
+    row('品名' + R, '<input id="kpName"' + mark('name') + ' value="' + fv('name') + '">' + ipt('name')) +
+    row('加工者' + R, '<input id="kpWorker"' + mark('worker') + ' value="' + fv('worker') + '">' + ipt('worker')) +
+    row('機械名・番号' + R, '<div style="display:flex;gap:8px"><input id="kpMachine"' + mark('machine') + ' value="' + fv('machine') + '"><input id="kpMachineNo"' + mark('machineNo') + ' value="' + fv('machineNo') + '"></div>' + ipt('machine')) +
+    row('検査員' + R, '<input id="kpInspector"' + mark('inspector') + ' value="' + fv('inspector') + '">' + ipt('inspector')) +
+    row('単価' + R, '<input id="kpUnit" type="number" min="0"' + mark('unit') + ' value="' + fv('unit') + '">' + ipt('unit')) + '</div>' +
+    '<p class="fg-note"><span class="fg-ip">I-PRO</span> の印は、I-Proから自動で入った項目です。手で直しても大丈夫です。ここは台帳にも入ります。</p></section></div>' +
+    '<div><section class="fg-box" id="kpSecB"><h2><span class="n">2</span>不良の内容</h2><div class="fg-grid">' +
+    '<label class="fg-f"><span>発生日' + R + '</span><input id="kpDate" type="date" value="' + fv('date', S.boot.today) + '"></label>' +
+    '<label class="fg-f"><span>加工数' + R + (ip.made ? '<em>I-Proから</em>' : '') + '</span><input id="kpMade" type="number" min="0"' + mark('made') + ' value="' + fv('made') + '"></label></div>' +
+    '<label class="fg-f"><span>不良の内容' + R + '</span><textarea id="kpWhat" placeholder="例：外径が規格より0.02小さい。最終検査で5個発見。">' + fv('what') + '</textarea></label>' +
+    '<label class="fg-f"><span>不良数' + R + '</span><input id="kpNg" type="number" min="0" value="' + fv('ng') + '"></label>' +
+    '<div class="kp-tiles"><div class="kp-tile"><small>不良率</small><b id="kpRate">―</b></div><div class="kp-tile tot"><small>合計金額（不良数×単価）</small><b id="kpTotal">―</b></div></div></section>' +
+    '<section class="fg-box" id="kpSecC"><h2><span class="n">3</span>対応する人<small>名前の横の × で外せます</small></h2>' +
+    kpPick('qa', '品質保証課', true, '受付した人が最初から入っています') + kpPick('mf', '製造課（加工者）', ini.plan === 'yes', '加工者はI-Proから自動で入ります。計画書が要るときは必須') + kpPick('boss', '社長', true, '') +
+    '<p class="fg-note" style="margin-top:12px"><span class="fg-nt ipa" style="padding:1px 10px;font-size:12px">黄の縁</span> は、I-Proの加工者・検査員から自動で入れた人です。</p></section>' +
+    '<section class="fg-box" id="kpSecD"><h2><span class="n">4</span>初動対応<small>受付と同時に提出します</small></h2>' +
+    '<div class="fg-chk' + (w.st === 'done' ? ' done' : w.st === 'na' ? ' na' : '') + '"><div class="top2"><div><h3>仕掛品（工程内）の確認' + R + '</h3><div class="who">担当 <span class="fg-wt">品質保証課</span><span class="fg-wt">製造課</span></div></div>' +
+    '<div class="fg-seg"><button type="button" data-kpwip="done" class="ok' + (w.st === 'done' ? ' on' : '') + '">済</button><button type="button" data-kpwip="na" class="na' + (w.st === 'na' ? ' on' : '') + '">該当なし</button></div></div>' + wipBody + '</div>' +
+    '<label class="fg-f2" style="margin-top:14px"><span>選別・修正（仕掛品）<small style="display:inline;margin-left:6px">任意</small></span><textarea id="kpSen" placeholder="例：全数ノギスで測定し、外径小 3個を除外">' + esc(ini.senWip || '') + '</textarea></label>' +
+    '<label class="fg-f2"><span>不良内容の分類' + R + '</span><select id="kpCat"><option value="">選んでください</option>' + catOpts.join('') + '</select><small>品質不具合管理システムの不良項目と同じ分類です</small></label>' +
+    '<div class="fg-f2"><span>不具合レベル' + R + '</span><div class="fg-lv">' + lvBtn('A', '重大') + lvBtn('B', '中程度') + lvBtn('C', '軽微') + '</div></div>' +
+    '<div class="fg-grid"><label class="fg-f2"><span>差し戻し文書No.（任意）</span><input id="kpSashi" value="' + esc(ini.sashi || '') + '"></label><label class="fg-f2"><span>備考（任意）</span><input id="kpNote" value="' + esc(ini.note || '') + '"></label></div>' +
+    '<div class="fg-f2"><span>不適合改善計画書は、要りますか？' + R + '</span><div class="fg-ask"><label><input type="radio" name="kpPlan" value="yes"' + (ini.plan === 'yes' ? ' checked' : '') + '><div><b>要る</b><span>提出すると、加工者に不適合改善計画書の記入をお願いします。</span></div></label>' +
+    '<label><input type="radio" name="kpPlan" value="no"' + (ini.plan === 'no' ? ' checked' : '') + '><div><b>不要</b><span>提出すると、この案件は完了します。</span></div></label></div></div></section>' +
+    '<section class="fg-box" id="kpSecE"><h2>写真・資料<small>写真・PDF・Excel・Word</small></h2><div class="zs-fl" id="fgFl"></div><p class="fg-note" style="margin:10px 0 0">不良品の写真や検査記録などを付けます（付けなくても受付できます）。</p></section></div></div>' +
+    '<div class="fg-bar"><div class="w">' + next + '</div><div style="display:flex;gap:10px"><button class="btn" id="kpCancel">やめる</button><button class="btn primary" id="kpSubmit">受付して、初動対応を提出する</button></div></div>';
+  fgfInitNew_(st);
+  kpCalc();
+  const root = $('#v-fuguai');
+  root.querySelectorAll('[data-fgsec]').forEach(b => b.addEventListener('click', () => { const t = document.getElementById(b.dataset.fgsec); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+  if (window.IntersectionObserver) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) root.querySelectorAll('[data-fgsec]').forEach(b => b.classList.toggle('cur', b.dataset.fgsec === e.target.id)); }), { rootMargin: '-30% 0px -60% 0px' });
+    ['kpSecA', 'kpSecB', 'kpSecC', 'kpSecD'].forEach(id => { const t = document.getElementById(id); if (t) io.observe(t); });
+  }
+  $('#fgBack').addEventListener('click', () => openFuguaiList());
+  $('#kpCancel').addEventListener('click', () => openFuguaiList());
+  $('#kpLoad').addEventListener('click', kpLoadIpro);
+  const qr = () => fgScanQr(no => { const s = S.fg.st; kpKeep(); s.v.mfgNo = no; const i = document.getElementById('kpMfg'); if (i) i.value = no; kpLoadIpro(); });
+  $('#kpQr').addEventListener('click', qr); $('#kpQr2').addEventListener('click', qr);
+  $('#kpMfg').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); kpLoadIpro(); } });
+  ['kpNg', 'kpMade', 'kpUnit'].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener('input', kpCalc); });
+  $('#kpSubmit').addEventListener('click', kpSubmit);
+  root.querySelectorAll('[data-kprm]').forEach(b => b.addEventListener('click', () => { kpKeep(); const [r, i] = b.dataset.kprm.split(':'); st.resp[r].splice(+i, 1); kpRender(); }));
+  root.querySelectorAll('[data-kpadd]').forEach(s => s.addEventListener('change', () => { if (!s.value) return; kpKeep(); st.resp[s.dataset.kpadd].push(s.value); kpRender(); }));
+  root.querySelectorAll('[data-kpwip]').forEach(b => b.addEventListener('click', () => { kpKeep(); ini.wip.st = b.dataset.kpwip; if (ini.wip.st === 'na') { ini.wip.ok = ''; ini.wip.ng = ''; } kpRender(); }));
+  root.querySelectorAll('input[name="kpPlan"]').forEach(r => r.addEventListener('change', () => { kpKeep(); kpRender(); }));
+}
+async function kpLoadIpro() {
+  kpKeep();
+  const st = S.fg.st, no = (st.v.mfgNo || '').trim();
+  const msg = $('#kpLoadMsg'); msg.textContent = '読み込み中…';
+  let r;
+  try { r = await run('fgIproLookup', no); } catch (e) { msg.textContent = '読み込めませんでした。手で入れてください。'; return; }
+  if (!r.ok) { msg.textContent = r.error; return; }
+  st.ipro = {};
+  ['cust', 'part', 'name', 'made', 'worker', 'machine', 'machineNo', 'inspector', 'unit'].forEach(k => { if (r[k]) { st.v[k] = r[k]; st.ipro[k] = 1; } });
+  st.v.mfgNo = r.mfgNo;
+  const added = fgAddIproResp(st, r);
+  kpRender();
+  const m2 = $('#kpLoadMsg'); if (m2) m2.textContent = '✔ ' + r.mfgNo + ' の内容を入れました。' + (added.length ? '対応者にも ' + added.join('・') + ' を入れました。' : '') + '違っていれば直してください。';
+}
+function kpCheckReq() {
+  const root = $('#v-fuguai'); root.querySelectorAll('.fg-bad').forEach(e => e.classList.remove('fg-bad'));
+  const st = S.fg.st, ini = st.ini, miss = [];
+  KP_REQ.forEach(a => { const e = document.getElementById(a[0]); if (e && !String(e.value).trim()) { e.classList.add('fg-bad'); miss.push([a[1], e]); } });
+  [['qa', '品質保証課'], ['boss', '社長']].forEach(r => { if (!(st.resp[r[0]] || []).length) { miss.push([r[1] + 'の対応者', root.querySelector('.r-' + r[0])]); } });
+  if (ini.plan === 'yes' && !(st.resp.mf || []).length) miss.push(['製造課（加工者）の対応者', root.querySelector('.r-mf')]);
+  const w = ini.wip || {};
+  if (w.st !== 'done' && w.st !== 'na') miss.push(['仕掛品（工程内）の確認', root.querySelector('.fg-chk')]);
+  else if (w.st === 'done') {
+    if (String(w.ok || '') === '' || String(w.ng || '') === '') miss.push(['仕掛品の確かめた数・NGだった数', root.querySelector('.fg-chk')]);
+    else if (Number(w.ng) > Number(w.ok)) miss.push(['仕掛品（NGだった数が確かめた数より多い）', root.querySelector('.fg-chk')]);
+  }
+  if (!ini.cat) { const e = document.getElementById('kpCat'); if (e) e.classList.add('fg-bad'); miss.push(['不良内容の分類', e]); }
+  if (!ini.level) miss.push(['不具合レベル', root.querySelector('.fg-lv')]);
+  if (ini.plan !== 'yes' && ini.plan !== 'no') miss.push(['不適合改善計画書の要・不要', root.querySelector('.fg-ask')]);
+  return miss;
+}
+async function kpSubmit() {
+  kpKeep();
+  const miss = kpCheckReq();
+  if (miss.length) {
+    toast('入っていない必須の項目があります：' + miss.map(m => m[0]).join('、'), true);
+    const f = miss[0][1]; if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (f.focus) f.focus(); }
+    return;
+  }
+  const st = S.fg.st, v = st.v, ini = st.ini, btn = $('#kpSubmit'); btn.disabled = true;
+  try {
+    const r = await run('createFuguaiKp', { mfgNo: v.mfgNo, cust: v.cust, part: v.part, name: v.name, date: v.date, ng: v.ng, made: v.made, what: v.what, worker: v.worker, machine: v.machine, machineNo: v.machineNo, inspector: v.inspector, unit: v.unit,
+      resp: { qa: st.resp.qa, mf: st.resp.mf, boss: st.resp.boss }, ini: { checks: { wip: { st: ini.wip.st, ok: ini.wip.ok, ng: ini.wip.ng } }, senWip: ini.senWip, cat: ini.cat, level: ini.level, sashi: ini.sashi, note: ini.note, plan: ini.plan },
+      files: (st.files || []).map(f => ({ fileId: f.fileId, name: f.name, mime: f.mime, src: f.src })) }, S.asEmail);
+    toast('受付して、初動対応を提出しました。台帳番号 ' + r.no + (r.test ? '（テスト）' : ''));
+    openFuguai(r.id);
+  } catch (e) { btn.disabled = false; }
+}
 </script>
 
 </body>
