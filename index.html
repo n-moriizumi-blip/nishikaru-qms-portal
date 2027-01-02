@@ -1332,7 +1332,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.98.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.98.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -7940,7 +7940,8 @@ table.kg-et td.kg-pdfc{white-space:nowrap}
    見本 https://claude.ai/artifact/8FuZ1M1RmAHwfB9PDs3NRY ／ 設計書 QMSポータル/notes/不具合対応 設計書.md */
 function isFuguaiForm(f) { return !!f && String(f.type).indexOf('⑬') === 0; }
 function fgFormActs() {
-  return '<span class="fg-acts"><button class="btn primary" data-fg="list">案件の一覧</button><button class="btn" data-fg="new">＋ クレームを受付する</button><button class="btn" data-fg="newkp">＋ 社内不良を受付する</button></span>';
+  const r = (S.boot && S.boot.fgRecv) || {}; // 受付できる人だけに、受付のボタンを出す
+  return '<span class="fg-acts"><button class="btn primary" data-fg="list">案件の一覧</button>' + (r.cc ? '<button class="btn" data-fg="new">＋ クレームを受付する</button>' : '') + (r.kp ? '<button class="btn" data-fg="newkp">＋ 社内不良を受付する</button>' : '') + '</span>';
 }
 function fgTestBanner(t) {
   return t ? '<div class="fg-test"><b>テスト中です。</b>チャットは全部「テスト用のスペース」へ届きます（本番の担当者には届きません）。台帳は本物ではなく「(テスト)CC台帳」に書きます。管理者だけに見えています。</div>' : '';
@@ -7988,7 +7989,7 @@ function fgRenderList() {
   const shown = its.filter(it => fgPass(it, f) && fgSearchPass_(it, S.fg.q));
   const ae = document.activeElement, keep = ae && ae.id === 'fgSearch' ? ae.selectionStart : -1; // 自動更新で入力中の検索欄を失わない
   $('#v-fuguai').innerHTML = fgBack('帳票一覧へもどる') + '<div class="head" style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:16px"><div><div class="eyebrow">不具合対応（客先クレーム・社内不良）</div><h1>案件の一覧</h1></div>' +
-    '<span style="display:flex;gap:8px;flex-wrap:wrap">' + (d.canReceive ? '<button class="btn primary" id="fgNew">＋ クレームを受付する</button>' : '<span class="fg-note">クレームを受付できるのは、生産管理の人です。</span>') + (d.canReceiveKp ? '<button class="btn" id="fgNewKp">＋ 社内不良を受付する</button>' : '') + '</span>' + '</div>' + fgTestBanner(d.test) +
+    '<span style="display:flex;gap:8px;flex-wrap:wrap">' + (d.canReceive ? '<button class="btn primary" id="fgNew">＋ クレームを受付する</button>' : '') + (d.canReceiveKp ? '<button class="btn" id="fgNewKp">＋ 社内不良を受付する</button>' : '') + '</span>' + '</div>' + fgTestBanner(d.test) +
     '<div class="fg-sum"><div class="me"><small>自分の対応分</small><b>' + n('mine') + '</b> 件</div><div><small>期限をすぎている</small><b class="red">' + n('late') + '</b> 件</div><div><small>進行中</small><b>' + its.filter(it => !it.done).length + '</b> 件</div><div><small>完了</small><b>' + n('done') + '</b> 件</div></div>' +
     '<input type="search" id="fgSearch" class="fg-search" value="' + esc(S.fg.q || '') + '" placeholder="客先名・品番・品名・クレーム内容・台帳番号・製造番号で探す（スペースで絞り込み）" aria-label="案件を探す" autocomplete="off">' +
     '<div class="fg-chips fg-kinds" aria-label="種別">' + [['all', 'すべて', all.length], ['CC', '客先クレーム', all.filter(it => it.kind !== 'KP').length], ['KP', '社内不良', all.filter(it => it.kind === 'KP').length]].map(x => '<button type="button" data-fgk="' + x[0] + '"' + (x[0] === kd ? ' class="on"' : '') + '>' + x[1] + ' <b>' + x[2] + '</b></button>').join('') + '</div>' +
