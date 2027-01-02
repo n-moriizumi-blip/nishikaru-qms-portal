@@ -1332,7 +1332,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.97.0" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.97.1" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -8831,6 +8831,9 @@ async function kpSubmit() {
 #v-qdash .qd-msg{margin:20px 0 0;padding:14px 18px;background:#fff;border-left:4px solid var(--amber);border-radius:2px 12px 2px 12px;font-weight:700;box-shadow:0 8px 20px -14px rgba(21,32,43,.3)}
 #v-qdash .qd-msg.err{border-left-color:var(--shu);background:var(--shu-soft);color:#7d2413}
 #v-qdash table.t tr.ct td{color:#56626C}
+/* 月ごとの表：枠の中では縦に動かさない（ページ全体を動かし、見出しは JS で上に固定。横は枠の中で動かす） */
+#v-qdash .tw{overflow-x:auto;overflow-y:visible;max-height:none}
+#v-qdash table.t th{position:sticky;top:0;will-change:transform}
 #v-qdash h1{font-size:46px}
 @media(max-width:980px){#v-qdash h1{font-size:32px}}
 
@@ -9092,6 +9095,16 @@ function draw() {
   $('#qd-tb').innerHTML = h + '</tbody>';
   $$('#qd-tb th').forEach(th => th.addEventListener('click', () => { const c = +th.dataset.c; if (sortC === c) sortD *= -1; else { sortC = c; sortD = 1; } draw(); }));
   $$('#qd-tb tbody tr[data-r]').forEach(tr => tr.addEventListener('click', () => openRow(DATA[+tr.dataset.r])));
+  stickHead();
+}
+// 見出しの行を、ページを下に動かしても画面の上に残す（枠の中では縦に動かさない）
+function stickHead() {
+  if (S.view !== 'qdash' || Q.tab !== 'tbl') return;
+  const tw = $('.tw'); if (!tw) return;
+  const ths = tw.querySelectorAll('th'); if (!ths.length) return;
+  const r = tw.getBoundingClientRect(), hh = ths[0].offsetHeight;
+  const off = Math.max(0, Math.min(-r.top, r.height - hh - 4));
+  ths.forEach(t => { t.style.transform = off ? 'translateY(' + off + 'px)' : ''; });
 }
 const GR = [['基本', ['タイムスタンプ', '処置区分', '品証担当者', '製造番号', '得意先名', '品番(図番)', '加工者', '機種名', '設備№', '材質']], ['数量と金額', ['加工数', '良品数', '修正数', '不良数計', '不良数', '不良率', '単価', '金額']], ['不良の内容', ['不良項目', 'キズ原因', '不良項目詳細', '担当者2', '備考']]];
 function openRow(r) {
@@ -9160,6 +9173,7 @@ function bindStatic() {
   $('#qd-rf').addEventListener('click', async () => { freshNext = true; MO = null; SUMS = null; DATA = []; CONT = []; COLS = []; await loadYears(true); reloadTab(); });
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && Q.init) { const d = $('#qd-dr'); if (d) d.classList.remove('on'); } });
+addEventListener('scroll', stickHead, { passive: true });
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === 'qdash' && Q.tab === 'dash' && D) renderAll(); }, 150); });
 
 window.openQdash = async function () {
