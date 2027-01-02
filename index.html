@@ -1332,7 +1332,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.97.1" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.97.2" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -8834,6 +8834,9 @@ async function kpSubmit() {
 /* 月ごとの表：枠の中では縦に動かさない（ページ全体を動かし、見出しは JS で上に固定。横は枠の中で動かす） */
 #v-qdash .tw{overflow-x:auto;overflow-y:visible;max-height:none}
 #v-qdash table.t th{position:sticky;top:0;will-change:transform}
+#v-qdash .sumtab{overflow-x:auto;overflow-y:visible}
+#v-qdash table.s th{will-change:transform}
+#v-qdash .qd-tm{margin:14px 2px 0;font-size:12px;color:var(--muted);font-family:var(--f-mono)}
 #v-qdash h1{font-size:46px}
 @media(max-width:980px){#v-qdash h1{font-size:32px}}
 
@@ -8857,6 +8860,7 @@ async function kpSubmit() {
   </div>
 </div></div>
 <div class="qd-msg" id="qd-msg" hidden></div>
+<p class="hint qd-tm" id="qd-tm"></p>
 <div class="wrap c">
   <!-- ダッシュボード -->
   <section id="qd-p-dash">
@@ -8919,7 +8923,7 @@ async function kpSubmit() {
 (function(){
 const root = document.getElementById('v-qdash');
 const Q = { init: false, year: null, current: null, years: [], tab: 'dash' };
-let D = null, SUMS = null, COLS = [], DATA = [], CONT = [], NOW = 11, MN = [], amtTot = [], MO = null, freshNext = false, loadTok = 0;
+let D = null, SUMS = null, COLS = [], DATA = [], CONT = [], NOW = 11, MN = [], amtTot = [], MO = null, loadTok = 0;
 const yen = n => Math.round(+n || 0).toLocaleString('ja-JP');
 const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return isNaN(n) ? 0 : n; };
 const man = n => (n/10000).toFixed(n>=1e6?0:1);
@@ -9033,19 +9037,45 @@ function applyDash(d) {
   $('#qd-upd').textContent = d.updatedAt ? new Date(d.updatedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '―';
   renderKpi(); renderAll();
 }
+const P = {}; // 読み込み中・読み込み済みの結果（同じものを2度読まない）
+const pget = (key, fn) => P[key] || (P[key] = fn().catch(e => { delete P[key]; throw e; }));
+const clearP = () => Object.keys(P).forEach(k => delete P[k]);
+const TM = {};
+function timed(name, pr) { const t = performance.now(); return pr.then(v => { TM[name] = (performance.now() - t) / 1000; showTm(); return v; }); }
+function showTm() { const el = $('#qd-tm'); if (!el) return; const lab = { yrs: '年度', dash: 'ダッシュボード', mo: '月の件数', mon: '月の表', sum: '集計表' }; el.textContent = '読み込みにかかった時間（秒）：' + Object.keys(TM).map(k => lab[k] + ' ' + TM[k].toFixed(1)).join('　'); }
+const fyNow = () => { const d = new Date(); return d.getMonth() + 1 >= 6 ? d.getFullYear() : d.getFullYear() - 1; };
+function fillYears() { const ys = Q.years.length ? Q.years : [Q.year]; $('#qd-fy').innerHTML = ys.map(v => '<option value="' + v + '"' + (v === Q.year ? ' selected' : '') + '>' + v + '年度（' + v + '/06〜' + (v + 1) + '/05）</option>').join(''); }
+function pickMonth(mo) {
+  const cm = new Date().getMonth() + 1;
+  let pick = (Q.year === Q.current && mo.months.indexOf(cm) >= 0 && mo.counts[mo.months.indexOf(cm)]) ? cm : null;
+  if (!pick) for (let i = mo.months.length - 1; i >= 0; i--) if (mo.counts[i]) { pick = mo.months[i]; break; }
+  return pick;
+}
+// グラフが出たら、月ごとの表と集計表を裏で先に読んでおく（タブを切り替えたときにすぐ出る）
+function warm(fresh) {
+  const y = Q.year;
+  pget('mo' + y, () => timed('mo', call('getQdashMonths', y, fresh))).then(async mo => {
+    const first = pickMonth(mo);
+    if (first) await pget('m' + y + '_' + first, () => timed('mon', call('getQdashMonth', y, first, fresh)));
+    for (let i = 0; i < mo.months.length; i++) { // ほかの月も、順番に静かに読んでおく
+      if (Q.year !== y) return;
+      const m = mo.months[i]; if (!mo.counts[i] || m === first) continue;
+      try { await pget('m' + y + '_' + m, () => call('getQdashMonth', y, m, fresh)); } catch (e) { /* 押されたときに読み直す */ }
+    }
+  }).catch(() => {});
+  pget('sum' + y, () => timed('sum', call('getQdashSummary', y, fresh))).catch(() => {});
+}
 async function loadYears(fresh) {
+  if (!Q.year) Q.year = fyNow();
+  Q.current = fyNow();
   msg('読み込み中です…');
-  try {
-    const y = await call('getQdashYears', !!fresh);
-    Q.years = y.years; Q.current = y.current;
-    if (!Q.year || Q.years.indexOf(Q.year) < 0) Q.year = y.current;
-    $('#qd-fy').innerHTML = y.years.map(v => '<option value="' + v + '"' + (v === Q.year ? ' selected' : '') + '>' + v + '年度（' + v + '/06〜' + (v + 1) + '/05）</option>').join('');
-    await loadDash(fresh);
-  } catch (e) { msg(errText(e), true); }
+  // 年度の一覧とグラフの数字は、同時に読む
+  const yp = timed('yrs', call('getQdashYears', !!fresh)).then(y => { Q.years = y.years; Q.current = y.current; }).catch(() => { Q.years = [Q.year]; }).then(fillYears);
+  await Promise.all([yp, loadDash(fresh)]);
 }
 async function loadDash(fresh) {
   const tok = ++loadTok; msg('読み込み中です…');
-  try { const d = await call('getQdashDashboard', Q.year, !!fresh); if (tok !== loadTok) return; applyDash(d); msg(''); }
+  try { const d = await timed('dash', call('getQdashDashboard', Q.year, !!fresh)); if (tok !== loadTok) return; applyDash(d); msg(''); warm(!!fresh); }
   catch (e) { if (tok === loadTok) msg(errText(e), true); }
 }
 function reloadTab() { if (Q.tab === 'tbl') ensureMonths(); else if (Q.tab === 'sum') ensureSums(); }
@@ -9063,20 +9093,22 @@ async function ensureMonths() {
   if (MO) { drawChips(); if (fm) draw(); return; }
   $('#qd-tb').innerHTML = '<tbody><tr><td style="padding:28px;text-align:center;color:#56626C">読み込み中です…</td></tr></tbody>';
   try {
-    const fr = freshNext;
-    MO = await call('getQdashMonths', Q.year, fr);
-    const cm = new Date().getMonth() + 1;
-    let pick = (Q.year === Q.current && MO.months.indexOf(cm) >= 0 && MO.counts[MO.months.indexOf(cm)]) ? cm : null;
-    if (!pick) for (let i = MO.months.length - 1; i >= 0; i--) if (MO.counts[i]) { pick = MO.months[i]; break; }
+    const y = Q.year;
+    const mo = await pget('mo' + y, () => timed('mo', call('getQdashMonths', y, false)));
+    if (Q.year !== y) return;
+    MO = mo;
+    const pick = pickMonth(MO);
     fm = pick; drawChips();
-    if (pick) await loadMonth(pick, true); else { DATA = []; CONT = []; COLS = []; $('#qd-tb').innerHTML = '<tbody><tr><td style="padding:28px;text-align:center;color:#56626C">この年度は、まだ記録がありません</td></tr></tbody>'; $('#qd-sum').innerHTML = ''; freshNext = false; }
+    if (pick) await loadMonth(pick, true); else { DATA = []; CONT = []; COLS = []; $('#qd-tb').innerHTML = '<tbody><tr><td style="padding:28px;text-align:center;color:#56626C">この年度は、まだ記録がありません</td></tr></tbody>'; $('#qd-sum').innerHTML = ''; }
   } catch (e) { MO = null; msg(errText(e), true); }
 }
 async function loadMonth(m, keepChips) {
   fm = m; drawChips();
   $('#qd-tb').innerHTML = '<tbody><tr><td style="padding:28px;text-align:center;color:#56626C">読み込み中です…</td></tr></tbody>';
   try {
-    const d = await call('getQdashMonth', Q.year, m, freshNext); freshNext = false;
+    const y = Q.year;
+    const d = await pget('m' + y + '_' + m, () => timed('mon', call('getQdashMonth', y, m, false)));
+    if (Q.year !== y) return;
     if (fm !== m) return;
     COLS = d.cols; DATA = d.rows; CONT = d.cont; sortC = -1; msg(''); draw();
   } catch (e) { msg(errText(e), true); }
@@ -9099,12 +9131,14 @@ function draw() {
 }
 // 見出しの行を、ページを下に動かしても画面の上に残す（枠の中では縦に動かさない）
 function stickHead() {
-  if (S.view !== 'qdash' || Q.tab !== 'tbl') return;
-  const tw = $('.tw'); if (!tw) return;
-  const ths = tw.querySelectorAll('th'); if (!ths.length) return;
-  const r = tw.getBoundingClientRect(), hh = ths[0].offsetHeight;
-  const off = Math.max(0, Math.min(-r.top, r.height - hh - 4));
-  ths.forEach(t => { t.style.transform = off ? 'translateY(' + off + 'px)' : ''; });
+  if (S.view !== 'qdash') return;
+  const boxes = Q.tab === 'tbl' ? $$('.tw') : Q.tab === 'sum' ? $$('.sumtab') : [];
+  boxes.forEach(box => {
+    const ths = box.querySelectorAll('th'); if (!ths.length) return;
+    const hd = box.querySelector('thead'), hh = hd ? hd.offsetHeight : ths[0].offsetHeight;
+    const r = box.getBoundingClientRect(), off = Math.max(0, Math.min(-r.top, r.height - hh - 4));
+    ths.forEach(t => { t.style.transform = off ? 'translateY(' + off + 'px)' : ''; });
+  });
 }
 const GR = [['基本', ['タイムスタンプ', '処置区分', '品証担当者', '製造番号', '得意先名', '品番(図番)', '加工者', '機種名', '設備№', '材質']], ['数量と金額', ['加工数', '良品数', '修正数', '不良数計', '不良数', '不良率', '単価', '金額']], ['不良の内容', ['不良項目', 'キズ原因', '不良項目詳細', '担当者2', '備考']]];
 function openRow(r) {
@@ -9141,11 +9175,11 @@ function pair(lead,rows,nl,hue){ const mx=Math.max.apply(null,rows.filter(r=>r[0
   return h+'</tbody></table></div>'; }
 
 let fs = 'monthly';
-function drawSum() { $('#qd-snote').textContent = SH[fs].note; $('#qd-sumtab').innerHTML = SH[fs].render(); }
+function drawSum() { $('#qd-snote').textContent = SH[fs].note; $('#qd-sumtab').innerHTML = SH[fs].render(); stickHead(); }
 async function ensureSums() {
   if (SUMS) { drawSum(); return; }
   $('#qd-sumtab').innerHTML = '<p class="hint">読み込み中です…</p>';
-  try { SUMS = await call('getQdashSummary', Q.year, freshNext); freshNext = false; msg(''); drawSum(); }
+  try { const y = Q.year; const sm = await pget('sum' + y, () => timed('sum', call('getQdashSummary', y, false))); if (Q.year !== y) return; SUMS = sm; msg(''); drawSum(); }
   catch (e) { $('#qd-sumtab').innerHTML = ''; msg(errText(e), true); }
 }
 
@@ -9158,7 +9192,7 @@ function bindStatic() {
     $$('.tab').forEach(x => x.setAttribute('aria-selected', x === b));
     Q.tab = b.dataset.t;
     $('#qd-p-dash').hidden = Q.tab !== 'dash'; $('#qd-p-tbl').hidden = Q.tab !== 'tbl'; $('#qd-p-sum').hidden = Q.tab !== 'sum';
-    if (Q.tab === 'dash' && D) renderAll(); else reloadTab();
+    if (Q.tab === 'dash' && D) renderAll(); else { reloadTab(); stickHead(); }
   }));
   $('#qd-kchips').innerHTML = ['すべて', '社内不良(KP)', '差し戻し'].map(k => '<button class="chip" aria-pressed="' + (k === 'すべて') + '" data-k="' + k + '">' + k + '</button>').join('');
   $('#qd-rchips').innerHTML = RP.map(p => '<button class="chip" aria-pressed="' + (p[1] === '') + '" data-v="' + p[1] + '">' + p[0] + '</button>').join('');
@@ -9169,8 +9203,8 @@ function bindStatic() {
   $('#qd-q').addEventListener('input', e => { q = e.target.value; draw(); });
   $('#qd-schips').innerHTML = Object.keys(SH).map(k => '<button class="chip" data-s="' + k + '" aria-pressed="' + (k === fs) + '">' + SH[k].name + '</button>').join('');
   $$('#qd-schips .chip').forEach(b => b.addEventListener('click', () => { fs = b.dataset.s; $$('#qd-schips .chip').forEach(x => x.setAttribute('aria-pressed', x === b)); if (SUMS) drawSum(); }));
-  $('#qd-fy').addEventListener('change', e => { Q.year = +e.target.value; MO = null; SUMS = null; DATA = []; CONT = []; COLS = []; fm = null; loadDash(false); reloadTab(); });
-  $('#qd-rf').addEventListener('click', async () => { freshNext = true; MO = null; SUMS = null; DATA = []; CONT = []; COLS = []; await loadYears(true); reloadTab(); });
+  $('#qd-fy').addEventListener('change', e => { Q.year = +e.target.value; clearP(); MO = null; SUMS = null; DATA = []; CONT = []; COLS = []; fm = null; loadDash(false); reloadTab(); });
+  $('#qd-rf').addEventListener('click', async () => { clearP(); MO = null; SUMS = null; DATA = []; CONT = []; COLS = []; await loadYears(true); reloadTab(); });
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && Q.init) { const d = $('#qd-dr'); if (d) d.classList.remove('on'); } });
 addEventListener('scroll', stickHead, { passive: true });
