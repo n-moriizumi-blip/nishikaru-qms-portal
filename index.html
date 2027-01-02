@@ -1332,7 +1332,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.98.2" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.98.3" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1639,7 +1639,7 @@ function renderTop() {
   $('#railName').textContent = b.me.name;
   $('#railDept').textContent = b.me.dept || '';
   $('#railAv').textContent = surname(b.me.name).slice(0, 1);
-  if (b.me.isAdmin) {
+  if (b.me.canSwitch) {
     const sel = $('#asSel');
     if (!sel.options.length) {
       sel.innerHTML = '<option value="">（自分）</option>' + b.people.map(p => '<option value="' + esc(p.email) + '">' + esc(p.name) + '（' + esc(p.dept || '―') + '）</option>').join('');
