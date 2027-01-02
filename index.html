@@ -1332,7 +1332,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.97.5" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.98.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -4870,7 +4870,7 @@ function renderMine() {
   const band = (title, sub, body) => '<div class="mn-band"><h2>' + title + '<small>' + sub + '</small></h2><div class="mn-list">' + body + '</div></div>';
   const chip = (cls, t) => '<span class="mn-chip ' + cls + '">' + esc(t) + '</span>';
   const md = s => s ? (+s.slice(5, 7)) + '月' + (+s.slice(8, 10)) + '日' : '';
-  const any = d.daily.length || d.monthly.length || d.yearly.length || d.drafts.length || d.roles.length || (d.zesei || []).length || (d.zeseiDept || []).length || (d.myActs || []).length;
+  const any = d.anzen || d.daily.length || d.monthly.length || d.yearly.length || d.drafts.length || d.roles.length || (d.zesei || []).length || (d.zeseiDept || []).length || (d.myActs || []).length;
   let h = '<div class="eyebrow">マイタスク</div><h1>' + esc(d.me) + ' さんの担当</h1><p class="hint">' + (+d.ym.slice(0, 4)) + '年' + (+d.ym.slice(5)) + '月 ・ 担当している点検と、確認・承認の役目。押すと記入画面や記録が開きます</p>';
   if (!any) {
     v.innerHTML = h + '<div class="mn-empty">点検や確認の担当はありません。記入するときは「帳票一覧」から帳票を選んでください。<br><button type="button" class="btn" id="mnForms" style="margin-top:12px">帳票一覧へ</button></div>';
@@ -4889,6 +4889,19 @@ function renderMine() {
     }).join('') +
     '<div class="mn-lg"><span><i class="k"></i>提出</span><span><i class="t"></i>△・備考</span><span><i class="x"></i>×</span><span><i class="m"></i>出ていない日</span><span><i class="o"></i>休み</span><span>マスを押すとその日を開く</span></div></div>').join(''));
   // 月に1回
+  // 安全衛生委員会点検表（担当の3人だけ、v0.98.0）
+  if (d.anzen) {
+    const z = d.anzen, ymd = s => String(s || '').replace(/-/g, '/');
+    const rows = z.pending.map((p, i) => {
+      const lab = p.state === '差し戻し' ? chip('todo', '差し戻し') : p.state ? chip('wait', '書きかけ') : chip('todo', p.over ? '期限切れ' : '未提出');
+      return '<div class="mn-row"><span><b>' + esc(z.formName) + '　' + esc(p.label) + '</b><small>期限 ' + esc(ymd(p.due)) + (p.over ? '（過ぎています）' : '') + '。工場全体を7項目で点検します</small></span>' + lab +
+        '<button type="button" class="btn sm primary" data-az="' + i + '">' + (p.state === '差し戻し' ? '直す' : p.state ? '続きを記入' : '点検する') + '</button></div>';
+    }).join('');
+    const lt = z.latest, ok = lt && (lt.state === '承認済み'), wait = lt && (lt.state === '確認待ち' || lt.state === '承認待ち');
+    const done = !z.pending.length ? '<div class="mn-row"><span><b>' + esc(z.formName) + '　' + esc(lt ? lt.label : '') + '</b><small>' + (ok ? '承認まで済んでいます。' : wait ? '提出済みです。社長の承認を待っています。' : '提出済みです。') + '　次は ' + esc(z.nextLabel) + '</small></span>' + chip(ok ? 'ok' : 'wait', ok ? '承認済み' : '承認待ち') + '<button type="button" class="btn sm" data-azhub="1">点検表を開く</button></div>' : '';
+    h += band('安全衛生委員会点検表', '3ヶ月に1回（1・4・7・10月）・担当の人だけ', '<div class="mn-card">' + rows + done +
+      '<div class="mn-row"><span><b>臨時点検を記入する</b><small>定期の点検とは別に、いつでも1件として記録します</small></span><span></span><button type="button" class="btn sm" data-azadhoc="1">臨時点検を記入</button></div></div>');
+  }
   if (d.monthly.length) h += band('月に1回', '月次点検など', '<div class="mn-card">' + d.monthly.map(x =>
     '<div class="mn-row"><span><b>' + esc(x.formName) + '　' + esc(x.label) + '　月次点検</b><small>' + (x.done ? md(x.date) + ' ' + esc(x.by) + ' さんが記入' : md(x.from) + '（その月の最後の出勤日）から記入') + '</small></span>' +
     (x.done ? chip('ok', '済み') : x.open ? chip('todo', 'まだ') : chip('plan', md(x.from) + 'から')) +
@@ -4946,6 +4959,9 @@ function renderMine() {
   const pl = $('#mnPlan'); if (pl) pl.onclick = () => openPmPlan(d.fy);
   v.querySelectorAll('[data-zs]').forEach(b => b.onclick = () => openZesei(b.dataset.zs, 'entry'));
   const zl = $('#mnZs'); if (zl) zl.onclick = openZeseiList;
+  v.querySelectorAll('[data-az]').forEach(b => b.onclick = () => { const p = d.anzen.pending[+b.dataset.az]; openAnzen(d.anzen.formNo, { ym: p.ym, recordId: p.recordId }); });
+  v.querySelectorAll('[data-azhub]').forEach(b => b.onclick = () => openAnzen(d.anzen.formNo));
+  v.querySelectorAll('[data-azadhoc]').forEach(b => b.onclick = () => openAnzen(d.anzen.formNo, { ym: 'adhoc' }));
   v.querySelectorAll('[data-draft]').forEach(b => b.onclick = () => {
     const x = d.drafts[+b.dataset.draft];
     if (x.kind === 'kaizen') openKaizen(x.formNo, x.recordId);
