@@ -1332,7 +1332,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.97.3" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.97.4" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -9042,7 +9042,7 @@ const pget = (key, fn) => P[key] || (P[key] = fn().catch(e => { delete P[key]; t
 const clearP = () => Object.keys(P).forEach(k => delete P[k]);
 const TM = {};
 function timed(name, pr) { const t = performance.now(); return pr.then(v => { TM[name] = (performance.now() - t) / 1000; showTm(); return v; }); }
-function showTm() { const el = $('#qd-tm'); if (!el) return; const lab = { yrs: '年度', dash: 'ダッシュボード', mo: '月の件数', mon: '月の表', sum: '集計表' }; el.textContent = '読み込みにかかった時間（秒）：' + Object.keys(TM).map(k => lab[k] + ' ' + TM[k].toFixed(1)).join('　'); }
+function showTm() { const el = $('#qd-tm'); if (!el) return; const lab = { yrs: '年度', dash: 'ダッシュボード＋年度', tabs: '月の表・集計表のまとめ読み', mo: '月の件数', mon: '月の表', sum: '集計表' }; el.textContent = '読み込みにかかった時間（秒）：' + Object.keys(TM).map(k => lab[k] + ' ' + TM[k].toFixed(1)).join('　'); }
 const fyNow = () => { const d = new Date(); return d.getMonth() + 1 >= 6 ? d.getFullYear() : d.getFullYear() - 1; };
 function fillYears() { const ys = Q.years.length ? Q.years : [Q.year]; $('#qd-fy').innerHTML = ys.map(v => '<option value="' + v + '"' + (v === Q.year ? ' selected' : '') + '>' + v + '年度（' + v + '/06〜' + (v + 1) + '/05）</option>').join(''); }
 function pickMonth(mo) {
@@ -9051,32 +9051,33 @@ function pickMonth(mo) {
   if (!pick) for (let i = mo.months.length - 1; i >= 0; i--) if (mo.counts[i]) { pick = mo.months[i]; break; }
   return pick;
 }
-// グラフが出たら、月ごとの表と集計表を裏で先に読んでおく（タブを切り替えたときにすぐ出る）
+// グラフが出たら、月ごとの表と集計表を裏で先に読んでおく（1回の呼び出しでまとめて）。タブを切り替えたときにすぐ出る
 function warm(fresh) {
   const y = Q.year;
-  pget('mo' + y, () => timed('mo', call('getQdashMonths', y, fresh))).then(async mo => {
-    const first = pickMonth(mo);
-    if (first) await pget('m' + y + '_' + first, () => timed('mon', call('getQdashMonth', y, first, fresh)));
-    for (let i = 0; i < mo.months.length; i++) { // ほかの月も、順番に静かに読んでおく
+  const tp = timed('tabs', call('getQdashTabs', y, fresh));
+  P['mo' + y] = tp.then(r => r.mo); P['sum' + y] = tp.then(r => r.sum);
+  ['mo' + y, 'sum' + y].forEach(k => P[k].catch(() => { delete P[k]; }));
+  tp.then(async r => {
+    if (r.m && r.month) P['m' + y + '_' + r.m] = Promise.resolve(r.month);
+    for (let i = 0; i < r.mo.months.length; i++) { // ほかの月も、順番に静かに読んでおく
       if (Q.year !== y) return;
-      const m = mo.months[i]; if (!mo.counts[i] || m === first) continue;
+      const m = r.mo.months[i]; if (!r.mo.counts[i] || m === r.m) continue;
       try { await pget('m' + y + '_' + m, () => call('getQdashMonth', y, m, fresh)); } catch (e) { /* 押されたときに読み直す */ }
     }
   }).catch(() => {});
-  pget('sum' + y, () => timed('sum', call('getQdashSummary', y, fresh))).catch(() => {});
 }
 async function loadYears(fresh) {
   if (!Q.year) Q.year = fyNow();
   Q.current = fyNow();
-  msg('読み込み中です…');
-  // 年度の一覧とグラフの数字は、同時に読む
-  const yp = timed('yrs', call('getQdashYears', !!fresh)).then(y => { Q.years = y.years; Q.current = y.current; }).catch(() => { Q.years = [Q.year]; }).then(fillYears);
-  await Promise.all([yp, loadDash(fresh)]);
+  await loadDash(fresh);
 }
 async function loadDash(fresh) {
   const tok = ++loadTok; msg('読み込み中です…');
-  try { const d = await timed('dash', call('getQdashDashboard', Q.year, !!fresh)); if (tok !== loadTok) return; applyDash(d); msg(''); warm(!!fresh); }
-  catch (e) { if (tok === loadTok) msg(errText(e), true); }
+  try {
+    const r = await timed('dash', call('getQdashHome', Q.year, !!fresh)); if (tok !== loadTok) return;
+    Q.years = r.years.years; Q.current = r.years.current; fillYears();
+    applyDash(r.dash); msg(''); warm(!!fresh);
+  } catch (e) { if (tok === loadTok) msg(errText(e), true); }
 }
 function reloadTab() { if (Q.tab === 'tbl') ensureMonths(); else if (Q.tab === 'sum') ensureSums(); }
 
