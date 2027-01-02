@@ -1323,6 +1323,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
     <section id="v-qms" hidden></section>
     <section id="v-kaigi" hidden></section>
     <section id="v-fuguai" hidden></section>
+    <section id="v-qdash" hidden></section>
 
     <footer class="ver" id="verLabel"></footer>
   </main>
@@ -1331,7 +1332,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.96.5" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.97.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -1577,7 +1578,7 @@ function go(v) {
   document.querySelectorAll('main>section').forEach(s => { s.hidden = s.id !== 'v-' + v; });
   if (v !== 'detail') clearInterval(S.zsTimer); // 是正・対策要求書の読み直しを止める
   if (v !== 'kaigi') { clearInterval(S.kgTimer); if (window.kgFlush_) kgFlush_(); } // 品質会議議事録の読み直しを止める
-  const navKey = v === 'detail' ? (S.back === 'bulk' ? 'approve' : S.back) : v === 'bulk' ? 'approve' : v === 'ledger' || v === 'kaigi' || v === 'fuguai' ? 'forms' : v;
+  const navKey = v === 'detail' ? (S.back === 'bulk' ? 'approve' : S.back) : v === 'bulk' ? 'approve' : v === 'ledger' || v === 'kaigi' || v === 'fuguai' || v === 'qdash' ? 'forms' : v;
   document.querySelectorAll('.nav').forEach(n => n.dataset.go === navKey ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'));
   window.scrollTo(0, 0);
 }
@@ -1794,14 +1795,15 @@ function renderFormList() {
     const rows = hit.filter(f => f.cat === g);
     return '<div class="group"><div class="group-title"><h2>' + esc(g) + '</h2><span>' + rows.length + '種類</span></div>' + '<div class="form-row form-head" aria-hidden="true"><span class="no">No.</span><span>帳票名・管理番号</span><span class="kind">記入のしかた</span><span class="freq">頻度</span><span class="act">使い方</span></div>' + rows.map(f => {
       const off = f.status && f.status !== '運用中';
-      const kind = off ? '<span class="tag off">' + esc(f.status) + '</span>' : f.web ? '<span class="tag web">' + esc(f.app) + '</span>' : f.ext ? '<span class="tag ext">' + esc(f.app.replace('別アプリ：', '')) + '</span>' : '<span class="tag paper">紙で運用中</span>';
-      const act = off ? '' : f.kaigi ? kgFormActs() : f.fuguai ? fgFormActs() : f.web ? (f.no === 10 ? '<button class="btn" data-ledger="1">台帳を見る</button> ' : '') + (f.no === 10 && !S.boot.canLedger ? '' : '<button class="btn primary" data-form="' + f.no + '">記入する</button>')
+      const kind = off ? '<span class="tag off">' + esc(f.status) + '</span>' : f.qdash ? '<span class="tag web">' + esc(f.app) + '</span>' : f.web ? '<span class="tag web">' + esc(f.app) + '</span>' : f.ext ? '<span class="tag ext">' + esc(f.app.replace('別アプリ：', '')) + '</span>' : '<span class="tag paper">紙で運用中</span>';
+      const act = off ? '' : f.qdash ? '<button class="btn primary" data-qd="1">開く</button>' : f.kaigi ? kgFormActs() : f.fuguai ? fgFormActs() : f.web ? (f.no === 10 ? '<button class="btn" data-ledger="1">台帳を見る</button> ' : '') + (f.no === 10 && !S.boot.canLedger ? '' : '<button class="btn primary" data-form="' + f.no + '">記入する</button>')
         : f.ext && f.extUrl ? '<a class="linkbtn" href="' + esc(f.extUrl) + '" target="_blank" rel="noopener">アプリを開く ↗</a>'
         : '<span class="code">' + (f.ext ? '別アプリで記入' : '紙の様式を使用') + '</span>';
       return '<div class="form-row"><span class="no">' + String(f.no).padStart(2, '0') + '</span><div class="nm"><div class="name">' + esc(f.name) + '</div><div class="code mono">' + esc(f.code) + ' ' + revBtn(f.no) + '</div></div><span class="kind">' + kind + '</span><span class="freq">' + esc(f.freq) + '</span><span class="act">' + act + '</span></div>';
     }).join('') + '</div>';
   }).join('');
   $('#formList').querySelectorAll('[data-form]').forEach(b => b.addEventListener('click', () => openEntry(+b.dataset.form)));
+  $('#formList').querySelectorAll('[data-qd]').forEach(b => b.addEventListener('click', () => openQdash()));
   $('#formList').querySelectorAll('[data-ledger]').forEach(b => b.addEventListener('click', () => openLedger()));
   $('#formList').querySelectorAll('[data-kg]').forEach(b => b.addEventListener('click', () => kgGo(b.dataset.kg)));
 }
@@ -8625,6 +8627,547 @@ async function kpSubmit() {
     openFuguai(r.id);
   } catch (e) { btn.disabled = false; }
 }
+</script>
+
+<style>
+#v-qdash{
+  --paper:#F3F4F1; --surface:#fff; --ink:#15202B; --muted:#5B6770; --line:#D9DDD8; --soft:#E8EBE6;
+  --ai:#1C3D60; --ai-deep:#12293F; --ai-soft:#E3EAF2; --shu:#BE3A22; --shu-soft:#F8E6E1;
+  --ok:#256546; --warn:#8F5B00; --warn-soft:#F6ECD8; --amber:#C08A2B;
+  --f-display:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-body:"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
+  --f-mono:"IBM Plex Mono","Consolas",monospace;
+}
+#v-qdash *{box-sizing:border-box}
+#v-qdash button,#v-qdash input,#v-qdash select{font:inherit;color:inherit}
+#v-qdash :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+#v-qdash .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+#v-qdash .wrap{max-width:1280px;margin:0 auto;padding:0 32px 72px}
+#v-qdash .top{background:var(--ai-deep);color:#fff;position:relative;overflow:hidden}
+#v-qdash .top::before{content:"";position:absolute;right:-80px;top:-120px;width:420px;height:420px;border-radius:50%;border:56px solid rgba(192,138,43,.16)}
+#v-qdash .top::after{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--amber)}
+#v-qdash .top .wrap{padding-bottom:0;position:relative;z-index:1}
+#v-qdash .hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:34px 0 26px}
+#v-qdash .eyebrow{font-family:var(--f-display);font-weight:700;letter-spacing:.32em;font-size:12px;color:#B7C5D6}
+#v-qdash h1{font-family:var(--f-display);font-weight:900;font-size:46px;letter-spacing:.03em;line-height:1.1;margin:6px 0 0}
+#v-qdash .meta{font-size:13px;color:#B7C5D6;text-align:right}
+#v-qdash .meta b{color:#fff}
+#v-qdash .meta select{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;padding:7px 12px;border-radius:999px;font-weight:700;margin-bottom:6px}
+#v-qdash .meta select option{color:#17212A}
+#v-qdash .tabs{display:flex;gap:4px}
+#v-qdash .tab{font-family:var(--f-display);font-weight:700;font-size:16px;padding:12px 26px 14px;background:transparent;border:0;cursor:pointer;color:#AFC0D3;border-radius:12px 12px 0 0;position:relative}
+#v-qdash .tab:hover:not([aria-selected=true]){color:#fff;background:rgba(255,255,255,.07)}
+#v-qdash .tab[aria-selected=true]{background:var(--paper);color:var(--ink)}
+#v-qdash .tab[aria-selected=true]::after{content:"";position:absolute;left:26px;right:26px;top:0;height:4px;background:var(--amber);border-radius:0 0 3px 3px}
+#v-qdash .kpis{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:16px;margin:28px 0 8px}
+#v-qdash .kpi{background:var(--surface);padding:20px 24px 16px;border-radius:2px 18px 2px 18px;box-shadow:0 1px 0 rgba(21,32,43,.05),0 10px 24px -14px rgba(21,32,43,.25);position:relative}
+#v-qdash .kpi:first-child{background:var(--ai);color:#fff}
+#v-qdash .kpi small{display:block;font-family:var(--f-display);font-weight:700;font-size:13px;letter-spacing:.08em;color:var(--muted)}
+#v-qdash .kpi:first-child small{color:#B7C5D6}
+#v-qdash .kpi .v{font-family:var(--f-display);font-weight:900;font-size:40px;line-height:1.1;margin:8px 0 4px;letter-spacing:-.01em}
+#v-qdash .kpi:first-child .v{font-size:60px}
+#v-qdash .kpi .v i{font-style:normal;font-size:.38em;font-weight:700;margin-left:4px;color:var(--muted)}
+#v-qdash .kpi:first-child .v i{color:#B7C5D6}
+#v-qdash .kpi .d{font-size:13px;color:var(--muted)}
+#v-qdash .kpi:first-child .d{color:#D4DEEA}
+#v-qdash .up{color:var(--shu);font-weight:700}
+#v-qdash .dn{color:var(--ok);font-weight:700}
+#v-qdash .kpi:first-child .up{color:#FFB4A4}
+#v-qdash .kpi:first-child .dn{color:#9FDDB9}
+#v-qdash .kpi .sp{margin-top:10px;height:34px}
+#v-qdash .kpi .sp svg{width:100%;height:34px;display:block}
+#v-qdash .stack{display:flex;flex-direction:column;gap:22px}
+#v-qdash .sec{display:flex;align-items:baseline;gap:16px;margin:42px 0 4px}
+#v-qdash .sec .n{font-family:var(--f-mono);font-weight:600;font-size:15px;color:var(--amber);letter-spacing:.1em}
+#v-qdash .sec h2{font-family:var(--f-display);font-weight:900;font-size:28px;letter-spacing:.03em;margin:0}
+#v-qdash .sec::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--ink),transparent)}
+#v-qdash .plate{display:grid;grid-template-columns:270px 1fr;background:var(--surface);border-radius:2px 22px 2px 22px;box-shadow:0 1px 0 rgba(21,32,43,.05),0 12px 28px -18px rgba(21,32,43,.3);overflow:hidden}
+#v-qdash .plate .info{padding:26px 24px;border-right:1px dashed var(--line);background:linear-gradient(180deg,#E6EDF5,#DBE5F0);display:flex;flex-direction:column;gap:10px}
+#v-qdash .plate .no{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;color:var(--amber);font-weight:600}
+#v-qdash .plate h3{font-family:var(--f-display);font-weight:900;font-size:22px;line-height:1.3;margin:0;letter-spacing:.02em}
+#v-qdash .plate .sub{font-size:13px;color:var(--muted);margin:0;line-height:1.7}
+#v-qdash .legend{display:flex;flex-direction:column;gap:5px;font-size:13px;margin-top:4px}
+#v-qdash .legend i{display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-1px;border-radius:3px}
+#v-qdash .tgl{margin-top:auto;align-self:flex-start;font-size:12.5px;border:1px solid var(--ink);background:transparent;padding:4px 14px;border-radius:999px;cursor:pointer;font-weight:700}
+#v-qdash .tgl:hover{background:var(--ink);color:#fff}
+#v-qdash .plate .viz{padding:26px 26px 14px;min-width:0}
+#v-qdash svg{display:block;width:100%;height:auto;overflow:visible}
+#v-qdash svg text{font-family:var(--f-body);fill:var(--muted);font-size:12px}
+#v-qdash svg .val{fill:var(--ink);font-family:var(--f-mono);font-weight:600;font-size:12.5px}
+#v-qdash svg .lab{fill:var(--ink);font-size:13.5px}
+#v-qdash .bar{transition:opacity .12s}
+#v-qdash .bar:hover{opacity:.82}
+#v-qdash .tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;padding:8px 12px;border-radius:8px 2px 8px 2px;display:none;box-shadow:0 8px 20px rgba(0,0,0,.28);line-height:1.6}
+#v-qdash .mtab{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
+#v-qdash .mtab th,#v-qdash .mtab td{border-bottom:1px solid var(--line);padding:7px 14px;text-align:right}
+#v-qdash .mtab th:first-child,#v-qdash .mtab td:first-child{text-align:left}
+#v-qdash .mtab th{font-family:var(--f-display);font-size:12.5px;color:var(--muted);font-weight:700;letter-spacing:.06em}
+#v-qdash .lbl{font-family:var(--f-display);font-weight:700;font-size:12px;letter-spacing:.22em;color:var(--muted);display:block;margin-bottom:8px}
+#v-qdash .chips{display:flex;flex-wrap:wrap;gap:6px}
+#v-qdash .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 16px;font-size:14px;cursor:pointer;font-weight:700}
+#v-qdash .chip:hover{border-color:var(--ink)}
+#v-qdash .chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#v-qdash .seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:4px}
+#v-qdash .seg .chip{border:0;background:transparent;padding:7px 18px}
+#v-qdash .seg .chip[aria-pressed=true]{background:var(--ai);color:#fff;box-shadow:0 2px 8px rgba(28,61,96,.35)}
+#v-qdash .panel{background:var(--surface);border-radius:2px 20px 2px 20px;box-shadow:0 1px 0 rgba(21,32,43,.05),0 12px 28px -18px rgba(21,32,43,.3);padding:22px 26px;margin:28px 0 22px}
+#v-qdash .strip{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+#v-qdash .mc{border:1px solid var(--line);background:#fff;border-radius:10px 2px 10px 2px;padding:8px 4px 7px;text-align:center;cursor:pointer}
+#v-qdash .mc b{display:block;font-family:var(--f-display);font-size:17px;font-weight:900;line-height:1.2}
+#v-qdash .mc span{display:block;font-size:11.5px;color:var(--muted);font-family:var(--f-mono)}
+#v-qdash .mc:hover:not([disabled]){border-color:var(--ink)}
+#v-qdash .mc[aria-pressed=true]{background:var(--ai);border-color:var(--ai);color:#fff}
+#v-qdash .mc[aria-pressed=true] span{color:#C6D3E2}
+#v-qdash .mc[disabled]{border-style:dashed;background:transparent;opacity:.5;cursor:not-allowed}
+#v-qdash .frow{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:flex-end;margin-top:20px}
+#v-qdash .search{flex:1;min-width:280px;position:relative}
+#v-qdash .search input{width:100%;border:0;border-bottom:2px solid var(--ink);background:transparent;padding:9px 6px 9px 34px;font-size:15px;border-radius:0}
+#v-qdash .search input:focus{outline:none;background:#FFFBF0;border-bottom-color:var(--amber)}
+#v-qdash .search::before{content:"";position:absolute;left:8px;top:37px;width:11px;height:11px;border:2px solid var(--muted);border-radius:50%}
+#v-qdash .rrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#v-qdash .rin{display:inline-flex;align-items:baseline;gap:4px}
+#v-qdash .rin input{width:70px;border:0;border-bottom:2px solid var(--ink);background:transparent;padding:8px 4px;font-size:15px;text-align:right;font-family:var(--f-mono);border-radius:0}
+#v-qdash .rin input:focus{outline:none;background:#FFFBF0;border-bottom-color:var(--amber)}
+#v-qdash .rin span{font-size:13px;color:var(--muted)}
+#v-qdash .rdash{color:var(--muted)}
+#v-qdash .search::after{content:"";position:absolute;left:20px;top:49px;width:7px;height:2px;background:var(--muted);transform:rotate(45deg)}
+#v-qdash .tiles{display:flex;gap:14px;margin-bottom:16px}
+#v-qdash .tile{flex:1;background:var(--surface);padding:14px 22px;border-radius:2px 14px 2px 14px;box-shadow:0 1px 0 rgba(21,32,43,.05),0 8px 20px -14px rgba(21,32,43,.3);border-top:4px solid var(--ai)}
+#v-qdash .tile:nth-child(2){border-top-color:var(--amber)}
+#v-qdash .tile:nth-child(3){border-top-color:var(--shu)}
+#v-qdash .tile small{font-family:var(--f-display);font-weight:700;font-size:12.5px;letter-spacing:.1em;color:var(--muted)}
+#v-qdash .tile b{display:block;font-family:var(--f-display);font-weight:900;font-size:34px;line-height:1.15}
+#v-qdash .tile b i{font-style:normal;font-size:.42em;color:var(--muted);margin-left:4px}
+#v-qdash .tw{overflow:auto;max-height:600px;background:#fff;border-radius:12px 12px 2px 2px;box-shadow:0 1px 0 rgba(21,32,43,.05),0 12px 28px -18px rgba(21,32,43,.3)}
+#v-qdash table.t{border-collapse:separate;border-spacing:0;font-size:14px;min-width:max-content;width:100%}
+#v-qdash table.t th{position:sticky;top:0;background:var(--ai-deep);color:#fff;font-family:var(--f-display);font-weight:700;font-size:12.5px;letter-spacing:.05em;text-align:left;padding:11px 14px;white-space:nowrap;z-index:2;cursor:pointer;user-select:none}
+#v-qdash table.t th:hover{background:var(--ai)}
+#v-qdash table.t td{padding:10px 14px;border-bottom:1px solid #ECEEEA;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+#v-qdash table.t tbody tr:nth-child(even) td{background:#FAFAF8}
+#v-qdash table.t tbody tr{cursor:pointer}
+#v-qdash table.t tbody tr:hover td{background:#FFF6DF}
+#v-qdash table.t .n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+#v-qdash table.t .amt{font-weight:700}
+#v-qdash table.t .s1{position:sticky;left:0;z-index:1;background:#fff;font-family:var(--f-mono)}
+#v-qdash table.t .s2{position:sticky;left:112px;z-index:1;background:#fff;border-right:1px solid var(--line)}
+#v-qdash table.t th.s1,#v-qdash table.t th.s2{z-index:3;background:var(--ai-deep)}
+#v-qdash table.t tbody tr:nth-child(even) td.s1,#v-qdash table.t tbody tr:nth-child(even) td.s2{background:#FAFAF8}
+#v-qdash table.t tbody tr:hover td.s1,#v-qdash table.t tbody tr:hover td.s2{background:#FFF6DF}
+#v-qdash .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 11px;border-radius:999px}
+#v-qdash .pill.kp{background:#DCE8F6;color:#1F5A9E}
+#v-qdash .pill.rw{background:var(--warn-soft);color:var(--warn)}
+#v-qdash .rate{display:inline-flex;align-items:center;gap:8px;min-width:110px;justify-content:flex-end}
+#v-qdash .rate i{display:block;height:6px;border-radius:3px;background:var(--shu);opacity:.85}
+#v-qdash .hint{font-size:12.5px;color:var(--muted);margin:10px 4px 0}
+#v-qdash .drawer{position:fixed;right:0;top:0;bottom:0;width:min(460px,92vw);background:#fff;box-shadow:-16px 0 40px rgba(0,0,0,.22);padding:0;overflow:auto;transform:translateX(105%);transition:transform .22s;z-index:30}
+#v-qdash .drawer.on{transform:none}
+#v-qdash .drawer .dh{background:var(--ai-deep);color:#fff;padding:24px 28px 22px;position:relative}
+#v-qdash .drawer .dh .eyebrow{color:#B7C5D6;letter-spacing:.2em}
+#v-qdash .drawer h3{font-family:var(--f-display);font-weight:900;font-size:26px;margin:6px 0 2px}
+#v-qdash .drawer .x{position:absolute;right:16px;top:14px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:999px;padding:3px 14px;cursor:pointer}
+#v-qdash .drawer .grp{padding:6px 28px 4px}
+#v-qdash .drawer .grp h4{font-family:var(--f-display);font-size:12px;letter-spacing:.24em;color:var(--amber);margin:18px 0 4px}
+#v-qdash .drawer dl{margin:0;display:grid;grid-template-columns:112px 1fr}
+#v-qdash .drawer dt{font-size:12.5px;color:var(--muted);padding:8px 0;border-bottom:1px solid var(--line)}
+#v-qdash .drawer dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line);word-break:break-all}
+#v-qdash .blk{margin-bottom:22px}
+#v-qdash .blk .bh{display:flex;align-items:center;gap:12px;font-family:var(--f-display);font-weight:900;font-size:18px;margin:0 0 8px}
+#v-qdash .blk .bh::before{content:"";width:14px;height:14px;border-radius:50% 2px 50% 2px;background:var(--c,var(--ai))}
+#v-qdash .sumtab{overflow:visible;background:#fff;border:1px solid #AEB7B0;border-radius:10px;box-shadow:0 12px 28px -18px rgba(21,32,43,.3)}
+#v-qdash table.s{border-collapse:separate;border-spacing:0;font-size:13px;width:100%;table-layout:fixed}
+#v-qdash table.s col.c0{width:176px}
+#v-qdash table.s:not(.p) col.cy{width:128px}
+#v-qdash table.s:not(.p) col.c0{width:168px}
+#v-qdash table.s:not(.p) td{padding-left:3px;padding-right:6px;font-size:12.5px}
+#v-qdash table.s:not(.p) td.l{font-size:13px}
+#v-qdash table.s.p col.c0{width:150px}
+#v-qdash table.s.p col.cs{width:54px}
+#v-qdash table.s.p col.cw{width:178px}
+#v-qdash table.s.p col.cn{width:26px}
+#v-qdash table.s.p col.cq{width:44px}
+#v-qdash table.s.p tr.h2 th{font-size:10.5px;padding-left:1px;padding-right:1px;text-align:center}
+#v-qdash table.s.p th.l{white-space:normal;line-height:1.25}
+#v-qdash table.s td.wrap{white-space:normal;line-height:1.3;font-size:12.5px}
+#v-qdash table.s.p col.cy{width:50px}
+#v-qdash table.s.p tr.tot td{font-size:12px;padding-left:1px;padding-right:1px}
+#v-qdash table.s.p tr.tot td.yr{font-size:12.5px}
+#v-qdash table.s.p th,#v-qdash table.s.p td{padding-left:3px;padding-right:3px}
+#v-qdash table.s th.l,#v-qdash table.s td.l{padding-left:12px!important}
+#v-qdash table.s thead tr:first-child th:first-child{border-top-left-radius:9px}
+#v-qdash table.s thead tr:first-child th:last-child{border-top-right-radius:9px}
+#v-qdash table.s tr:last-child td:first-child{border-bottom-left-radius:9px}
+#v-qdash table.s tr:last-child td:last-child{border-bottom-right-radius:9px}
+#v-qdash table.s th{background:var(--ai-deep);color:#fff;font-family:var(--f-display);font-weight:700;font-size:12.5px;padding:9px 8px;text-align:right;white-space:nowrap;position:sticky;top:0;z-index:2;border-right:1px solid rgba(255,255,255,.2);text-align:center}
+#v-qdash table.s th.l,#v-qdash table.s td.l{text-align:left}
+#v-qdash table.s tr.h2 th{top:37px;background:var(--ai);font-weight:500;font-size:11.5px;color:#C6D3E2;padding:5px 10px}
+#v-qdash table.s td{padding:7px 8px;border-bottom:1px solid #C9D0CA;border-right:1px solid #D5DAD5;text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+#v-qdash table.s td.l{font-family:var(--f-body)}
+#v-qdash table.s td.z{color:#A9B1AB;text-align:center}
+#v-qdash table.s td.yr,#v-qdash table.s th.yr{border-left:2px solid var(--ink)}
+#v-qdash table.s td.yr{background:#F4F1E8;font-weight:700}
+#v-qdash table.s th.yr{background:var(--amber);color:#17212A}
+#v-qdash table.s tr.h2 th.yr{background:#D8A94A;color:#17212A}
+#v-qdash table.s tr.tot td{background:var(--ink);color:#fff;font-weight:700;border-bottom:0}
+#v-qdash table.s tr.tot td.yr{background:var(--amber);color:#17212A}
+#v-qdash table.s tr.grp td{background:var(--soft);font-family:var(--f-display);font-weight:900;font-size:13px;letter-spacing:.1em;text-align:left;padding:7px 14px;border-left:6px solid var(--g)}
+#v-qdash table.s .sticky1{position:sticky;left:0;background:#fff;z-index:1}
+#v-qdash table.s th.sticky1{z-index:3;background:var(--ai-deep)}
+#v-qdash table.s tr.tot td.sticky1{background:var(--ink)}
+#v-qdash table.s tr.grp td.sticky1{background:var(--soft)}
+#v-qdash table.s tbody tr:hover td:not(.hm){background:#FFF6DF}
+#v-qdash table.s tbody tr.tot:hover td{background:var(--ink)}
+@media(max-width:980px){#v-qdash .kpis{grid-template-columns:1fr 1fr}
+#v-qdash .kpi:first-child{grid-column:span 2}
+#v-qdash .plate{grid-template-columns:1fr}
+#v-qdash .plate .info{border-right:0;border-bottom:1px dashed var(--line)}
+#v-qdash h1{font-size:32px}
+#v-qdash .tiles{flex-direction:column}
+#v-qdash .strip{grid-template-columns:repeat(6,1fr)}}
+#v-qdash{font-family:var(--f-body);font-size:15px;line-height:1.6;color:var(--ink)}
+#v-qdash .top{border-radius:2px 22px 0 0}
+#v-qdash .wrap.c{padding:0 0 72px}
+#v-qdash .meta .rf{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:5px 14px;font-weight:700;font-size:13px;cursor:pointer;margin-left:8px}
+#v-qdash .meta .rf:hover{background:rgba(255,255,255,.14)}
+#v-qdash .qd-msg{margin:20px 0 0;padding:14px 18px;background:#fff;border-left:4px solid var(--amber);border-radius:2px 12px 2px 12px;font-weight:700;box-shadow:0 8px 20px -14px rgba(21,32,43,.3)}
+#v-qdash .qd-msg.err{border-left-color:var(--shu);background:var(--shu-soft);color:#7d2413}
+#v-qdash table.t tr.ct td{color:#56626C}
+#v-qdash h1{font-size:46px}
+@media(max-width:980px){#v-qdash h1{font-size:32px}}
+
+</style>
+<template id="qd-tpl">
+<div class="top"><div class="wrap">
+  <div class="hd">
+    <div>
+      <div class="eyebrow">台帳　／　品質保証課</div>
+      <h1>品質不良ダッシュボード</h1>
+    </div>
+    <div class="meta">
+      <select id="qd-fy" aria-label="年度"></select><button class="rf" id="qd-rf" type="button">最新にする</button><br>
+      <span>最終更新 <b class="mono" id="qd-upd"></b></span>
+    </div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-t="dash">ダッシュボード</button>
+    <button class="tab" role="tab" aria-selected="false" data-t="tbl">月ごとの表</button>
+    <button class="tab" role="tab" aria-selected="false" data-t="sum">集計表</button>
+  </div>
+</div></div>
+<div class="qd-msg" id="qd-msg" hidden></div>
+<div class="wrap c">
+  <!-- ダッシュボード -->
+  <section id="qd-p-dash">
+    <div class="kpis" id="qd-kpis"></div>
+    <div class="sec"><span class="n">01</span><h2>社内不良（KP）・差し戻し</h2></div>
+    <div class="stack">
+      <article class="plate"><div class="info"><span class="no">図 01</span><h3>月別 不良件数</h3><p class="sub">積み上げ棒の上に合計、棒の中にKP・差し戻しそれぞれの件数を表示</p><div class="legend" id="qd-lg-cnt"></div><button class="tgl" data-k="cnt">表で見る</button></div><div class="viz"><div id="qd-ch-cnt"></div><div id="qd-tb-cnt" hidden></div></div></article>
+      <article class="plate"><div class="info"><span class="no">図 02</span><h3>月別 不良個数</h3><p class="sub">積み上げ棒の上に合計、棒の中にKP・差し戻しそれぞれの個数を表示</p><div class="legend" id="qd-lg-qty"></div><button class="tgl" data-k="qty">表で見る</button></div><div class="viz"><div id="qd-ch-qty"></div><div id="qd-tb-qty" hidden></div></div></article>
+      <article class="plate"><div class="info"><span class="no">図 03</span><h3>月別 不良金額</h3><p class="sub">桁が違うため個数・件数とは別グラフ。積み上げ棒の上に合計、棒の中にKP・差し戻しそれぞれの金額を表示（単位は万円）</p><div class="legend" id="qd-lg-amt"></div><button class="tgl" data-k="amt">表で見る</button></div><div class="viz"><div id="qd-ch-amt"></div><div id="qd-tb-amt" hidden></div></div></article>
+      <article class="plate"><div class="info"><span class="no">図 04</span><h3>月別 キズ不良件数</h3><p class="sub">キズ系の不良項目を種類ごとに色分けして積み上げ表示</p><div class="legend" id="qd-lg-kzc"></div><button class="tgl" data-k="kzc">表で見る</button></div><div class="viz"><div id="qd-ch-kzc"></div><div id="qd-tb-kzc" hidden></div></div></article>
+      <article class="plate"><div class="info"><span class="no">図 05</span><h3>月別 キズ不良個数</h3><p class="sub">キズ系の不良項目を種類ごとに色分けして積み上げ表示</p><div class="legend" id="qd-lg-kzq"></div><button class="tgl" data-k="kzq">表で見る</button></div><div class="viz"><div id="qd-ch-kzq"></div><div id="qd-tb-kzq" hidden></div></div></article>
+      <article class="plate"><div class="info"><span class="no">図 06</span><h3>不良率の月次推移</h3><p class="sub">加工数に対する不良数の割合（％）</p><button class="tgl" data-k="rate">表で見る</button></div><div class="viz"><div id="qd-ch-rate"></div><div id="qd-tb-rate" hidden></div></div></article>
+      <article class="plate"><div class="info"><span class="no">図 07</span><h3>得意先別 不良金額ランキング</h3><p class="sub">上位8件、社内不良（KP）・差し戻し合算の金額ベース（単位は万円）</p><button class="tgl" data-k="cust">表で見る</button></div><div class="viz"><div id="qd-ch-cust"></div><div id="qd-tb-cust" hidden></div></div></article>
+      <article class="plate"><div class="info"><span class="no">図 08</span><h3>加工者別 不良件数</h3><p class="sub">加工者ごとの不良件数（年計、追加不良項目の行は重複カウントしない）</p><button class="tgl" data-k="wrk">表で見る</button></div><div class="viz"><div id="qd-ch-wrk"></div><div id="qd-tb-wrk" hidden></div></div></article>
+      <article class="plate"><div class="info"><span class="no">図 09</span><h3>加工者別 差し戻し件数</h3><p class="sub">加工者ごとの差し戻し件数（年計）、上位8件</p><button class="tgl" data-k="rw">表で見る</button></div><div class="viz"><div id="qd-ch-rw"></div><div id="qd-tb-rw" hidden></div></div></article>
+    </div>
+    <div class="sec"><span class="n">02</span><h2>客先クレーム（CC）</h2></div>
+    <div class="stack">
+      <article class="plate"><div class="info"><span class="no">図 10</span><h3>客先クレーム件数の月別推移</h3><p class="sub">客先クレーム管理台帳（CC）の件数（発生月ベース）</p><button class="tgl" data-k="cl">表で見る</button></div><div class="viz"><div id="qd-ch-cl"></div><div id="qd-tb-cl" hidden></div></div></article>
+      <article class="plate"><div class="info"><span class="no">図 11</span><h3>客先クレーム 加工者別件数</h3><p class="sub">客先クレーム管理台帳（CC）の加工者列、上位8件</p><button class="tgl" data-k="cw">表で見る</button></div><div class="viz"><div id="qd-ch-cw"></div><div id="qd-tb-cw" hidden></div></div></article>
+      <article class="plate"><div class="info"><span class="no">図 12</span><h3>客先クレーム 検査員別件数</h3><p class="sub">客先クレーム管理台帳（CC）の検査員列、上位4件</p><button class="tgl" data-k="ci">表で見る</button></div><div class="viz"><div id="qd-ch-ci"></div><div id="qd-tb-ci" hidden></div></div></article>
+    </div>
+  </section>
+
+  <!-- 月ごとの表 -->
+  <section id="qd-p-tbl" hidden>
+    <div class="panel">
+      <span class="lbl">月を選ぶ</span>
+      <div class="strip" id="qd-mchips"></div>
+      <div class="frow">
+        <div><span class="lbl">種別</span><div class="seg" id="qd-kchips"></div></div>
+        <div><span class="lbl">不良率で絞る</span><div class="rrow"><div class="seg" id="qd-rchips"></div><label class="rin"><input id="qd-rmin" type="number" min="0" step="0.1" placeholder="0" aria-label="不良率の下限（%）"><span>%以上</span></label><span class="rdash">〜</span><label class="rin"><input id="qd-rmax" type="number" min="0" step="0.1" placeholder="100" aria-label="不良率の上限（%）"><span>%以下</span></label></div></div>
+        <div class="search"><span class="lbl">探す</span><input id="qd-q" type="search" placeholder="得意先・品番・製造番号・加工者・不良項目などで探す（スペースで絞り込み）" aria-label="探す"></div>
+      </div>
+    </div>
+    <div class="tiles" id="qd-sum"></div>
+    <div class="tw"><table class="t" id="qd-tb"></table></div>
+    <p class="hint">見出しを押すと並べ替えます。行を押すと、その行の全項目を右に出します。同じ製造番号で不良項目が2つ以上あるときは、2行目以降にも1行目の内容を写して出しています（件数・不良数計は1回だけ数えます）。見るだけで、変更はできません。</p>
+  </section>
+
+  <!-- 集計表 -->
+  <section id="qd-p-sum" hidden>
+    <div class="panel" style="margin-bottom:18px">
+      <span class="lbl">表を選ぶ</span>
+      <div class="seg" id="qd-schips"></div>
+      <p class="hint" id="qd-snote" style="margin:12px 2px 0"></p>
+    </div>
+    <div id="qd-sumtab"></div>
+    <p class="hint">スプレッドシートの同じ名前のシートを、そのまま見やすく並べています。見るだけで、変更はできません。</p>
+  </section>
+</div>
+
+<div class="drawer" id="qd-dr" aria-live="polite"></div>
+<div class="tip" id="qd-tip"></div>
+
+
+</template>
+<script>
+/* 品質不良ダッシュボード（v0.97.0）：見るだけの画面。数字はサーバー（QDash.gs）から読む */
+(function(){
+const root = document.getElementById('v-qdash');
+const Q = { init: false, year: null, current: null, years: [], tab: 'dash' };
+let D = null, SUMS = null, COLS = [], DATA = [], CONT = [], NOW = 11, MN = [], amtTot = [], MO = null, freshNext = false, loadTok = 0;
+const yen = n => Math.round(+n || 0).toLocaleString('ja-JP');
+const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return isNaN(n) ? 0 : n; };
+const man = n => (n/10000).toFixed(n>=1e6?0:1);
+const $ = s => root.querySelector(s);
+const $$ = s => root.querySelectorAll(s);
+let tip = null;
+function tipOn(e, html){ tip.innerHTML = html; tip.style.display='block'; const x=Math.min(e.clientX+14, innerWidth-tip.offsetWidth-8); tip.style.left=x+'px'; tip.style.top=(e.clientY+14)+'px'; }
+function tipOff(){ tip.style.display='none'; }
+function attach(el, html){ el.addEventListener('mousemove',e=>tipOn(e,html)); el.addEventListener('mouseleave',tipOff); el.addEventListener('focus',()=>{const r=el.getBoundingClientRect(); tipOn({clientX:r.left+r.width/2,clientY:r.top},html);}); el.addEventListener('blur',tipOff); el.setAttribute('tabindex','0'); }
+
+
+const PAL8=['#1C3D60','#C08A2B','#2A7F7A','#BE3A22','#6B7F2A','#6C4C8F','#6B7B8C','#C5708B'];
+const lum=c=>{const n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)};
+const txtOn=c=>lum(c)>150?'#17212A':'#fff';
+const sum12=(a,b)=>a.map((v,i)=>v+b[i]);
+function spark(vals,color){ const v=vals.slice(0,NOW+1), mx=Math.max.apply(null,v)||1, W=200,H=34, st=W/Math.max(v.length-1,1);
+  const p=v.map((x,i)=>[i*st,H-4-(H-10)*x/mx]);
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><polyline points="'+p.map(q=>q.join(',')).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2"/><circle cx="'+p[p.length-1][0]+'" cy="'+p[p.length-1][1]+'" r="3.5" fill="'+color+'"/></svg>'; }
+
+/* ---- KPI（元のダッシュボードと同じ4枚） ---- */
+function renderKpi(){
+  const i=NOW,p=Math.max(NOW-1,0), pc=(a,c)=>c?Math.round((a-c)/c*100):0, dq=pc(D.monthlyQty[i],D.monthlyQty[p]), da=pc(amtTot[i],amtTot[p]), dr=Math.round((D.defectRate[i]-D.defectRate[p])*10)/10;
+  const cls=n=>n>0?'up':'dn', sg=n=>(n>0?'▲ +':'▼ ')+n;
+  const k=[
+    [MN[i]+' 不良個数', yen(D.monthlyQty[i]),'個','<span class="'+cls(dq)+'">'+sg(dq)+'%</span> 前月比', D.monthlyQty,'#fff'],
+    [MN[i]+' 不良金額', yen(amtTot[i]),'円','<span class="'+cls(da)+'">'+sg(da)+'%</span> 前月比', amtTot,'#1C3D60'],
+    [MN[i]+' 不良率', D.defectRate[i].toFixed(1),'%','<span class="'+cls(dr)+'">'+sg(dr)+'pt</span> 前月比', D.defectRate,'#1C3D60'],
+    ['社内不良（KP）比率（年計）', D.kpReworkRatio[0].value,'%','差し戻し '+D.kpReworkRatio[1].value+'%', null,'#1C3D60']
+  ];
+  $('#qd-kpis').innerHTML=k.map((x,n)=>'<div class="kpi"><small>'+x[0]+'</small><div class="v mono">'+x[1]+'<i>'+x[2]+'</i></div><div class="d">'+x[3]+'</div>'+(x[4]?'<div class="sp">'+spark(x[4],n===0?'#9FBBDA':x[5])+'</div>':'')+'</div>').join('');
+}
+
+/* ---- charts ---- */
+function stackedN(id, series, tickF, valF, unit, intTick){
+  const W=$(id).clientWidth||900, H=360, L=58, R=10, T=26, B=30, n=12, bw=(W-L-R)/n, gap=Math.min(22,bw*.28);
+  const tot=MN.map((m,i)=>series.reduce((a,s)=>a+s.values[i],0)), mx=intTick?(Math.ceil(Math.max.apply(null,tot.slice(0,NOW+1))/4)*4||4):niceMax(Math.max.apply(null,tot.slice(0,NOW+1)));
+  const ph=H-T-B; let s='<svg viewBox="0 0 '+W+' '+H+'" role="img">';
+  for(let g=0;g<=4;g++){ const y=T+ph*(1-g/4); s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#E6E9E4" stroke-dasharray="2 4"/><text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end">'+tickF(mx*g/4)+'</text>'; }
+  MN.forEach((m,i)=>{ const x=L+i*bw+gap/2, w=bw-gap; let y=T+ph;
+    if(i===NOW) s+='<rect x="'+(L+i*bw)+'" y="'+(T-14)+'" width="'+bw+'" height="'+(ph+14)+'" fill="#F3EEDF"/>';
+    if(i<=NOW){ s+='<g class="bar" data-i="'+i+'">';
+      series.forEach(se=>{ const v=se.values[i]; if(!v) return; const h=ph*v/mx; y-=h; s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+Math.max(h-1.5,1)+'" fill="'+se.color+'" rx="2"/>'; if(h>=16&&w>=34) s+='<text x="'+(x+w/2)+'" y="'+(y+h/2+4)+'" text-anchor="middle" style="fill:'+txtOn(se.color)+';font-size:11.5px;font-family:var(--f-mono);font-weight:600">'+valF(v)+'</text>'; });
+      if(tot[i]) s+='<text class="val" x="'+(x+w/2)+'" y="'+(y-7)+'" text-anchor="middle">'+valF(tot[i])+'</text>'; s+='</g>'; }
+    s+='<text x="'+(x+w/2)+'" y="'+(H-9)+'" text-anchor="middle" '+(i===NOW?'style="fill:#17212A;font-weight:700"':(i>NOW?'style="opacity:.45"':''))+'>'+m+'</text>';
+  });
+  s+='</svg>'; const el=$(id); el.innerHTML=s;
+  el.querySelectorAll('.bar').forEach(g=>{const i=+g.dataset.i; attach(g,'<b>'+MN[i]+'</b><br>'+series.filter(x=>x.values[i]).map(x=>'<span style="display:inline-block;width:9px;height:9px;background:'+x.color+';margin-right:5px"></span>'+esc(x.name)+' '+valF(x.values[i])+unit).join('<br>')+'<br>合計 '+valF(tot[i])+unit);});
+}
+function niceMax(v){ if(v<=0) return 1; const p=Math.pow(10,Math.floor(Math.log10(v))); const f=v/p; const m=f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10; return m*p; }
+function lineChart(id, vals, fmt, color, unit){
+  const W=$(id).clientWidth||900,H=300,L=46,R=24,T=26,B=28, mx=niceMax(Math.max.apply(null,vals.slice(0,NOW+1))*1.1), n=12, step=(W-L-R)/(n-1);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img"><rect x="'+(L+NOW*step-step/2)+'" y="'+(T-14)+'" width="'+step+'" height="'+(H-T-B+14)+'" fill="#F3EEDF"/>';
+  for(let g=0;g<=4;g++){ const y=T+(H-T-B)*(1-g/4); s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#E6E9E4" stroke-dasharray="2 4"/><text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end">'+fmt(mx*g/4)+'</text>'; }
+  const pts=vals.slice(0,NOW+1).map((v,i)=>[L+i*step, T+(H-T-B)*(1-v/mx)]);
+  s+='<polygon points="'+pts.map(p=>p.join(',')).join(' ')+' '+pts[pts.length-1][0]+','+(H-B)+' '+pts[0][0]+','+(H-B)+'" fill="'+color+'" opacity=".09"/><polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round"/>';
+  pts.forEach((p,i)=>{ s+='<g class="bar" data-i="'+i+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i===NOW?6:4)+'" fill="#fff" stroke="'+color+'" stroke-width="2.5"/><text class="val" x="'+p[0]+'" y="'+(p[1]-12)+'" text-anchor="middle">'+fmt(vals[i])+unit+'</text><rect x="'+(p[0]-step/2)+'" y="'+T+'" width="'+step+'" height="'+(H-T-B)+'" fill="transparent"/></g>'; });
+  MN.forEach((m,i)=>{ if(step<34&&i%2) return; s+='<text x="'+(L+i*step)+'" y="'+(H-8)+'" text-anchor="middle" '+(i===NOW?'style="fill:#17212A;font-weight:700"':(i>NOW?'style="opacity:.45"':''))+'>'+m+'</text>'; });
+  s+='</svg>'; const el=$(id); el.innerHTML=s;
+  el.querySelectorAll('.bar').forEach(g=>{const i=+g.dataset.i; attach(g,'<b>'+MN[i]+'</b><br>'+fmt(vals[i])+unit);});
+}
+function hbars(id, items, fmt, color, unit){
+  const W=$(id).clientWidth||900, rowH=34, L=W<500?118:170, R=90, H=items.length*rowH+6, mx=Math.max.apply(null,items.map(x=>x.value))||1;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img">';
+  items.forEach((it,i)=>{ const y=i*rowH+3, w=(W-L-R)*it.value/mx;
+    s+='<g class="bar"><text class="lab" x="'+(L-10)+'" y="'+(y+21)+'" text-anchor="end">'+esc(it.label)+'</text><rect x="'+L+'" y="'+(y+5)+'" width="'+Math.max(w,2)+'" height="22" fill="'+color+'" rx="11" opacity="'+(i===0?1:.72)+'"/><text class="val" x="'+(L+w+8)+'" y="'+(y+22)+'">'+fmt(it.value)+unit+'</text></g>'; });
+  s+='</svg>'; const el=$(id); el.innerHTML=s;
+  el.querySelectorAll('.bar').forEach((g,i)=>attach(g,'<b>'+esc(items[i].label)+'</b><br>'+fmt(items[i].value)+unit));
+}
+function legend(id, series){ $(id).innerHTML=series.map(s=>'<span><i style="background:'+s.color+'"></i>'+esc(s.name)+'</span>').join(''); }
+/* 表で見る用の表 */
+function tStack(series,unit,f){ return '<table class="mtab"><thead><tr><th>月</th>'+series.map(s=>'<th>'+esc(s.name)+'</th>').join('')+'<th>合計</th></tr></thead><tbody>'+MN.slice(0,NOW+1).map((m,i)=>'<tr><td>'+m+'</td>'+series.map(s=>'<td class="mono">'+f(s.values[i])+'</td>').join('')+'<td class="mono"><b>'+f(series.reduce((a,s)=>a+s.values[i],0))+'</b></td></tr>').join('')+'</tbody></table>'; }
+function tLine(vals,h,f){ return '<table class="mtab"><thead><tr><th>月</th><th>'+h+'</th></tr></thead><tbody>'+MN.slice(0,NOW+1).map((m,i)=>'<tr><td>'+m+'</td><td class="mono">'+f(vals[i])+'</td></tr>').join('')+'</tbody></table>'; }
+function tRank(items,h,f){ return '<table class="mtab"><thead><tr><th>名前</th><th>'+h+'</th></tr></thead><tbody>'+items.map(x=>'<tr><td>'+esc(x.label)+'</td><td class="mono">'+f(x.value)+'</td></tr>').join('')+'</tbody></table>'; }
+const TBL={};
+function renderAll(){
+  const KP={name:'KP',color:'#1C3D60'}, RW={name:'差し戻し',color:'#A5701A'};
+  const ser=(a,b)=>[Object.assign({values:a},KP),Object.assign({values:b},RW)];
+  const sCnt=ser(D.monthlyCountKP,D.monthlyCountRework), sQty=ser(D.monthlyQtyKP,D.monthlyQtyRework), sAmt=ser(D.monthlyAmountKP,D.monthlyAmountRework);
+  const kz=(M)=>D.kizuItems.map((n,j)=>({name:n,color:PAL8[j],values:M.map(r=>r[j])}));
+  const sKc=kz(D.stackedByKizuItemCount), sKq=kz(D.stackedByKizuItem);
+  const id=x=>x;
+  stackedN('#qd-ch-cnt',sCnt,v=>Math.round(v),v=>Math.round(v),'件',true); legend('#qd-lg-cnt',sCnt); TBL.cnt=tStack(sCnt,'件',id);
+  stackedN('#qd-ch-qty',sQty,v=>yen(v),v=>yen(v),'個'); legend('#qd-lg-qty',sQty); TBL.qty=tStack(sQty,'個',yen);
+  stackedN('#qd-ch-amt',sAmt,v=>Math.round(v/10000),v=>man(v),'万円'); legend('#qd-lg-amt',sAmt); TBL.amt=tStack(sAmt,'円',yen);
+  stackedN('#qd-ch-kzc',sKc,v=>Math.round(v),v=>Math.round(v),'件',true); legend('#qd-lg-kzc',sKc); TBL.kzc=tStack(sKc,'件',id);
+  stackedN('#qd-ch-kzq',sKq,v=>yen(v),v=>yen(v),'個'); legend('#qd-lg-kzq',sKq); TBL.kzq=tStack(sKq,'個',yen);
+  lineChart('#qd-ch-rate',D.defectRate,v=>(v%1?v.toFixed(1):v),'#BE3A22','%'); TBL.rate=tLine(D.defectRate,'不良率(%)',v=>v.toFixed(1));
+  const cust=D.customers.map(c=>({label:c.label,value:c.value}));
+  hbars('#qd-ch-cust',cust,v=>man(v),'#1C3D60','万円'); TBL.cust=tRank(cust,'金額（円）',yen);
+  hbars('#qd-ch-wrk',D.workers,v=>v,'#1C3D60','件'); TBL.wrk=tRank(D.workers,'件数',id);
+  hbars('#qd-ch-rw',D.workersRework,v=>v,'#A5701A','件'); TBL.rw=tRank(D.workersRework,'件数',id);
+  lineChart('#qd-ch-cl',D.claimMonthly,v=>v,'#BE3A22','件'); TBL.cl=tLine(D.claimMonthly,'クレーム件数',id);
+  hbars('#qd-ch-cw',D.claimByWorker,v=>v,'#BE3A22','件'); TBL.cw=tRank(D.claimByWorker,'件数',id);
+  hbars('#qd-ch-ci',D.claimByInspector,v=>v,'#BE3A22','件'); TBL.ci=tRank(D.claimByInspector,'件数',id);
+  $$('.tgl').forEach(b=>{ const k=b.dataset.k; if($('#qd-tb-'+k).hidden) return; $('#qd-tb-'+k).innerHTML=TBL[k]; });
+}
+
+
+/* ---- 読み込み ---- */
+const call = (fn, ...a) => api(fn, ...a, S.asEmail);
+const errText = e => String((e && e.message) || e || '').replace(/^Error:\s*/, '') || '読み込めませんでした。しばらくしてから「最新にする」を押してください。';
+function msg(t, err) { const m = $('#qd-msg'); if (!t) { m.hidden = true; return; } m.hidden = false; m.className = 'qd-msg' + (err ? ' err' : ''); m.textContent = t; }
+function applyDash(d) {
+  D = d; MN = d.months; amtTot = sum12(d.monthlyAmountKP, d.monthlyAmountRework);
+  const cm = new Date().getMonth() + 1;
+  NOW = (Q.year === Q.current) ? (cm >= 6 ? cm - 6 : cm + 6) : 11;
+  // 今月にまだ記録が無いときは、記録のある直近の月を「いま」として見せる
+  const hasData = i => (d.monthlyCount[i] || 0) > 0 || (d.monthlyQty[i] || 0) > 0 || (d.claimMonthly[i] || 0) > 0;
+  let k = NOW; while (k > 0 && !hasData(k)) k--;
+  if (hasData(k)) NOW = k;
+  $('#qd-upd').textContent = d.updatedAt ? new Date(d.updatedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '―';
+  renderKpi(); renderAll();
+}
+async function loadYears(fresh) {
+  msg('読み込み中です…');
+  try {
+    const y = await call('getQdashYears', !!fresh);
+    Q.years = y.years; Q.current = y.current;
+    if (!Q.year || Q.years.indexOf(Q.year) < 0) Q.year = y.current;
+    $('#qd-fy').innerHTML = y.years.map(v => '<option value="' + v + '"' + (v === Q.year ? ' selected' : '') + '>' + v + '年度（' + v + '/06〜' + (v + 1) + '/05）</option>').join('');
+    await loadDash(fresh);
+  } catch (e) { msg(errText(e), true); }
+}
+async function loadDash(fresh) {
+  const tok = ++loadTok; msg('読み込み中です…');
+  try { const d = await call('getQdashDashboard', Q.year, !!fresh); if (tok !== loadTok) return; applyDash(d); msg(''); }
+  catch (e) { if (tok === loadTok) msg(errText(e), true); }
+}
+function reloadTab() { if (Q.tab === 'tbl') ensureMonths(); else if (Q.tab === 'sum') ensureSums(); }
+
+/* ---- 月ごとの表 ---- */
+let fm = null, fk = 'すべて', q = '', sortC = -1, sortD = 1, rmin = null, rmax = null;
+const NUMC = new Set(['加工数', '良品数', '修正数', '不良数計', '不良数', '単価', '金額']);
+const RP = [['すべて', ''], ['1%以上', '1'], ['3%以上', '3'], ['5%以上', '5'], ['10%以上', '10']];
+function drawChips() {
+  if (!MO) { $('#qd-mchips').innerHTML = ''; return; }
+  $('#qd-mchips').innerHTML = MO.months.map((m, i) => { const n = MO.counts[i]; return '<button class="mc" data-m="' + m + '" ' + (n ? 'aria-pressed="' + (m === fm) + '"' : 'disabled title="この月はまだ記録がありません"') + '><b>' + m + '月</b><span>' + (n ? n + '件' : '―') + '</span></button>'; }).join('');
+  $$('#qd-mchips .mc').forEach(b => b.addEventListener('click', () => loadMonth(+b.dataset.m)));
+}
+async function ensureMonths() {
+  if (MO) { drawChips(); if (fm) draw(); return; }
+  $('#qd-tb').innerHTML = '<tbody><tr><td style="padding:28px;text-align:center;color:#56626C">読み込み中です…</td></tr></tbody>';
+  try {
+    const fr = freshNext;
+    MO = await call('getQdashMonths', Q.year, fr);
+    const cm = new Date().getMonth() + 1;
+    let pick = (Q.year === Q.current && MO.months.indexOf(cm) >= 0 && MO.counts[MO.months.indexOf(cm)]) ? cm : null;
+    if (!pick) for (let i = MO.months.length - 1; i >= 0; i--) if (MO.counts[i]) { pick = MO.months[i]; break; }
+    fm = pick; drawChips();
+    if (pick) await loadMonth(pick, true); else { DATA = []; CONT = []; COLS = []; $('#qd-tb').innerHTML = '<tbody><tr><td style="padding:28px;text-align:center;color:#56626C">この年度は、まだ記録がありません</td></tr></tbody>'; $('#qd-sum').innerHTML = ''; freshNext = false; }
+  } catch (e) { MO = null; msg(errText(e), true); }
+}
+async function loadMonth(m, keepChips) {
+  fm = m; drawChips();
+  $('#qd-tb').innerHTML = '<tbody><tr><td style="padding:28px;text-align:center;color:#56626C">読み込み中です…</td></tr></tbody>';
+  try {
+    const d = await call('getQdashMonth', Q.year, m, freshNext); freshNext = false;
+    if (fm !== m) return;
+    COLS = d.cols; DATA = d.rows; CONT = d.cont; sortC = -1; msg(''); draw();
+  } catch (e) { msg(errText(e), true); }
+}
+function draw() {
+  if (!COLS.length) return;
+  const terms = q.split(/\s+/).filter(Boolean), rti = COLS.indexOf('不良率'), ci = COLS.indexOf('不良数計'), ai = COLS.indexOf('金額');
+  let idx = [];
+  DATA.forEach((r, i) => { if ((fk === 'すべて' || r[1] === fk) && terms.every(t => r.join(' ').indexOf(t) >= 0) && ((rmin === null && rmax === null) || (r[rti] !== '' && (rmin === null || num(r[rti]) >= rmin) && (rmax === null || num(r[rti]) <= rmax)))) idx.push(i); });
+  if (sortC >= 0) idx.sort((a, b) => { const x = DATA[a][sortC], y = DATA[b][sortC]; const nx = parseFloat(String(x).replace(/[,%¥￥]/g, '')), ny = parseFloat(String(y).replace(/[,%¥￥]/g, '')); return (isNaN(nx) || isNaN(ny) ? String(x).localeCompare(String(y), 'ja') : nx - ny) * sortD; });
+  const head = idx.filter(i => !CONT[i]);
+  $('#qd-sum').innerHTML = '<div class="tile"><small>件数</small><b class="mono">' + head.length + '<i>件</i></b></div><div class="tile"><small>不良数計</small><b class="mono">' + yen(head.reduce((a, i) => a + num(DATA[i][ci]), 0)) + '<i>個</i></b></div><div class="tile"><small>金額</small><b class="mono">' + yen(idx.reduce((a, i) => a + num(DATA[i][ai]), 0)) + '<i>円</i></b></div>';
+  let h = '<thead><tr>' + COLS.map((c, i) => '<th class="' + (i === 0 ? 's1' : i === 1 ? 's2' : '') + '" data-c="' + i + '">' + esc(c) + (sortC === i ? (sortD > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr></thead><tbody>';
+  idx.forEach(ri => { const r = DATA[ri]; h += '<tr data-r="' + ri + '"' + (CONT[ri] ? ' class="ct"' : '') + '>' + r.map((v, i) => { const c = COLS[i]; let t = v === '' ? '<span style="color:#B3BAB5">―</span>' : esc(v); if (i === 1 && v !== '') t = '<span class="pill ' + (v === '差し戻し' ? 'rw' : 'kp') + '">' + esc(v) + '</span>'; if (c === '不良率' && v !== '') { const pc = num(v); t = '<span class="rate"><i style="width:' + Math.min(pc * 3.2, 70) + 'px"></i><span>' + esc(v) + '</span></span>'; } if (c === '金額' && v !== '') t = yen(num(v)); return '<td class="' + (i === 0 ? 's1 ' : i === 1 ? 's2 ' : '') + (NUMC.has(c) || c === '不良率' ? 'n' : '') + (c === '金額' ? ' amt' : '') + '">' + t + '</td>'; }).join('') + '</tr>'; });
+  if (!idx.length) h += '<tr><td colspan="' + COLS.length + '" style="padding:28px;text-align:center;color:#56626C">当てはまる行がありません</td></tr>';
+  $('#qd-tb').innerHTML = h + '</tbody>';
+  $$('#qd-tb th').forEach(th => th.addEventListener('click', () => { const c = +th.dataset.c; if (sortC === c) sortD *= -1; else { sortC = c; sortD = 1; } draw(); }));
+  $$('#qd-tb tbody tr[data-r]').forEach(tr => tr.addEventListener('click', () => openRow(DATA[+tr.dataset.r])));
+}
+const GR = [['基本', ['タイムスタンプ', '処置区分', '品証担当者', '製造番号', '得意先名', '品番(図番)', '加工者', '機種名', '設備№', '材質']], ['数量と金額', ['加工数', '良品数', '修正数', '不良数計', '不良数', '不良率', '単価', '金額']], ['不良の内容', ['不良項目', 'キズ原因', '不良項目詳細', '担当者2', '備考']]];
+function openRow(r) {
+  const g = n => { const i = COLS.indexOf(n); return i < 0 ? null : r[i]; };
+  $('#qd-dr').innerHTML = '<div class="dh"><button class="x" id="qd-dx" type="button">閉じる</button><div class="eyebrow">' + esc(r[0]) + '　' + esc(r[1]) + '</div><h3>' + esc(r[4]) + '</h3><div style="color:#C6D3E2" class="mono">' + esc(r[3]) + '　' + esc(r[5]) + '</div></div>' + GR.map(([h, ks]) => '<div class="grp"><h4>' + h + '</h4><dl>' + ks.filter(k => COLS.indexOf(k) >= 0).map(k => '<dt>' + esc(k) + '</dt><dd>' + (g(k) === '' ? '<span style="color:#B3BAB5">―</span>' : esc(g(k))) + '</dd>').join('') + '</dl></div>').join('');
+  $('#qd-dr').classList.add('on');
+  $('#qd-dx').addEventListener('click', () => $('#qd-dr').classList.remove('on'));
+}
+
+/* ---- 集計表 ---- */
+const GC={'寸法系':'#1C3D60','変形系':'#6C4C8F','材質・混入系':'#2A7F7A','キズ系':'#C08A2B','外観・その他系':'#6B7B8C','流動':'#2A7F7A','チャック':'#1C3D60','回収時':'#C08A2B','落下':'#BE3A22','その他':'#6B7B8C'};
+function labelColor(c){ c=c||'#6B7B8C'; const rgb=[1,3,5].map(i=>parseInt(c.substr(i,2),16)); return 'background:rgb('+rgb.map(x=>Math.round(255-(255-x)*0.2)).join(',')+');color:rgb('+rgb.map(x=>Math.round(x*0.42)).join(',')+');font-weight:700;'; }
+function cellColor(c,v,mx){ c=c||'#6B7B8C'; const rgb=[1,3,5].map(i=>parseInt(c.substr(i,2),16)); if(!(v>0)) return 'background:rgb('+rgb.map(x=>Math.round(255-(255-x)*0.07)).join(',')+');'; const a=0.16+0.44*Math.sqrt(v/mx); return 'background:rgb('+rgb.map(x=>Math.round(255-(255-x)*a)).join(',')+');color:rgb('+rgb.map(x=>Math.round(x*0.45)).join(',')+');font-weight:700;'; }
+function heat(v,mx,hue){ if(v<=0) return ''; const a=Math.min(1,Math.sqrt(v/mx)); return 'background:rgba('+hue+','+(a*.78).toFixed(2)+');color:'+(a>.55?'#fff':'#15202B')+';'; }
+const SH={
+ monthly:{name:'月次サマリー',note:'月ごとの件数・個数・金額（社内不良と差し戻し、その合計）。',
+   render(){ const r=SUMS.monthly.length>=13?SUMS.monthly:null; if(!r) return '<p class="hint">「月次サマリー」のシートが見つかりません。</p>'; const blocks=[['社内不良（KP）','#1C3D60',r.slice(1,4)],['差し戻し','#C08A2B',r.slice(5,9)],['合計（KP＋差し戻し）','#BE3A22',r.slice(10,13)]];
+     return blocks.map(([nm,c,rows])=>'<div class="blk" style="--c:'+c+'"><h3 class="bh">'+nm+'</h3><div class="sumtab"><table class="s"><colgroup><col class="c0">'+MN.map(()=>'<col class="cm">').join('')+'<col class="cy"></colgroup><thead><tr><th class="l sticky1">項目</th>'+MN.map(m=>'<th>'+m+'</th>').join('')+'<th class="yr">年計</th></tr></thead><tbody>'+rows.map(row=>{ const big=/金額/.test(row[0]); const rmx=Math.max.apply(null,row.slice(1,13).map(num)); return '<tr>'+row.map((v,i)=>'<td class="'+(i===0?'l sticky1':i===13?'yr':'')+(i>0&&i<13&&num(v)===0?' z':'')+'" style="'+(i===0?labelColor(c):(i<13?cellColor(c,num(v),rmx||1):''))+'">'+(i===0?esc(row[0].replace(/^(KP|差し戻し|合計) /,'')):(i>0&&num(v)===0&&i<13?'–':yen(num(v))))+(i===13&&big?'<small style="font-weight:500"> 円</small>':'')+'</td>').join('')+'</tr>'; }).join('')+'</tbody></table></div></div>').join(''); }},
+ defect:{name:'不良集計',note:'不良項目ごとの月別の件数と個数。色が濃いほど多い月です。',
+   render(){ return pair(['不良項目'],SUMS.defect,2,'28,61,96'); }},
+ cause:{name:'不良集計(キズ原因)',note:'キズの原因ごとの月別の件数と個数。色が濃いほど多い月です。',
+   render(){ return pair(['原因コード','原因'],SUMS.cause,3,'192,138,43'); }},
+ claim:{name:'クレーム集計',note:'客先クレームの不良項目ごとの月別件数。色が濃いほど多い月です。',
+   render(){ const mx=Math.max.apply(null,SUMS.claim.filter(r=>r[0]!=='合計').flatMap(r=>r.slice(2,14).map(num))); let h='<div class="sumtab"><table class="s"><colgroup><col style="width:210px">'+MN.map(()=>'<col>').join('')+'<col style="width:72px"></colgroup><thead><tr><th class="l sticky1">不良項目</th>'+MN.map(m=>'<th>'+m+'</th>').join('')+'<th class="yr">年計</th></tr></thead><tbody>', last=null;
+     SUMS.claim.forEach(row=>{ const tot=row[0]==='合計'; if(!tot&&row[1]!==last){ last=row[1]; h+='<tr class="grp"><td colspan="14" class="sticky1" style="--g:'+(GC[row[1]]||'#ccc')+';border-left:6px solid '+(GC[row[1]]||'#ccc')+'">'+esc(row[1])+'</td></tr>'; }
+       h+='<tr class="'+(tot?'tot':'')+'"><td class="l sticky1" style="'+(tot?'':labelColor(GC[row[1]]))+'">'+esc(row[0])+'</td>'+row.slice(2).map((v,i)=>{ const n=num(v); return '<td class="'+(i===12?'yr':(i<12&&!tot&&n>0?'hm':''))+(n===0&&i<12?' z':'')+'" '+(i<12&&!tot?'style="'+cellColor(GC[row[1]],n,mx)+'"':'')+'>'+(n===0&&i<12?'–':n)+'</td>'; }).join('')+'</tr>'; }); return h+'</tbody></table></div>'; }}
+};
+function pair(lead,rows,nl,hue){ const mx=Math.max.apply(null,rows.filter(r=>r[0]!=='合計').flatMap(r=>r.slice(nl,nl+24).map(num))); const span=lead.length+1;
+  let h='<div class="sumtab"><table class="s p"><colgroup>'+(lead.length>1?'<col class="cs"><col class="cw">':'<col class="c0">')+MN.map(()=>'<col class="cn"><col class="cq">').join('')+'<col class="cy"><col class="cy"></colgroup><thead><tr><th class="l sticky1" rowspan="2">'+lead[0]+'</th>'+(lead.length>1?'<th class="l" rowspan="2">'+lead[1]+'</th>':'')+MN.map(m=>'<th colspan="2" style="text-align:center;border-left:1px solid rgba(255,255,255,.18)">'+m+'</th>').join('')+'<th colspan="2" class="yr" style="text-align:center">年計</th></tr><tr class="h2">'+Array(13).fill('<th style="border-left:1px solid rgba(255,255,255,.18)">件数</th><th>個数</th>').join('').replace(/<th style="border-left:1px solid rgba\(255,255,255,.18\)">件数<\/th><th>個数<\/th>(?![\s\S]*<th style="border-left)/,'<th class="yr" style="border-left:2px solid #17212A">件数</th><th class="yr">個数</th>')+'</tr></thead><tbody>', last=null;
+  rows.forEach(row=>{ const tot=row[0]==='合計', g=row[1]; const key=(nl===2?row[1]:row[1]);
+    if(!tot&&g!==last){ last=g; h+='<tr class="grp"><td colspan="'+(lead.length+26)+'" class="sticky1" style="border-left:6px solid '+(GC[g]||'#ccc')+'">'+esc(g)+'</td></tr>'; }
+    const lead0=nl===2?[row[0]]:[row[0],row[2]];
+    h+='<tr class="'+(tot?'tot':'')+'">'+lead0.map((v,i)=>'<td class="l'+(i===0?' sticky1':'')+(i===1?' wrap':'')+'" style="'+(tot?'':labelColor(GC[g]))+'">'+esc(v)+'</td>').join('')+(nl===2&&false?'':'')+row.slice(nl).map((v,i)=>{ const n=num(v), yr=i>=24, isQty=i%2===1; return '<td class="'+(yr?'yr':(!tot&&n>0?'hm':''))+(n===0&&!yr?' z':'')+'" style="'+(i%2===0&&!yr?'border-left:1px solid #ECEEEA;':'')+(!tot&&!yr?cellColor(GC[g],n,mx):'')+'">'+(n===0&&!yr?'–':yen(n))+'</td>'; }).join('')+'</tr>'; });
+  return h+'</tbody></table></div>'; }
+
+let fs = 'monthly';
+function drawSum() { $('#qd-snote').textContent = SH[fs].note; $('#qd-sumtab').innerHTML = SH[fs].render(); }
+async function ensureSums() {
+  if (SUMS) { drawSum(); return; }
+  $('#qd-sumtab').innerHTML = '<p class="hint">読み込み中です…</p>';
+  try { SUMS = await call('getQdashSummary', Q.year, freshNext); freshNext = false; msg(''); drawSum(); }
+  catch (e) { $('#qd-sumtab').innerHTML = ''; msg(errText(e), true); }
+}
+
+/* ---- 画面のしたくと、押したときの動き ---- */
+function bindStatic() {
+  root.innerHTML = document.getElementById('qd-tpl').innerHTML;
+  tip = $('#qd-tip');
+  $$('.tgl').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k, tb = $('#qd-tb-' + k), ch = $('#qd-ch-' + k), on = tb.hidden; tb.hidden = !on; ch.hidden = on; if (on) tb.innerHTML = TBL[k]; b.textContent = on ? 'グラフで見る' : '表で見る'; }));
+  $$('.tab').forEach(b => b.addEventListener('click', () => {
+    $$('.tab').forEach(x => x.setAttribute('aria-selected', x === b));
+    Q.tab = b.dataset.t;
+    $('#qd-p-dash').hidden = Q.tab !== 'dash'; $('#qd-p-tbl').hidden = Q.tab !== 'tbl'; $('#qd-p-sum').hidden = Q.tab !== 'sum';
+    if (Q.tab === 'dash' && D) renderAll(); else reloadTab();
+  }));
+  $('#qd-kchips').innerHTML = ['すべて', '社内不良(KP)', '差し戻し'].map(k => '<button class="chip" aria-pressed="' + (k === 'すべて') + '" data-k="' + k + '">' + k + '</button>').join('');
+  $('#qd-rchips').innerHTML = RP.map(p => '<button class="chip" aria-pressed="' + (p[1] === '') + '" data-v="' + p[1] + '">' + p[0] + '</button>').join('');
+  const syncRate = () => $$('#qd-rchips .chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === '' ? (rmin === null && rmax === null) : (rmax === null && rmin === +x.dataset.v)));
+  $$('#qd-rchips .chip').forEach(b => b.addEventListener('click', () => { rmin = b.dataset.v === '' ? null : +b.dataset.v; rmax = null; $('#qd-rmin').value = b.dataset.v; $('#qd-rmax').value = ''; syncRate(); draw(); }));
+  ['qd-rmin', 'qd-rmax'].forEach(id => $('#' + id).addEventListener('input', () => { const a = $('#qd-rmin').value, c = $('#qd-rmax').value; rmin = a === '' ? null : +a; rmax = c === '' ? null : +c; syncRate(); draw(); }));
+  $$('#qd-kchips .chip').forEach(b => b.addEventListener('click', () => { fk = b.dataset.k; $$('#qd-kchips .chip').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); }));
+  $('#qd-q').addEventListener('input', e => { q = e.target.value; draw(); });
+  $('#qd-schips').innerHTML = Object.keys(SH).map(k => '<button class="chip" data-s="' + k + '" aria-pressed="' + (k === fs) + '">' + SH[k].name + '</button>').join('');
+  $$('#qd-schips .chip').forEach(b => b.addEventListener('click', () => { fs = b.dataset.s; $$('#qd-schips .chip').forEach(x => x.setAttribute('aria-pressed', x === b)); if (SUMS) drawSum(); }));
+  $('#qd-fy').addEventListener('change', e => { Q.year = +e.target.value; MO = null; SUMS = null; DATA = []; CONT = []; COLS = []; fm = null; loadDash(false); reloadTab(); });
+  $('#qd-rf').addEventListener('click', async () => { freshNext = true; MO = null; SUMS = null; DATA = []; CONT = []; COLS = []; await loadYears(true); reloadTab(); });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && Q.init) { const d = $('#qd-dr'); if (d) d.classList.remove('on'); } });
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === 'qdash' && Q.tab === 'dash' && D) renderAll(); }, 150); });
+
+window.openQdash = async function () {
+  go('qdash');
+  if (!Q.init) { Q.init = true; bindStatic(); await loadYears(false); }
+  else if (!D) await loadYears(false);
+};
+})();
 </script>
 
 </body>
