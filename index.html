@@ -1332,7 +1332,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.97.4" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.97.5" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -8836,7 +8836,6 @@ async function kpSubmit() {
 #v-qdash table.t th{position:sticky;top:0;will-change:transform}
 #v-qdash .sumtab{overflow-x:auto;overflow-y:visible}
 #v-qdash table.s th{will-change:transform}
-#v-qdash .qd-tm{margin:14px 2px 0;font-size:12px;color:var(--muted);font-family:var(--f-mono)}
 #v-qdash h1{font-size:46px}
 @media(max-width:980px){#v-qdash h1{font-size:32px}}
 
@@ -8860,7 +8859,6 @@ async function kpSubmit() {
   </div>
 </div></div>
 <div class="qd-msg" id="qd-msg" hidden></div>
-<p class="hint qd-tm" id="qd-tm"></p>
 <div class="wrap c">
   <!-- ダッシュボード -->
   <section id="qd-p-dash">
@@ -9040,9 +9038,7 @@ function applyDash(d) {
 const P = {}; // 読み込み中・読み込み済みの結果（同じものを2度読まない）
 const pget = (key, fn) => P[key] || (P[key] = fn().catch(e => { delete P[key]; throw e; }));
 const clearP = () => Object.keys(P).forEach(k => delete P[k]);
-const TM = {};
-function timed(name, pr) { const t = performance.now(); return pr.then(v => { TM[name] = (performance.now() - t) / 1000; showTm(); return v; }); }
-function showTm() { const el = $('#qd-tm'); if (!el) return; const lab = { yrs: '年度', dash: 'ダッシュボード＋年度', tabs: '月の表・集計表のまとめ読み', mo: '月の件数', mon: '月の表', sum: '集計表' }; el.textContent = '読み込みにかかった時間（秒）：' + Object.keys(TM).map(k => lab[k] + ' ' + TM[k].toFixed(1)).join('　'); }
+const timed = (name, pr) => pr; // 計測表示は v0.97.5 で削除
 const fyNow = () => { const d = new Date(); return d.getMonth() + 1 >= 6 ? d.getFullYear() : d.getFullYear() - 1; };
 function fillYears() { const ys = Q.years.length ? Q.years : [Q.year]; $('#qd-fy').innerHTML = ys.map(v => '<option value="' + v + '"' + (v === Q.year ? ' selected' : '') + '>' + v + '年度（' + v + '/06〜' + (v + 1) + '/05）</option>').join(''); }
 function pickMonth(mo) {
