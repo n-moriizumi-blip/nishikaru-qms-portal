@@ -1332,7 +1332,7 @@ img.rail-mark.qms-icon{background:transparent;object-fit:contain;padding:0}
 <div class="busy" id="busy" hidden><span>処理中…</span></div>
 
 <script>
-window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.98.3" };
+window.QMS = { name: "QMSポータル", api: "https://script.google.com/macros/s/AKfycbxl1rT-XDQHxkfbQI_5LO6nSzkWERm3fUMTI5WYhyyOHupOwlXWo0NY9ffD2YKz8Oadzg/exec", version: "0.99.0" };
 var qmsToken = null, qmsStarted = false;
 // IDトークンの中身はUTF-8（表示用だけに使う。だれかの判定はGAS側でトークンを確かめて得たメールだけを使う）
 function qmsDecode_(str){
@@ -8851,6 +8851,12 @@ async function kpSubmit() {
 /* 月ごとの表：枠の中では縦に動かさない（ページ全体を動かし、見出しは JS で上に固定。横は枠の中で動かす） */
 #v-qdash .tw{overflow-x:auto;overflow-y:visible;max-height:none}
 #v-qdash table.t th{position:sticky;top:0;will-change:transform}
+#v-qdash .gnow{font-family:var(--f-display);font-weight:900;font-size:36px;line-height:1.1;margin-top:6px}
+#v-qdash .gnow i{font-style:normal;font-size:.4em;font-weight:700;margin-left:4px;color:var(--muted)}
+#v-qdash .gj{display:inline-block;font-family:var(--f-body);font-size:13px;font-weight:700;padding:2px 12px;border-radius:999px;vertical-align:middle;margin-left:6px}
+#v-qdash .gj.ok{background:#DDEFE4;color:var(--ok)}
+#v-qdash .gj.ng{background:var(--shu-soft);color:#7d2413}
+#v-qdash .gch svg text{font-size:11px}
 #v-qdash .sumtab{overflow-x:auto;overflow-y:visible}
 #v-qdash table.s th{will-change:transform}
 #v-qdash h1{font-size:46px}
@@ -8873,6 +8879,7 @@ async function kpSubmit() {
     <button class="tab" role="tab" aria-selected="true" data-t="dash">ダッシュボード</button>
     <button class="tab" role="tab" aria-selected="false" data-t="tbl">月ごとの表</button>
     <button class="tab" role="tab" aria-selected="false" data-t="sum">集計表</button>
+    <button class="tab" role="tab" aria-selected="false" data-t="goal">品質目標</button>
   </div>
 </div></div>
 <div class="qd-msg" id="qd-msg" hidden></div>
@@ -8916,6 +8923,12 @@ async function kpSubmit() {
     <p class="hint">見出しを押すと並べ替えます。行を押すと、その行の全項目を右に出します。同じ製造番号で不良項目が2つ以上あるときは、2行目以降にも1行目の内容を写して出しています（件数・不良数計は1回だけ数えます）。見るだけで、変更はできません。</p>
   </section>
 
+  <!-- 品質目標 -->
+  <section id="qd-p-goal" hidden>
+    <p class="hint" style="margin:22px 2px 16px">品質会議の「品質目標の推移」と同じ数字です。実績は各部署の担当者が入れています（「年○件以下」の目標は、6月からの累計で見ます）。見るだけで、変更はできません。</p>
+    <div id="qd-goals"></div>
+  </section>
+
   <!-- 集計表 -->
   <section id="qd-p-sum" hidden>
     <div class="panel" style="margin-bottom:18px">
@@ -8938,7 +8951,7 @@ async function kpSubmit() {
 (function(){
 const root = document.getElementById('v-qdash');
 const Q = { init: false, year: null, current: null, years: [], tab: 'dash' };
-let D = null, SUMS = null, COLS = [], DATA = [], CONT = [], NOW = 11, MN = [], amtTot = [], MO = null, loadTok = 0;
+let D = null, GOALS = null, SUMS = null, COLS = [], DATA = [], CONT = [], NOW = 11, MN = [], amtTot = [], MO = null, loadTok = 0;
 const yen = n => Math.round(+n || 0).toLocaleString('ja-JP');
 const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return isNaN(n) ? 0 : n; };
 const man = n => (n/10000).toFixed(n>=1e6?0:1);
@@ -9068,8 +9081,8 @@ function pickMonth(mo) {
 function warm(fresh) {
   const y = Q.year;
   const tp = timed('tabs', call('getQdashTabs', y, fresh));
-  P['mo' + y] = tp.then(r => r.mo); P['sum' + y] = tp.then(r => r.sum);
-  ['mo' + y, 'sum' + y].forEach(k => P[k].catch(() => { delete P[k]; }));
+  P['mo' + y] = tp.then(r => r.mo); P['sum' + y] = tp.then(r => r.sum); P['goal' + y] = tp.then(r => { if (!r.goals) throw new Error('none'); return r.goals; });
+  ['mo' + y, 'sum' + y, 'goal' + y].forEach(k => P[k].catch(() => { delete P[k]; }));
   tp.then(async r => {
     if (r.m && r.month) P['m' + y + '_' + r.m] = Promise.resolve(r.month);
     for (let i = 0; i < r.mo.months.length; i++) { // ほかの月も、順番に静かに読んでおく
@@ -9092,7 +9105,7 @@ async function loadDash(fresh) {
     applyDash(r.dash); msg(''); warm(!!fresh);
   } catch (e) { if (tok === loadTok) msg(errText(e), true); }
 }
-function reloadTab() { if (Q.tab === 'tbl') ensureMonths(); else if (Q.tab === 'sum') ensureSums(); }
+function reloadTab() { if (Q.tab === 'tbl') ensureMonths(); else if (Q.tab === 'sum') ensureSums(); else if (Q.tab === 'goal') ensureGoals(); }
 
 /* ---- 月ごとの表 ---- */
 let fm = null, fk = 'すべて', q = '', sortC = -1, sortD = 1, rmin = null, rmax = null;
@@ -9188,6 +9201,28 @@ function pair(lead,rows,nl,hue){ const mx=Math.max.apply(null,rows.filter(r=>r[0
     h+='<tr class="'+(tot?'tot':'')+'">'+lead0.map((v,i)=>'<td class="l'+(i===0?' sticky1':'')+(i===1?' wrap':'')+'" style="'+(tot?'':labelColor(GC[g]))+'">'+esc(v)+'</td>').join('')+(nl===2&&false?'':'')+row.slice(nl).map((v,i)=>{ const n=num(v), yr=i>=24, isQty=i%2===1; return '<td class="'+(yr?'yr':(!tot&&n>0?'hm':''))+(n===0&&!yr?' z':'')+'" style="'+(i%2===0&&!yr?'border-left:1px solid #ECEEEA;':'')+(!tot&&!yr?cellColor(GC[g],n,mx):'')+'">'+(n===0&&!yr?'–':yen(n))+'</td>'; }).join('')+'</tr>'; });
   return h+'</tbody></table></div>'; }
 
+/* ---- 品質目標の推移（品質会議アプリの kgChart を使い回す） ---- */
+function drawGoals() {
+  const d = GOALS, el = $('#qd-goals');
+  if (!d || !d.goals.length) { el.innerHTML = '<div class="panel"><p class="hint" style="margin:0">この年度は、品質目標が登録されていません。</p></div>'; return; }
+  const lastIdx = g => { const a = g.cum ? g.cumul : g.monthly; for (let i = a.length - 1; i >= 0; i--) if (a[i] !== '') return i; return -1; };
+  el.innerHTML = '<div class="stack">' + d.goals.map((g, i) => {
+    const li = lastIdx(g), arr = g.cum ? g.cumul : g.monthly, last = li >= 0 ? arr[li] : '';
+    const ok = last === '' || g.tnum === '' ? null : Number(last) <= Number(g.tnum);
+    return '<article class="plate"><div class="info"><span class="no">目標 ' + String(i + 1).padStart(2, '0') + '</span><h3>' + esc(g.dept) + '</h3><p class="sub">' + esc(g.item) + '</p>' +
+      '<p class="sub">目標 <b>' + esc(g.target) + '</b>' + (g.cum ? '（累計）' : '') + '</p>' +
+      '<div class="gnow mono">' + (last === '' ? '―' : esc(String(last)) + '<i>' + esc(g.unit) + '</i>') + (ok === null ? '' : ' <span class="gj ' + (ok ? 'ok' : 'ng') + '">' + (ok ? '達成' : '未達') + '</span>') + '</div>' +
+      '<p class="sub">' + (li >= 0 ? esc(KG_MONTHS[li]) + (g.cum ? 'までの累計' : 'の実績') : 'まだ実績がありません') + '</p></div>' +
+      '<div class="viz"><div class="gch">' + kgChart(g, d.months) + '</div></div></article>';
+  }).join('') + '</div>';
+  el.querySelectorAll('[data-tip]').forEach(c => attach(c, esc(c.dataset.tip)));
+}
+async function ensureGoals() {
+  if (GOALS) { drawGoals(); return; }
+  $('#qd-goals').innerHTML = '<p class="hint">読み込み中です…</p>';
+  try { const y = Q.year; const g = await pget('goal' + y, () => call('getQdashGoals', y, false)); if (Q.year !== y) return; GOALS = g; msg(''); drawGoals(); }
+  catch (e) { $('#qd-goals').innerHTML = ''; msg(errText(e), true); }
+}
 let fs = 'monthly';
 function drawSum() { $('#qd-snote').textContent = SH[fs].note; $('#qd-sumtab').innerHTML = SH[fs].render(); stickHead(); }
 async function ensureSums() {
@@ -9205,7 +9240,7 @@ function bindStatic() {
   $$('.tab').forEach(b => b.addEventListener('click', () => {
     $$('.tab').forEach(x => x.setAttribute('aria-selected', x === b));
     Q.tab = b.dataset.t;
-    $('#qd-p-dash').hidden = Q.tab !== 'dash'; $('#qd-p-tbl').hidden = Q.tab !== 'tbl'; $('#qd-p-sum').hidden = Q.tab !== 'sum';
+    $('#qd-p-dash').hidden = Q.tab !== 'dash'; $('#qd-p-tbl').hidden = Q.tab !== 'tbl'; $('#qd-p-sum').hidden = Q.tab !== 'sum'; $('#qd-p-goal').hidden = Q.tab !== 'goal';
     if (Q.tab === 'dash' && D) renderAll(); else { reloadTab(); stickHead(); }
   }));
   $('#qd-kchips').innerHTML = ['すべて', '社内不良(KP)', '差し戻し'].map(k => '<button class="chip" aria-pressed="' + (k === 'すべて') + '" data-k="' + k + '">' + k + '</button>').join('');
@@ -9217,8 +9252,8 @@ function bindStatic() {
   $('#qd-q').addEventListener('input', e => { q = e.target.value; draw(); });
   $('#qd-schips').innerHTML = Object.keys(SH).map(k => '<button class="chip" data-s="' + k + '" aria-pressed="' + (k === fs) + '">' + SH[k].name + '</button>').join('');
   $$('#qd-schips .chip').forEach(b => b.addEventListener('click', () => { fs = b.dataset.s; $$('#qd-schips .chip').forEach(x => x.setAttribute('aria-pressed', x === b)); if (SUMS) drawSum(); }));
-  $('#qd-fy').addEventListener('change', e => { Q.year = +e.target.value; clearP(); MO = null; SUMS = null; DATA = []; CONT = []; COLS = []; fm = null; loadDash(false); reloadTab(); });
-  $('#qd-rf').addEventListener('click', async () => { clearP(); MO = null; SUMS = null; DATA = []; CONT = []; COLS = []; await loadYears(true); reloadTab(); });
+  $('#qd-fy').addEventListener('change', e => { Q.year = +e.target.value; clearP(); MO = null; SUMS = null; GOALS = null; DATA = []; CONT = []; COLS = []; fm = null; loadDash(false); reloadTab(); });
+  $('#qd-rf').addEventListener('click', async () => { clearP(); MO = null; SUMS = null; GOALS = null; DATA = []; CONT = []; COLS = []; await loadYears(true); reloadTab(); });
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && Q.init) { const d = $('#qd-dr'); if (d) d.classList.remove('on'); } });
 addEventListener('scroll', stickHead, { passive: true });
